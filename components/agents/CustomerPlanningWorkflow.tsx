@@ -61,8 +61,11 @@ interface CustomerPlanningWorkflowProps {
   };
 }
 
-export function CustomerPlanningWorkflow({ brandContext }: CustomerPlanningWorkflowProps) {
-  const [workflow, setWorkflow] = useState(customerPriorityWorkflow);
+export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandContext }: CustomerPlanningWorkflowProps) {
+  // Use props if provided, otherwise fall back to defaults
+  const [internalWorkflow, setInternalWorkflow] = useState(workflow || customerPriorityWorkflow);
+  const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
+  const currentWorkflow = workflow || internalWorkflow;
 
   const generateModuleResults = (moduleId: string) => {
     const results: Record<string, any> = {
@@ -433,8 +436,8 @@ export function CustomerPlanningWorkflow({ brandContext }: CustomerPlanningWorkf
 
   return (
     <AgentWorkflowLayout
-      workflow={workflow}
-      onWorkflowUpdate={setWorkflow}
+      workflow={currentWorkflow}
+      onWorkflowUpdate={updateWorkflow}
       agentName="Customer Planning Agent"
       agentIcon={Users}
       agentColor={{ primary: '#002B5C', light: '#0075BE' }}

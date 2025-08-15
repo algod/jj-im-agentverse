@@ -26,8 +26,10 @@ function CustomerPlanningAgentContent() {
   
   // Start workflow automatically
   useEffect(() => {
-    // Start the workflow from the first customer planning module
-    const updated = executeWorkflowStep(activeWorkflow, 1);
+    // Skip the initialization step (0) and start from the first actual module (persona at step 1)
+    let updated = { ...customerPriorityWorkflow };
+    updated.currentStep = 1; // Move to persona module
+    updated = executeWorkflowStep(updated, 1);
     setActiveWorkflow(updated);
   }, []);
 

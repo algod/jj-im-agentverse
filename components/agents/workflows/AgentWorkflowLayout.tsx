@@ -254,16 +254,25 @@ export function AgentWorkflowLayout({
               </div>
             </div>
 
-            {/* Agent Reasoning Panel */}
-            {showReasoningPanel && currentStep?.reasoning && currentModuleConfig && (
+            {/* Agent Reasoning Panel - Always show for layout consistency */}
+            {currentModuleConfig ? (
               <AgentReasoningPanel
                 agentName={`${currentModuleConfig.name} Agent Reasoning`}
                 agentColor={currentModuleConfig.color}
-                reasoningSteps={currentStep.reasoning}
+                reasoningSteps={currentStep?.reasoning || ['Initializing module...', 'Preparing analysis...']}
                 isActive={processingModule}
                 showConfidence={true}
                 expandable={true}
               />
+            ) : (
+              <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
+                <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
+                  Agent Reasoning
+                </h3>
+                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                  Reasoning will appear here when a module is processing...
+                </p>
+              </div>
             )}
             
             {/* Module Executor */}
@@ -284,47 +293,59 @@ export function AgentWorkflowLayout({
 
           {/* Right: Module Visualization and Chat - 7 columns */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Module Visualization */}
-            {activeModule && moduleResults[activeModule] && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-xl p-6"
-                style={{ backgroundColor: zsColors.neutral.white }}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
-                    {currentModuleConfig?.name} Results
-                  </h3>
-                  {processingModule ? (
-                    <Loader2 className="animate-spin" size={18} style={{ color: zsColors.primary.blue }} />
-                  ) : (
-                    <CheckCircle size={18} style={{ color: zsColors.secondary.green }} />
+            {/* Module Visualization - Always visible for layout consistency */}
+            <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
+              {activeModule && moduleResults[activeModule] ? (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
+                      {currentModuleConfig?.name} Results
+                    </h3>
+                    {processingModule ? (
+                      <Loader2 className="animate-spin" size={18} style={{ color: zsColors.primary.blue }} />
+                    ) : (
+                      <CheckCircle size={18} style={{ color: zsColors.secondary.green }} />
+                    )}
+                  </div>
+                  
+                  {renderModuleVisualization(activeModule, moduleResults[activeModule])}
+
+                  {currentStep?.status === 'review' && (
+                    <motion.button
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.5 }}
+                      onClick={() => handleApproveModule()}
+                      className="mt-4 w-full py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
+                      style={{ 
+                        background: `linear-gradient(135deg, ${zsColors.secondary.green}, ${zsColors.secondary.teal})` 
+                      }}
+                    >
+                      Approve & Continue
+                    </motion.button>
                   )}
-                </div>
-                
-                {renderModuleVisualization(activeModule, moduleResults[activeModule])}
+                </>
+              ) : (
+                <>
+                  <div className="text-center py-8">
+                    <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
+                      style={{ backgroundColor: `${agentColor.primary}20` }}>
+                      <AgentIcon className="w-8 h-8" style={{ color: agentColor.primary }} />
+                    </div>
+                    <h3 className="text-lg font-bold mb-2" style={{ color: zsColors.neutral.charcoal }}>
+                      {currentModuleConfig ? `${currentModuleConfig.name} Results` : `${agentName} Ready`}
+                    </h3>
+                    <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                      {processingModule ? 'Processing module...' : 'The workflow will begin processing modules automatically.'}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
 
-                {currentStep?.status === 'review' && (
-                  <motion.button
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
-                    onClick={() => handleApproveModule()}
-                    className="mt-4 w-full py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
-                    style={{ 
-                      background: `linear-gradient(135deg, ${zsColors.secondary.green}, ${zsColors.secondary.teal})` 
-                    }}
-                  >
-                    Approve & Continue
-                  </motion.button>
-                )}
-              </motion.div>
-            )}
-
-            {/* Chat Interface */}
-            {currentStep?.status === 'review' && currentModuleConfig && (
-              <div className="h-[500px]">
+            {/* Chat Interface - Always visible for layout consistency */}
+            <div className="h-[500px] rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
+              {currentStep?.status === 'review' && currentModuleConfig ? (
                 <ModuleChatInterface
                   moduleId={currentModuleConfig.id}
                   moduleName={currentModuleConfig.name}
@@ -334,24 +355,24 @@ export function AgentWorkflowLayout({
                   onAdjust={(adjustments) => handleApproveModule(adjustments)}
                   initialMessage={`The ${currentModuleConfig.name} analysis is complete. You can review the results, ask questions, or request adjustments before approving.`}
                 />
-              </div>
-            )}
-
-            {/* Welcome message when no module is active */}
-            {!activeModule && (
-              <div className="rounded-xl p-8 text-center" style={{ backgroundColor: zsColors.neutral.white }}>
-                <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-                  style={{ backgroundColor: `${agentColor.primary}20` }}>
-                  <AgentIcon className="w-8 h-8" style={{ color: agentColor.primary }} />
+              ) : (
+                <div className="h-full flex flex-col">
+                  <div className="flex items-center gap-2 mb-4">
+                    <MessageSquare size={20} style={{ color: zsColors.primary.blue }} />
+                    <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
+                      {currentModuleConfig ? `${currentModuleConfig.name} Assistant` : 'Workflow Assistant'}
+                    </h3>
+                  </div>
+                  <div className="flex-1 flex items-center justify-center">
+                    <p className="text-sm text-center" style={{ color: zsColors.neutral.gray }}>
+                      {processingModule 
+                        ? `The ${currentModuleConfig?.name || 'module'} is being processed. Chat will be available when ready for review.`
+                        : 'Chat interface will activate when a module is ready for review.'}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-lg font-bold mb-2" style={{ color: zsColors.neutral.charcoal }}>
-                  {agentName} Ready
-                </h3>
-                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
-                  The workflow will begin processing modules automatically. You&apos;ll be able to review and approve each module&apos;s results through the chat interface.
-                </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
