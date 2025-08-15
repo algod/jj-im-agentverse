@@ -348,7 +348,7 @@ export function AgentWorkflowLayout({
                   {agentName} Ready
                 </h3>
                 <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
-                  The workflow will begin processing modules automatically. You'll be able to review and approve each module's results through the chat interface.
+                  The workflow will begin processing modules automatically. You&apos;ll be able to review and approve each module&apos;s results through the chat interface.
                 </p>
               </div>
             )}
