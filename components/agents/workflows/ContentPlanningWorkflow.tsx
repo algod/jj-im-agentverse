@@ -52,14 +52,19 @@ const moduleConfigs: Record<string, ModuleConfig> = {
 };
 
 interface ContentPlanningWorkflowProps {
+  workflow?: any;
+  onWorkflowUpdate?: (workflow: any) => void;
   brandContext?: {
     therapeutic_area?: string;
     brand_name?: string;
   };
 }
 
-export function ContentPlanningWorkflow({ brandContext }: ContentPlanningWorkflowProps) {
-  const [workflow, setWorkflow] = useState(contentPlanningWorkflow);
+export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandContext }: ContentPlanningWorkflowProps) {
+  // Use props if provided, otherwise fall back to defaults
+  const [internalWorkflow, setInternalWorkflow] = useState(workflow || contentPlanningWorkflow);
+  const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
+  const currentWorkflow = workflow || internalWorkflow;
 
   const generateModuleResults = (moduleId: string) => {
     const results: Record<string, any> = {
@@ -579,8 +584,8 @@ export function ContentPlanningWorkflow({ brandContext }: ContentPlanningWorkflo
 
   return (
     <AgentWorkflowLayout
-      workflow={workflow}
-      onWorkflowUpdate={setWorkflow}
+      workflow={currentWorkflow}
+      onWorkflowUpdate={updateWorkflow}
       agentName="Content Planning Agent"
       agentIcon={FileText}
       agentColor={{ primary: '#8B5CF6', light: '#A78BFA' }}

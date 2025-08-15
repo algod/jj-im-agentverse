@@ -51,6 +51,8 @@ const moduleConfigs: Record<string, ModuleConfig> = {
 };
 
 interface EngagementPlanningWorkflowProps {
+  workflow?: any;
+  onWorkflowUpdate?: (workflow: any) => void;
   brandContext?: {
     therapeutic_area?: string;
     brand_name?: string;
@@ -58,8 +60,11 @@ interface EngagementPlanningWorkflowProps {
   };
 }
 
-export function EngagementPlanningWorkflow({ brandContext }: EngagementPlanningWorkflowProps) {
-  const [workflow, setWorkflow] = useState(engagementPlanningWorkflow);
+export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandContext }: EngagementPlanningWorkflowProps) {
+  // Use props if provided, otherwise fall back to defaults
+  const [internalWorkflow, setInternalWorkflow] = useState(workflow || engagementPlanningWorkflow);
+  const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
+  const currentWorkflow = workflow || internalWorkflow;
 
   const generateModuleResults = (moduleId: string) => {
     const results: Record<string, any> = {
@@ -425,8 +430,8 @@ export function EngagementPlanningWorkflow({ brandContext }: EngagementPlanningW
 
   return (
     <AgentWorkflowLayout
-      workflow={workflow}
-      onWorkflowUpdate={setWorkflow}
+      workflow={currentWorkflow}
+      onWorkflowUpdate={updateWorkflow}
       agentName="Engagement Planning Agent"
       agentIcon={TrendingUp}
       agentColor={{ primary: '#3B82F6', light: '#60A5FA' }}

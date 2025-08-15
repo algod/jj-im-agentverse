@@ -19,13 +19,24 @@ function EngagementPlanningAgentContent() {
   
   // Start workflow automatically
   useEffect(() => {
-    // Start the workflow from the first module
-    const updated = executeWorkflowStep(activeWorkflow, 1);
+    console.log('[EngagementPlanning] Initializing workflow...');
+    // Start from the first module (index 0)
+    let updated = { ...engagementPlanningWorkflow };
+    updated.currentStep = 0;
+    updated = executeWorkflowStep(updated, 0);
+    console.log('[EngagementPlanning] Updated workflow:', updated);
     setActiveWorkflow(updated);
   }, []);
 
-  // Just return the workflow component directly
-  return <EngagementPlanningWorkflow brandContext={brandContext} />;
+  return (
+    <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
+      <EngagementPlanningWorkflow 
+        workflow={activeWorkflow}
+        onWorkflowUpdate={setActiveWorkflow}
+        brandContext={brandContext} 
+      />
+    </div>
+  );
 }
 
 export default function EngagementPlanningAgent() {

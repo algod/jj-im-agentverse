@@ -14,12 +14,22 @@ function ContentPlanningAgentContent() {
   
   // Start workflow automatically
   useEffect(() => {
-    const updated = executeWorkflowStep(activeWorkflow, 1);
+    // Start from the first module (index 0)
+    let updated = { ...contentPlanningWorkflow };
+    updated.currentStep = 0;
+    updated = executeWorkflowStep(updated, 0);
     setActiveWorkflow(updated);
   }, []);
 
-  // Just return the workflow component directly
-  return <ContentPlanningWorkflow brandContext={brandContext} />;
+  return (
+    <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
+      <ContentPlanningWorkflow 
+        workflow={activeWorkflow}
+        onWorkflowUpdate={setActiveWorkflow}
+        brandContext={brandContext} 
+      />
+    </div>
+  );
 }
 
 export default function ContentPlanningAgent() {

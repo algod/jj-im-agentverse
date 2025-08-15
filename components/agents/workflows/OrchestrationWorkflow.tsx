@@ -52,14 +52,19 @@ const moduleConfigs: Record<string, ModuleConfig> = {
 };
 
 interface OrchestrationWorkflowProps {
+  workflow?: any;
+  onWorkflowUpdate?: (workflow: any) => void;
   brandContext?: {
     therapeutic_area?: string;
     brand_name?: string;
   };
 }
 
-export function OrchestrationWorkflow({ brandContext }: OrchestrationWorkflowProps) {
-  const [workflow, setWorkflow] = useState(aiOrchestrationWorkflow);
+export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext }: OrchestrationWorkflowProps) {
+  // Use props if provided, otherwise fall back to defaults
+  const [internalWorkflow, setInternalWorkflow] = useState(workflow || aiOrchestrationWorkflow);
+  const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
+  const currentWorkflow = workflow || internalWorkflow;
 
   const generateModuleResults = (moduleId: string) => {
     const results: Record<string, any> = {
@@ -531,8 +536,8 @@ export function OrchestrationWorkflow({ brandContext }: OrchestrationWorkflowPro
 
   return (
     <AgentWorkflowLayout
-      workflow={workflow}
-      onWorkflowUpdate={setWorkflow}
+      workflow={currentWorkflow}
+      onWorkflowUpdate={updateWorkflow}
       agentName="AI Orchestration Agent"
       agentIcon={Brain}
       agentColor={{ primary: '#F97316', light: '#FB923C' }}

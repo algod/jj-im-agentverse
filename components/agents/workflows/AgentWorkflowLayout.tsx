@@ -69,34 +69,33 @@ export function AgentWorkflowLayout({
   useEffect(() => {
     // Auto-process modules when they become active
     if (currentStep?.status === 'active' && currentStep.module && !processingModule) {
-      handleModuleProcessing();
-    }
-  }, [currentStep]);
-
-  const handleModuleProcessing = async () => {
-    if (!currentStep?.module) return;
-    
-    setProcessingModule(true);
-    setActiveModule(currentStep.module);
-    setShowExecutor(true);
-
-    // Simulate module processing
-    setTimeout(() => {
-      const updatedWorkflow = processModuleStep(workflow, workflow.currentStep);
-      onWorkflowUpdate(updatedWorkflow);
-      setProcessingModule(false);
-      setShowExecutor(false);
+      console.log(`[AgentWorkflowLayout] Auto-processing module: ${currentStep.module}, step: ${workflow.currentStep}`);
       
-      // Generate module-specific results
-      if (currentStep.module && generateModuleResults) {
-        const results = generateModuleResults(currentStep.module);
-        setModuleResults(prev => ({
-          ...prev,
-          [currentStep.module!]: results
-        }));
-      }
-    }, 5000);
-  };
+      setProcessingModule(true);
+      setActiveModule(currentStep.module);
+      setShowExecutor(true);
+
+      // Simulate module processing
+      const timer = setTimeout(() => {
+        console.log(`[AgentWorkflowLayout] Processing complete for module: ${currentStep.module}`);
+        const updatedWorkflow = processModuleStep(workflow, workflow.currentStep);
+        onWorkflowUpdate(updatedWorkflow);
+        setProcessingModule(false);
+        setShowExecutor(false);
+        
+        // Generate module-specific results
+        if (currentStep.module && generateModuleResults) {
+          const results = generateModuleResults(currentStep.module);
+          setModuleResults(prev => ({
+            ...prev,
+            [currentStep.module!]: results
+          }));
+        }
+      }, 5000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
 
   const handleApproveModule = (adjustments?: any) => {
     const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep, adjustments);
@@ -106,7 +105,7 @@ export function AgentWorkflowLayout({
 
   const calculateProgress = () => {
     const moduleSteps = workflow.steps.filter(s => s.module && Object.keys(moduleConfigs).includes(s.module));
-    const completedSteps = moduleSteps.filter(s => s.status === 'approved' || s.status === 'completed' || s.status === 'review');
+    const completedSteps = moduleSteps.filter(s => s.status === 'approved' || s.status === 'completed' || s.status === 'review' || s.status === 'active');
     return Math.round((completedSteps.length / moduleSteps.length) * 100) || 0;
   };
 
@@ -144,7 +143,7 @@ export function AgentWorkflowLayout({
                 style={{ backgroundColor: `${zsColors.primary.blue}20` }}>
                 <Sun size={14} style={{ color: zsColors.primary.blue }} />
                 <span className="text-xs font-medium" style={{ color: zsColors.primary.blue }}>
-                  Module {workflow.currentStep} of {workflow.steps.filter(s => s.module).length}
+                  Module {workflow.currentStep + 1} of {workflow.steps.filter(s => s.module && Object.keys(moduleConfigs).includes(s.module)).length}
                 </span>
               </div>
               <div className="text-lg font-bold" style={{ color: zsColors.secondary.green }}>
