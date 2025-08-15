@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Brain, CheckCircle, Loader2, MessageSquare, Sun,
@@ -61,6 +61,9 @@ export function AgentWorkflowLayout({
   const [showExecutor, setShowExecutor] = useState(false);
   const [processingModule, setProcessingModule] = useState(false);
   const [moduleResults, setModuleResults] = useState<Record<string, any>>({});
+  
+  // Use ref to persist timer across re-renders
+  const processingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Find current active step
   const currentStep = workflow.steps[workflow.currentStep];
@@ -71,12 +74,18 @@ export function AgentWorkflowLayout({
     if (currentStep?.status === 'active' && currentStep.module && !processingModule) {
       console.log(`[AgentWorkflowLayout] Auto-processing module: ${currentStep.module}, step: ${workflow.currentStep}`);
       
+      // Clear any existing timer
+      if (processingTimerRef.current) {
+        clearTimeout(processingTimerRef.current);
+        processingTimerRef.current = null;
+      }
+      
       setProcessingModule(true);
       setActiveModule(currentStep.module);
       setShowExecutor(true);
 
-      // Simulate module processing
-      const timer = setTimeout(() => {
+      // Simulate module processing - use ref to persist timer
+      processingTimerRef.current = setTimeout(() => {
         // Use the current workflow state, not the stale closure
         const currentStepIndex = workflow.currentStep;
         const currentModule = workflow.steps[currentStepIndex]?.module;
@@ -96,11 +105,21 @@ export function AgentWorkflowLayout({
             [currentModule]: results
           }));
         }
+        
+        // Clear the timer ref after completion
+        processingTimerRef.current = null;
       }, 5000);
-
-      return () => clearTimeout(timer);
     }
-  }, [currentStep?.status, currentStep?.module, processingModule, workflow, generateModuleResults, onWorkflowUpdate]);
+  }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
+  
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (processingTimerRef.current) {
+        clearTimeout(processingTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleApproveModule = (adjustments?: any) => {
     const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep, adjustments);
