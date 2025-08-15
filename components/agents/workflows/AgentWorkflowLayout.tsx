@@ -77,25 +77,30 @@ export function AgentWorkflowLayout({
 
       // Simulate module processing
       const timer = setTimeout(() => {
-        console.log(`[AgentWorkflowLayout] Processing complete for module: ${currentStep.module}`);
-        const updatedWorkflow = processModuleStep(workflow, workflow.currentStep);
+        // Use the current workflow state, not the stale closure
+        const currentStepIndex = workflow.currentStep;
+        const currentModule = workflow.steps[currentStepIndex]?.module;
+        
+        console.log(`[AgentWorkflowLayout] Processing complete for module: ${currentModule}, step: ${currentStepIndex}`);
+        
+        const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
         onWorkflowUpdate(updatedWorkflow);
         setProcessingModule(false);
         setShowExecutor(false);
         
         // Generate module-specific results
-        if (currentStep.module && generateModuleResults) {
-          const results = generateModuleResults(currentStep.module);
+        if (currentModule && generateModuleResults) {
+          const results = generateModuleResults(currentModule);
           setModuleResults(prev => ({
             ...prev,
-            [currentStep.module!]: results
+            [currentModule]: results
           }));
         }
       }, 5000);
 
       return () => clearTimeout(timer);
     }
-  }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
+  }, [currentStep?.status, currentStep?.module, processingModule, workflow, generateModuleResults, onWorkflowUpdate]);
 
   const handleApproveModule = (adjustments?: any) => {
     const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep, adjustments);
