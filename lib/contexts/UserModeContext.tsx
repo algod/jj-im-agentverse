@@ -17,8 +17,8 @@ export function UserModeProvider({ children }: { children: ReactNode }) {
 
   const isAgentEnabled = (agentId: string): boolean => {
     if (userMode === 'HQ') {
-      // In HQ mode, all agents except Field Copilot are enabled
-      return agentId !== 'copilot';
+      // In HQ mode, all agents are now enabled (including Field Copilot)
+      return true;
     } else {
       // In Field mode, only Field Copilot is enabled
       return agentId === 'copilot';

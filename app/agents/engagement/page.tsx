@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { EngagementPlanningWorkflow } from '@/components/agents/workflows/EngagementPlanningWorkflow';
 import { engagementPlanningWorkflow, executeWorkflowStep } from '@/lib/workflows/engagement-planning-workflow';
 import { useAgentDataFlow } from '@/lib/contexts/AgentDataContext';
@@ -29,7 +30,7 @@ function EngagementPlanningAgentContent() {
   }, []);
 
   return (
-    <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
+    <div className="min-h-screen p-6 glass-card">
       <EngagementPlanningWorkflow 
         workflow={activeWorkflow}
         onWorkflowUpdate={setActiveWorkflow}
@@ -41,8 +42,10 @@ function EngagementPlanningAgentContent() {
 
 export default function EngagementPlanningAgent() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <EngagementPlanningAgentContent />
-    </Suspense>
+    <DarkThemeWrapper>
+      <Suspense fallback={<div>Loading...</div>}>
+        <EngagementPlanningAgentContent />
+      </Suspense>
+    </DarkThemeWrapper>
   );
 }

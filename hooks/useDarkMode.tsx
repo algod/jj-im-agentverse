@@ -10,10 +10,10 @@ export function useDarkMode() {
       if (saved !== null) {
         return JSON.parse(saved);
       }
-      // Check system preference
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+      // Default to dark mode for CX AgentVerse
+      return true;
     }
-    return false;
+    return true;
   });
 
   useEffect(() => {

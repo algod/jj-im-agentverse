@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { Users } from 'lucide-react';
 // Removed unused imports
 import { CustomerPlanningWorkflow } from '@/components/agents/CustomerPlanningWorkflow';
@@ -81,8 +82,10 @@ function CustomerPlanningAgentContent() {
 
 export default function CustomerPlanningAgent() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <CustomerPlanningAgentContent />
-    </Suspense>
+    <DarkThemeWrapper>
+      <Suspense fallback={<div>Loading...</div>}>
+        <CustomerPlanningAgentContent />
+      </Suspense>
+    </DarkThemeWrapper>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { motion } from 'framer-motion';
 import { Sparkles, Send, Bot, ArrowRight, Brain, Loader2, Workflow as WorkflowIcon } from 'lucide-react';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -226,7 +227,8 @@ export default function OmniAgent() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+    <DarkThemeWrapper>
+    <div className="min-h-screen glass-card">
       {/* Header */}
       <div className="border-b" style={{ borderColor: zsColors.neutral.lightGray }}>
         <div className="max-w-7xl mx-auto px-6 py-4">
@@ -501,5 +503,6 @@ export default function OmniAgent() {
         </div>
       </div>
     </div>
+    </DarkThemeWrapper>
   );
 }

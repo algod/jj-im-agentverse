@@ -1,0 +1,364 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Brain, CheckCircle, Loader2, MessageSquare, 
+  User, ChevronRight, Eye, EyeOff, Play, Pause
+} from 'lucide-react';
+import { Workflow, WorkflowStep } from '@/lib/workflows/engagement-planning-workflow';
+import {
+  executeWorkflowStep,
+  processModuleStep,
+  approveModuleStep,
+  getWorkflowProgress
+} from '@/lib/workflows/workflow-utils';
+import { ModuleChatInterfaceDark } from '../ModuleChatInterfaceDark';
+import { ModuleExecutorDark } from '../ModuleExecutorDark';
+import { AgentReasoningPanelDark } from '../AgentReasoningPanelDark';
+import { AppleLayout } from '@/components/design-system/AppleLayout';
+import { AppleCard, CardHeader } from '@/components/design-system/AppleCard';
+import { AppleButton } from '@/components/design-system/AppleButton';
+import { appleTheme } from '@/components/design-system/AppleTheme';
+
+export interface ModuleConfig {
+  id: string;
+  name: string;
+  icon: any;
+  color: { primary: string; light: string; dark?: string };
+  description: string;
+}
+
+interface AgentWorkflowLayoutDarkProps {
+  workflow: Workflow;
+  onWorkflowUpdate: (workflow: Workflow) => void;
+  agentName: string;
+  agentIcon: React.ElementType;
+  agentColor: { primary: string; light: string; dark?: string };
+  moduleConfigs: Record<string, ModuleConfig>;
+  brandContext?: {
+    therapeutic_area?: string;
+    brand_name?: string;
+    objectives?: string[];
+  };
+  renderModuleVisualization: (moduleId: string, results: any) => React.ReactNode;
+  generateModuleResults?: (moduleId: string) => any;
+}
+
+export function AgentWorkflowLayoutDark({ 
+  workflow, 
+  onWorkflowUpdate,
+  agentName,
+  agentIcon: AgentIcon,
+  agentColor,
+  moduleConfigs,
+  brandContext,
+  renderModuleVisualization,
+  generateModuleResults
+}: AgentWorkflowLayoutDarkProps) {
+  const [activeModule, setActiveModule] = useState<string | null>(null);
+  const [showReasoningPanel, setShowReasoningPanel] = useState(true);
+  const [showExecutor, setShowExecutor] = useState(false);
+  const [processingModule, setProcessingModule] = useState(false);
+  const [moduleResults, setModuleResults] = useState<Record<string, any>>({});
+  
+  const processingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const currentStep = workflow.steps[workflow.currentStep];
+  const currentModuleConfig = currentStep?.module ? moduleConfigs[currentStep.module] : null;
+  const progress = getWorkflowProgress(workflow);
+
+  useEffect(() => {
+    if (currentStep?.status === 'active' && currentStep.module && !processingModule) {
+      if (processingTimerRef.current) {
+        clearTimeout(processingTimerRef.current);
+        processingTimerRef.current = null;
+      }
+      
+      setProcessingModule(true);
+      setActiveModule(currentStep.module);
+      setShowExecutor(true);
+
+      processingTimerRef.current = setTimeout(() => {
+        const currentStepIndex = workflow.currentStep;
+        const currentModule = workflow.steps[currentStepIndex]?.module;
+        
+        if (currentModule && generateModuleResults) {
+          const results = generateModuleResults(currentModule);
+          setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+        }
+        
+        const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
+        onWorkflowUpdate(updatedWorkflow);
+        setProcessingModule(false);
+      }, 5000);
+    }
+  }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
+
+  useEffect(() => {
+    return () => {
+      if (processingTimerRef.current) {
+        clearTimeout(processingTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleApproveModule = () => {
+    const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep);
+    const nextWorkflow = executeWorkflowStep(updatedWorkflow, workflow.currentStep + 1);
+    onWorkflowUpdate(nextWorkflow);
+    setShowExecutor(false);
+  };
+
+  const handleRerunModule = () => {
+    setProcessingModule(true);
+    setTimeout(() => {
+      const currentModule = currentStep?.module;
+      if (currentModule && generateModuleResults) {
+        const results = generateModuleResults(currentModule);
+        setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+      }
+      setProcessingModule(false);
+    }, 3000);
+  };
+
+  return (
+    <AppleLayout
+      title={agentName}
+      subtitle="AI-Powered Workflow Automation"
+      icon={AgentIcon}
+      showBackButton={true}
+    >
+      {/* Progress Bar */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-6"
+      >
+        <AppleCard noPadding>
+          <div className="p-4">
+            <div className="flex justify-between items-center mb-2">
+              <span style={{ color: appleTheme.colors.text.secondary, fontSize: '14px' }}>
+                Workflow Progress
+              </span>
+              <span style={{ color: appleTheme.colors.text.primary, fontWeight: 600 }}>
+                {Math.round(progress)}%
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full overflow-hidden"
+              style={{ backgroundColor: appleTheme.colors.border.default }}>
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: `linear-gradient(90deg, ${agentColor.primary}, ${agentColor.light})` }}
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.5 }}
+              />
+            </div>
+          </div>
+        </AppleCard>
+      </motion.div>
+
+      {/* Module Steps */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="mb-6"
+      >
+        <AppleCard>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            {workflow.steps.filter(step => step.module).map((step, index) => {
+              const moduleConfig = step.module ? moduleConfigs[step.module] : null;
+              if (!moduleConfig) return null;
+              
+              const isActive = workflow.currentStep === index;
+              const isCompleted = step.status === 'completed';
+              const isPending = step.status === 'pending';
+              
+              return (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex items-center gap-2"
+                >
+                  <motion.div
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer"
+                    style={{
+                      background: isActive 
+                        ? `linear-gradient(135deg, ${moduleConfig.color.primary}, ${moduleConfig.color.light})`
+                        : isCompleted
+                        ? appleTheme.colors.background.secondary
+                        : 'transparent',
+                      border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.default}`,
+                    }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <moduleConfig.icon size={16} style={{ 
+                      color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted 
+                    }} />
+                    <span style={{ 
+                      color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted,
+                      fontSize: '14px',
+                      fontWeight: isActive ? 600 : 400,
+                    }}>
+                      {moduleConfig.name}
+                    </span>
+                    {isCompleted && <CheckCircle size={16} />}
+                    {isActive && processingModule && (
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                      >
+                        <Loader2 size={16} />
+                      </motion.div>
+                    )}
+                  </motion.div>
+                  
+                  {index < workflow.steps.filter(s => s.module).length - 1 && (
+                    <ChevronRight size={16} style={{ color: appleTheme.colors.text.muted }} />
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+        </AppleCard>
+      </motion.div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Panel - Chat Interface */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.3 }}
+          className="lg:col-span-1"
+        >
+          <AppleCard className="h-[600px] flex flex-col">
+            <CardHeader
+              title="Module Assistant"
+              subtitle="Interactive Q&A"
+              icon={MessageSquare}
+              color={currentModuleConfig ? {
+                primary: currentModuleConfig.color.primary,
+                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
+              } : undefined}
+            />
+            <div className="flex-1 overflow-hidden">
+              {currentModuleConfig && (
+                <ModuleChatInterfaceDark
+                  moduleId={currentModuleConfig.id}
+                  moduleName={currentModuleConfig.name}
+                  onParameterUpdate={() => {}}
+                />
+              )}
+            </div>
+          </AppleCard>
+        </motion.div>
+
+        {/* Center Panel - Visualization */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="lg:col-span-1"
+        >
+          <AppleCard className="h-[600px] flex flex-col">
+            <CardHeader
+              title="Module Output"
+              subtitle={currentModuleConfig?.name || 'Visualization'}
+              icon={currentModuleConfig?.icon}
+              color={currentModuleConfig ? {
+                primary: currentModuleConfig.color.primary,
+                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
+              } : undefined}
+            />
+            <div className="flex-1 overflow-auto">
+              {currentStep?.module && moduleResults[currentStep.module] && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {renderModuleVisualization(currentStep.module, moduleResults[currentStep.module])}
+                </motion.div>
+              )}
+              {currentStep?.status === 'review' && (
+                <div className="mt-4 flex gap-3">
+                  <AppleButton
+                    variant="primary"
+                    onClick={handleApproveModule}
+                    icon={CheckCircle}
+                    fullWidth
+                  >
+                    Approve & Continue
+                  </AppleButton>
+                  <AppleButton
+                    variant="secondary"
+                    onClick={handleRerunModule}
+                    fullWidth
+                  >
+                    Re-run Module
+                  </AppleButton>
+                </div>
+              )}
+            </div>
+          </AppleCard>
+        </motion.div>
+
+        {/* Right Panel - Reasoning & Executor */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.5 }}
+          className="lg:col-span-1 space-y-6"
+        >
+          {/* Reasoning Panel */}
+          <AppleCard className="h-[290px]">
+            <div className="flex justify-between items-center mb-3">
+              <CardHeader
+                title="Agent Reasoning"
+                icon={Brain}
+                color={{ primary: '#6B46C1', dark: '#9F7AEA' }}
+              />
+              <AppleButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowReasoningPanel(!showReasoningPanel)}
+                icon={showReasoningPanel ? EyeOff : Eye}
+              >
+                {showReasoningPanel ? 'Hide' : 'Show'}
+              </AppleButton>
+            </div>
+            {showReasoningPanel && currentStep && (
+              <AgentReasoningPanelDark
+                reasoningSteps={currentStep.reasoning || []}
+                isActive={currentStep.status === 'active'}
+              />
+            )}
+          </AppleCard>
+
+          {/* Module Executor */}
+          <AppleCard className="h-[290px]">
+            <CardHeader
+              title="Module Executor"
+              subtitle="Processing Engine"
+              icon={Play}
+              color={{ primary: '#14B8A6', dark: '#0D9488' }}
+            />
+            {showExecutor && currentStep && (
+              <ModuleExecutorDark
+                moduleData={currentStep.data || {}}
+                isActive={processingModule}
+                executionSteps={[]}
+              />
+            )}
+          </AppleCard>
+        </motion.div>
+      </div>
+    </AppleLayout>
+  );
+}

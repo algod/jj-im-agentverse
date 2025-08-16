@@ -1,23 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import { DarkModeToggle } from "@/components/ui/DarkModeToggle";
 import { UserModeProvider } from "@/lib/contexts/UserModeContext";
 import { AgentDataProvider } from "@/lib/contexts/AgentDataContext";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  weight: ['400', '500', '600', '700'],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  weight: ['400', '500'],
 });
 
 export const metadata: Metadata = {
-  title: "DCE OmniVerse | Pharmaceutical Omnichannel AI",
-  description: "Next-generation omnichannel agentic AI solution for pharmaceutical companies",
+  title: "CX AgentVerse | Intelligent Agent Orchestration Platform",
+  description: "Advanced AI agent orchestration platform for pharmaceutical omnichannel excellence",
 };
 
 export default function RootLayout({
@@ -28,12 +35,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased dark`}
       >
         <UserModeProvider>
           <AgentDataProvider>
             {children}
-            <DarkModeToggle />
+            {/* <DarkModeToggle /> - Hidden for cleaner presentation */}
           </AgentDataProvider>
         </UserModeProvider>
       </body>
