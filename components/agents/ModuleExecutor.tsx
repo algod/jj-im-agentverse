@@ -194,7 +194,8 @@ export function ModuleExecutor({
     }
   };
 
-  if (!isActive) {
+  // Only show waiting state if we haven't started executing yet
+  if (!isActive && executionSteps.length === 0) {
     return (
       <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
         <div className="text-center">
