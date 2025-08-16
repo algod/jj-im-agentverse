@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { User, TrendingUp, Target, Heart, Layers, Users } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayoutDark';
 import { customerPriorityWorkflow } from '@/lib/workflows/customer-priority-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'persona',
     name: 'Persona Analysis',
     icon: User,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#7C3AED' },
     description: 'Barrier inferencing and HCP classification'
   },
   performance: {
     id: 'performance', 
     name: 'Performance Metrics',
     icon: TrendingUp,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#2563EB' },
     description: 'KPI selection and historical analysis'
   },
   potential: {
     id: 'potential',
     name: 'Potential Prediction',
     icon: Target,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#059669' },
     description: 'ML-based opportunity forecasting'
   },
   preference: {
     id: 'preference',
     name: 'Preference Mapping',
     icon: Heart,
-    color: { primary: '#F59E0B', light: '#FBBf24' },
+    color: { primary: '#F59E0B', light: '#FBBf24', dark: '#D97706' },
     description: 'Channel and content affinity analysis'
   },
   microsegmentation: {
     id: 'microsegmentation',
     name: 'Microsegmentation',
     icon: Layers,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#DC2626' },
     description: 'Combine factors for final segments'
   }
 };
@@ -440,7 +440,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
       onWorkflowUpdate={updateWorkflow}
       agentName="Customer Planning Agent"
       agentIcon={Users}
-      agentColor={{ primary: '#002B5C', light: '#0075BE' }}
+      agentColor={{ primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' }}
       moduleConfigs={moduleConfigs}
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}

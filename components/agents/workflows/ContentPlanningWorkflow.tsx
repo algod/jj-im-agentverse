@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { FileText, Database, Search, CheckCircle2, Calendar } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { contentPlanningWorkflow } from '@/lib/workflows/content-planning-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'inventory',
     name: 'Inventory Analysis',
     icon: Database,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Assess current content asset library'
   },
   mapping: {
     id: 'mapping',
     name: 'Microsegment Mapping',
     icon: Search,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Map content to customer microsegments and barriers'
   },
   gaps: {
     id: 'gaps',
     name: 'Gap Assessment',
     icon: FileText,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#EF4444' },
     description: 'Identify content gaps by message theme and channel'
   },
   quality: {
     id: 'quality',
     name: 'Quality Review',
     icon: CheckCircle2,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Evaluate quality of existing content assets'
   },
   strategy: {
     id: 'strategy',
     name: 'Planning Strategy',
     icon: Calendar,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Develop content creation and MLR approval timeline'
   }
 };

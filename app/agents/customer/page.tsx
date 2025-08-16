@@ -58,24 +58,36 @@ function CustomerPlanningAgentContent() {
   };
 
   return (
-    <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
-      <CustomerPlanningWorkflow
-        workflow={activeWorkflow}
-        onWorkflowUpdate={setActiveWorkflow}
-        brandContext={brandContext}
-      />
-      {pendingChanges && (
-        <DownstreamImpactPreview
-          sourceAgent="Customer Planning"
-          changes={pendingChanges}
-          impacts={previewDownstreamImpact(pendingChanges)}
-          onConfirm={() => {
-            updateData(pendingChanges);
-            setPendingChanges(null);
-          }}
-          onCancel={() => setPendingChanges(null)}
+    <div className="min-h-screen relative overflow-hidden"
+      style={{ 
+        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+      }}>
+      {/* Ambient background effect */}
+      <div className="absolute inset-0 opacity-30 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+          style={{ animationDelay: '1s' }} />
+      </div>
+      
+      <div className="relative z-10 p-6">
+        <CustomerPlanningWorkflow
+          workflow={activeWorkflow}
+          onWorkflowUpdate={setActiveWorkflow}
+          brandContext={brandContext}
         />
-      )}
+        {pendingChanges && (
+          <DownstreamImpactPreview
+            sourceAgent="Customer Planning"
+            changes={pendingChanges}
+            impacts={previewDownstreamImpact(pendingChanges)}
+            onConfirm={() => {
+              updateData(pendingChanges);
+              setPendingChanges(null);
+            }}
+            onCancel={() => setPendingChanges(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }

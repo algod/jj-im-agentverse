@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { TrendingUp, DollarSign, BarChart3, PieChart, Calendar } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { engagementPlanningWorkflow } from '@/lib/workflows/engagement-planning-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -17,35 +17,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'attribution',
     name: 'Impact Attribution',
     icon: BarChart3,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#2563EB' },
     description: 'Analyze historical channel performance by microsegment'
   },
   response: {
     id: 'response',
     name: 'Response Curves',
     icon: TrendingUp,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#7C3AED' },
     description: 'Generate response curves for channel × microsegment'
   },
   optimization: {
     id: 'optimization',
     name: 'ROI Optimization',
     icon: DollarSign,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#059669' },
     description: 'Run marketing mix analytics with constraints'
   },
   allocation: {
     id: 'allocation',
     name: 'Budget Allocation',
     icon: PieChart,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#D97706' },
     description: 'Optimize allocation across channels and segments'
   },
   planning: {
     id: 'planning',
     name: 'Engagement Planning',
     icon: Calendar,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#DC2626' },
     description: 'Generate quarterly HCP-level engagement plans'
   }
 };
@@ -434,7 +434,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
       onWorkflowUpdate={updateWorkflow}
       agentName="Engagement Planning Agent"
       agentIcon={TrendingUp}
-      agentColor={{ primary: '#3B82F6', light: '#60A5FA' }}
+      agentColor={{ primary: '#34d399', light: '#6ee7b7', dark: '#10b981' }}
       moduleConfigs={moduleConfigs}
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}

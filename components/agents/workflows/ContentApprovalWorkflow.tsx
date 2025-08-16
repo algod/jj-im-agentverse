@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Shield, FileCheck, Award, Filter, Upload } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { contentApprovalWorkflow } from '@/lib/workflows/content-approval-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -17,35 +17,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'standards',
     name: 'Standards Definition',
     icon: Shield,
-    color: { primary: '#002B5C', light: '#0075BE' },
+    color: { primary: '#002B5C', light: '#0075BE', dark: '#002B5C' },
     description: 'Define MLR approval standards and criteria'
   },
   review: {
     id: 'review',
     name: 'MLR Review Engine',
     icon: FileCheck,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Run automated MLR compliance review'
   },
   scoring: {
     id: 'scoring',
     name: 'Approval Scoring',
     icon: Award,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Calculate approval scores and confidence'
   },
   classification: {
     id: 'classification',
     name: 'Asset Classification',
     icon: Filter,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Classify assets by approval requirements'
   },
   integration: {
     id: 'integration',
     name: 'Veeva Integration',
     icon: Upload,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Push approved assets to Veeva PromoMats'
   }
 };

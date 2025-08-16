@@ -1,5 +1,7 @@
 'use client';
 
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
+
 import { useState, useEffect, Suspense } from 'react';
 import { FieldCopilotWorkflow } from '@/components/agents/workflows/FieldCopilotWorkflow';
 import { fieldCopilotWorkflow } from '@/lib/workflows/field-copilot-workflow';
@@ -22,20 +24,34 @@ function FieldCopilotAgentContent() {
   }, []);
 
   return (
-    <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
-      <FieldCopilotWorkflow 
-        workflow={activeWorkflow}
-        onWorkflowUpdate={setActiveWorkflow}
-        brandContext={brandContext} 
-      />
+    <div className="min-h-screen relative overflow-hidden"
+      style={{ 
+        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+      }}>
+      {/* Ambient background effect */}
+      <div className="absolute inset-0 opacity-30 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+          style={{ animationDelay: '1s' }} />
+      </div>
+      
+      <div className="relative z-10 p-6">
+        <FieldCopilotWorkflow 
+          workflow={activeWorkflow}
+          onWorkflowUpdate={setActiveWorkflow}
+          brandContext={brandContext} 
+        />
+      </div>
     </div>
   );
 }
 
 export default function FieldCopilotAgent() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <FieldCopilotAgentContent />
-    </Suspense>
+    <DarkThemeWrapper>
+      <Suspense fallback={<div>Loading...</div>}>
+        <FieldCopilotAgentContent />
+      </Suspense>
+    </DarkThemeWrapper>
   );
 }

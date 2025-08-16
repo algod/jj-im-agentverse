@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Sparkles, FileText, Copy, CheckCircle2, Package } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { contentGenerationWorkflow } from '@/lib/workflows/content-generation-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'blueprint',
     name: 'Blueprint Analysis',
     icon: FileText,
-    color: { primary: '#6366F1', light: '#818CF8' },
+    color: { primary: '#6366F1', light: '#818CF8', dark: '#6366F1' },
     description: 'Analyze content requirements and create blueprints'
   },
   creative: {
     id: 'creative',
     name: 'Creative Development',
     icon: Sparkles,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Generate base content with brand guidelines'
   },
   variants: {
     id: 'variants',
     name: 'Variant Generation',
     icon: Copy,
-    color: { primary: '#EC4899', light: '#F472B6' },
+    color: { primary: '#EC4899', light: '#F472B6', dark: '#EC4899' },
     description: 'Create channel and segment-specific variants'
   },
   quality: {
     id: 'quality',
     name: 'Quality Assessment',
     icon: CheckCircle2,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Validate MLR compliance and quality standards'
   },
   finalization: {
     id: 'finalization',
     name: 'Asset Finalization',
     icon: Package,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Package assets for approval workflow'
   }
 };

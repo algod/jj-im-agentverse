@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Lightbulb, Search, Brain, Filter, BarChart3 } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { fieldSuggestionsWorkflow } from '@/lib/workflows/field-suggestions-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'detection',
     name: 'Trigger Detection',
     icon: Search,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Detect and configure trigger events'
   },
   analysis: {
     id: 'analysis',
     name: 'Behavior Analysis',
     icon: Brain,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Analyze HCP behavior patterns'
   },
   generation: {
     id: 'generation',
     name: 'Suggestion Generation',
     icon: Lightbulb,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Generate contextual field suggestions'
   },
   prioritization: {
     id: 'prioritization',
     name: 'Priority Scoring',
     icon: Filter,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Prioritize suggestions using 40/40/20 rule'
   },
   monitoring: {
     id: 'monitoring',
     name: 'Performance Monitoring',
     icon: BarChart3,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#EF4444' },
     description: 'Track adoption and effectiveness'
   }
 };

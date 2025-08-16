@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Brain, Map, Cpu, Zap, Target, BarChart3 } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { aiOrchestrationWorkflow } from '@/lib/workflows/ai-orchestration-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'journey',
     name: 'Journey Mapping',
     icon: Map,
-    color: { primary: '#F97316', light: '#FB923C' },
+    color: { primary: '#F97316', light: '#FB923C', dark: '#F97316' },
     description: 'Design customer journey frameworks'
   },
   training: {
     id: 'training',
     name: 'Model Training',
     icon: Cpu,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Train BERT model on customer behavior'
   },
   optimization: {
     id: 'optimization',
     name: 'Sequence Optimization',
     icon: Zap,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Use genetic algorithms for optimization'
   },
   nba: {
     id: 'nba',
     name: 'NBA Generation',
     icon: Target,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Create explainable recommendations'
   },
   validation: {
     id: 'validation',
     name: 'Performance Validation',
     icon: BarChart3,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#EF4444' },
     description: 'Validate and measure effectiveness'
   }
 };

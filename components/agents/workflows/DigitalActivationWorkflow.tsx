@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Zap, Download, CheckSquare, Send, Activity } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { digitalActivationWorkflow } from '@/lib/workflows/digital-activation-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -17,35 +17,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'reception',
     name: 'Data Reception',
     icon: Download,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Receive journey plans from orchestration'
   },
   translation: {
     id: 'translation',
     name: 'Format Translation',
     icon: Zap,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Convert to vendor-specific formats'
   },
   validation: {
     id: 'validation',
     name: 'Data Validation',
     icon: CheckSquare,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Validate data integrity and compliance'
   },
   routing: {
     id: 'routing',
     name: 'Vendor Routing',
     icon: Send,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Route to appropriate execution vendors'
   },
   monitoring: {
     id: 'monitoring',
     name: 'Execution Monitoring',
     icon: Activity,
-    color: { primary: '#EF4444', light: '#F87171' },
+    color: { primary: '#EF4444', light: '#F87171', dark: '#EF4444' },
     description: 'Monitor and report execution status'
   }
 };

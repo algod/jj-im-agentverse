@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Bot, Calendar, Map, MessageSquare, TrendingUp } from 'lucide-react';
-import { AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayout';
+import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { fieldCopilotWorkflow } from '@/lib/workflows/field-copilot-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
@@ -18,35 +18,35 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     id: 'context',
     name: 'Context Gathering',
     icon: Map,
-    color: { primary: '#002B5C', light: '#0075BE' },
+    color: { primary: '#002B5C', light: '#0075BE', dark: '#002B5C' },
     description: 'Gather HCP and territory context'
   },
   planning: {
     id: 'planning',
     name: 'Pre-Call Planning',
     icon: Calendar,
-    color: { primary: '#10B981', light: '#34D399' },
+    color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
     description: 'Generate pre-call insights and recommendations'
   },
   coaching: {
     id: 'coaching',
     name: 'Virtual Coaching',
     icon: Bot,
-    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
     description: 'Provide AI-powered coaching scenarios'
   },
   assistance: {
     id: 'assistance',
     name: 'Call Assistance',
     icon: MessageSquare,
-    color: { primary: '#F59E0B', light: '#FBBF24' },
+    color: { primary: '#F59E0B', light: '#FBBF24', dark: '#F59E0B' },
     description: 'Support during calls and follow-ups'
   },
   analytics: {
     id: 'analytics',
     name: 'Performance Analytics',
     icon: TrendingUp,
-    color: { primary: '#3B82F6', light: '#60A5FA' },
+    color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
     description: 'Track and analyze field performance'
   }
 };
