@@ -41,6 +41,13 @@ export function AgentReasoningPanel({
   const [processedSteps, setProcessedSteps] = useState<ReasoningStep[]>([]);
   const [thinking, setThinking] = useState(false);
 
+  // Reset state when reasoning steps change (new module)
+  useEffect(() => {
+    setCurrentStepIndex(0);
+    setProcessedSteps([]);
+    setThinking(false);
+  }, [reasoningSteps]);
+
   useEffect(() => {
     if (isActive && currentStepIndex < reasoningSteps.length) {
       processNextStep();
@@ -130,7 +137,7 @@ export function AgentReasoningPanel({
             </div>
             <div>
               <h3 className="font-bold text-sm" style={{ color: zsColors.neutral.charcoal }}>
-                {agentName} Reasoning
+                {agentName}
               </h3>
               <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
                 {isActive ? 'Processing...' : `${processedSteps.length} steps completed`}
