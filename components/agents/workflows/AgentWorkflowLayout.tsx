@@ -95,7 +95,8 @@ export function AgentWorkflowLayout({
         const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
         onWorkflowUpdate(updatedWorkflow);
         setProcessingModule(false);
-        setShowExecutor(false);
+        // Keep executor visible during review state
+        // setShowExecutor(false); // Removed - keep executor visible
         
         // Generate module-specific results
         if (currentModule && generateModuleResults) {
@@ -125,6 +126,7 @@ export function AgentWorkflowLayout({
     const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep, adjustments);
     onWorkflowUpdate(updatedWorkflow);
     setActiveModule(null);
+    setShowExecutor(false); // Hide executor when moving to next module
   };
 
   const calculateProgress = () => {
@@ -299,7 +301,7 @@ export function AgentWorkflowLayout({
             )}
             
             {/* Module Executor */}
-            {showExecutor && currentStep?.data && currentModuleConfig && (
+            {(showExecutor || currentStep?.status === 'review') && currentStep?.data && currentModuleConfig && (
               <ModuleExecutor
                 moduleId={currentModuleConfig.id}
                 moduleName={currentModuleConfig.name}
