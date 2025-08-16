@@ -49,7 +49,9 @@ export function AgentReasoningPanel({
   }, [reasoningSteps]);
 
   useEffect(() => {
-    if (isActive && currentStepIndex < reasoningSteps.length) {
+    // Continue processing steps if we started (even after isActive becomes false)
+    // Start processing when isActive becomes true, continue until all steps are done
+    if ((isActive || currentStepIndex > 0) && currentStepIndex < reasoningSteps.length) {
       processNextStep();
     }
   }, [isActive, currentStepIndex]);
@@ -71,7 +73,7 @@ export function AgentReasoningPanel({
       setProcessedSteps(prev => [...prev, step]);
       setCurrentStepIndex(prev => prev + 1);
       setThinking(false);
-    }, 1000 + Math.random() * 1000);
+    }, 800 + Math.random() * 400); // Reduced from 1000-2000ms to 800-1200ms
   };
 
   const getStepType = (index: number): ReasoningStep['type'] => {
