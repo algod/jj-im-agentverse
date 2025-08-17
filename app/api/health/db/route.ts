@@ -23,7 +23,7 @@ export async function GET() {
     ]);
     
     // Get database version
-    const version = await prisma.$queryRaw`SELECT version()`;
+    const version = await prisma.$queryRaw<Array<{ version: string }>>`SELECT version()`;
     
     return NextResponse.json({
       status: 'healthy',

@@ -1,8 +1,40 @@
 // Database Seeding Script for DCE OmniVerse
 import { PrismaClient } from '@prisma/client';
-import { generateHCPs, generatePrescribingData, generatePatientMix } from '../lib/data/mock-pharma-data';
 
 const prisma = new PrismaClient();
+
+// Helper function to generate HCP data
+function generateHCPs(count: number = 100) {
+  const specialties = ['Cardiology', 'Endocrinology', 'Neurology', 'Oncology', 'Rheumatology', 'Pulmonology'];
+  const cities = ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia'];
+  const firstNames = ['James', 'Sarah', 'Michael', 'Emily', 'David', 'Jennifer', 'Robert', 'Lisa'];
+  const lastNames = ['Johnson', 'Smith', 'Williams', 'Brown', 'Davis', 'Miller', 'Wilson', 'Chen'];
+  
+  return Array.from({ length: count }, (_, i) => ({
+    name: `Dr. ${firstNames[i % firstNames.length]} ${lastNames[Math.floor(i / 8) % lastNames.length]}`,
+    npi: `${1000000000 + i}`,
+    specialty: specialties[i % specialties.length],
+    degree: ['MD', 'DO', 'MD, PhD'][i % 3],
+    address: {
+      street: `${100 + i} Medical Plaza`,
+      city: cities[i % cities.length],
+      state: ['NY', 'CA', 'IL', 'TX', 'AZ', 'PA'][i % 6],
+      zip: `${10000 + (i * 137) % 90000}`
+    },
+    practiceInfo: {
+      name: `${cities[i % cities.length]} ${['Medical Center', 'Health System', 'Clinic', 'Associates'][i % 4]}`,
+      type: ['Hospital', 'Private Practice', 'Clinic', 'Academic Medical Center'][i % 4],
+      size: ['Small', 'Medium', 'Large'][i % 3]
+    },
+    tier: ['A', 'B', 'C', 'D'][Math.floor(Math.random() * 4)],
+    segment: ['High Prescriber', 'Growth Potential', 'Maintain', 'Monitor'][i % 4],
+    decile: Math.floor(Math.random() * 10) + 1,
+    territory: `T-${String((i % 20) + 1).padStart(2, '0')}`,
+    region: ['Northeast', 'Southeast', 'Midwest', 'Southwest', 'West'][i % 5],
+    lastCallDate: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000),
+    nextCallDate: new Date(Date.now() + Math.random() * 30 * 24 * 60 * 60 * 1000)
+  }));
+}
 
 async function main() {
   console.log('🌱 Starting database seed...');
