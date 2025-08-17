@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Sparkles, Send, Bot, ArrowRight, Brain, Loader2, Workflow as WorkflowIcon } from 'lucide-react';
-import { zsColors } from '@/lib/design-system/zs-colors';
+import { useState, useEffect } from 'react';
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Sparkles, Send, Bot, ArrowRight, Brain, Loader2, 
+  Workflow as WorkflowIcon, CheckCircle, AlertCircle,
+  TrendingUp, Zap, Target, MessageSquare
+} from 'lucide-react';
+import { appleTheme, getGlassStyles } from '@/components/design-system/AppleTheme';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { WorkflowVisualization } from '@/components/WorkflowVisualization';
 import { CustomerPlanningWorkflow } from '@/components/agents/CustomerPlanningWorkflow';
 import { detectWorkflow, executeWorkflowStep, Workflow } from '@/lib/workflows/customer-priority-workflow';
 import { detectContentWorkflow } from '@/lib/workflows/content-approval-workflow';
+import { agentMappings } from '@/lib/agents/agent-module-mappings';
 
 interface Message {
   id: string;
@@ -17,55 +23,30 @@ interface Message {
   content: string;
   timestamp: Date;
   agentRoute?: string;
+  moduleRoute?: string;
+  confidence?: number;
+  reasoning?: string;
 }
 
-const agentRoutes = {
-  customer: {
-    name: 'Customer Planning',
-    keywords: ['customer', 'hcp', 'barrier', 'priorit', 'segment', 'persona', 'performance', 'potential', 'microsegment'],
-    color: zsColors.agents.customer
-  },
-  engagement: {
-    name: 'Engagement Planning',
-    keywords: ['budget', 'resource', 'allocation', 'roi', 'marketing', 'mix', 'channel', 'spend', 'engagement'],
-    color: zsColors.agents.budget
-  },
-  'content-planning': {
-    name: 'Content Planning',
-    keywords: ['content', 'planning', 'gap', 'inventory', 'assessment', 'analysis', 'theme', 'mapping'],
-    color: { primary: '#8B5CF6', light: '#A78BFA' }
-  },
-  'content-generation': {
-    name: 'Content Generation',
-    keywords: ['generate', 'create', 'asset', 'variant', 'blueprint', 'derivative', 'develop'],
-    color: { primary: '#6366F1', light: '#818CF8' }
-  },
-  'content-approval': {
-    name: 'Content Approval',
-    keywords: ['mlr', 'approval', 'review', 'veeva', 'compliance', 'approve', 'reject'],
-    color: { primary: '#10B981', light: '#34D399' }
-  },
-  orchestration: {
-    name: 'Orchestration',
-    keywords: ['journey', 'sequence', 'nba', 'next best', 'path', 'optimize', 'orchestrate'],
-    color: zsColors.agents.orchestration
-  },
-  activation: {
-    name: 'Digital Activation',
-    keywords: ['activate', 'execute', 'campaign', 'vendor', 'launch', 'deploy', 'digital'],
-    color: { primary: '#14B8A6', light: '#5EEAD4' }
-  },
-  suggestions: {
-    name: 'Field Suggestions',
-    keywords: ['field', 'suggestion', 'trigger', 'hq', 'recommendation', 'action', 'priority'],
-    color: { primary: '#F59E0B', light: '#FBBf24' }
-  },
-  copilot: {
-    name: 'Field Copilot',
-    keywords: ['field', 'rep', 'call', 'pre-call', 'coaching', 'schedule', 'email', 'copilot'],
-    color: zsColors.agents.copilot
-  }
-};
+interface IntentDetectionResult {
+  agent: any;
+  module: any;
+  confidence: number;
+  reasoning: string;
+  suggestedRoute: string;
+  queryParams: Record<string, string>;
+  extractedContext: {
+    brand?: string;
+    timeframe?: string;
+    metrics?: string[];
+    entities?: string[];
+  };
+  alternativeInterpretations?: {
+    agent: any;
+    module: any;
+    confidence: number;
+  }[];
+}
 
 export default function OmniAgent() {
   const router = useRouter();
@@ -73,48 +54,74 @@ export default function OmniAgent() {
     {
       id: '1',
       role: 'assistant',
-      content: 'Hello! I\'m the Omni Agent, your Master Orchestrator for the DCE OmniVerse. I can execute complex workflows like customer prioritization or content approval. How can I orchestrate your agents today?',
+      content: 'Hello! I\'m the Omni Agent powered by Gemini 2.5 Flash. I can intelligently route you to any agent and specific module. Try asking me something like "review the latest content approval summary" or "show barrier analysis for high-value HCPs".',
       timestamp: new Date()
     }
   ]);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDetecting, setIsDetecting] = useState(false);
   const [activeRoute, setActiveRoute] = useState<string | null>(null);
   const [activeWorkflow, setActiveWorkflow] = useState<Workflow | null>(null);
   const [showCustomerPlanning, setShowCustomerPlanning] = useState(false);
   const [brandContext, setBrandContext] = useState<any>(null);
+  const [currentIntent, setCurrentIntent] = useState<IntentDetectionResult | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
-  const detectAgentRoute = (query: string): { agentId: string | null; isWorkflow: boolean } => {
-    const lowerQuery = query.toLowerCase();
-    
-    // Check for workflow-specific queries first
-    if (
-      (lowerQuery.includes('priority') || lowerQuery.includes('priorit')) && 
-      (lowerQuery.includes('customer') || lowerQuery.includes('hcp'))
-    ) {
-      return { agentId: 'customer', isWorkflow: true };
-    }
-    
-    // More variations for customer prioritization
-    if (lowerQuery.includes('who should be my priority customers') ||
-        lowerQuery.includes('prioritize customer') ||
-        lowerQuery.includes('prioritize my customer') ||
-        lowerQuery.includes('identify priority customer') ||
-        lowerQuery.includes('high opportunity customer') ||
-        lowerQuery.includes('high-opportunity customer') ||
-        (lowerQuery.includes('who should') && lowerQuery.includes('customer'))) {
-      return { agentId: 'customer', isWorkflow: true };
-    }
-    
-    // Regular agent detection
-    for (const [agentId, agent] of Object.entries(agentRoutes)) {
-      if (agent.keywords.some(keyword => lowerQuery.includes(keyword))) {
-        return { agentId, isWorkflow: false };
+  // Real-time intent detection as user types
+  useEffect(() => {
+    const detectIntent = async () => {
+      if (input.length > 5) {
+        setIsDetecting(true);
+        try {
+          const response = await fetch('/api/agents/omni/detect-intent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: input })
+          });
+          
+          if (response.ok) {
+            const result = await response.json();
+            setCurrentIntent(result);
+          }
+        } catch (error) {
+          console.error('Intent detection error:', error);
+        } finally {
+          setIsDetecting(false);
+        }
+      } else {
+        setCurrentIntent(null);
       }
-    }
-    
-    return { agentId: null, isWorkflow: false };
-  };
+    };
+
+    const debounceTimer = setTimeout(detectIntent, 500);
+    return () => clearTimeout(debounceTimer);
+  }, [input]);
+
+  // Get suggestions as user types
+  useEffect(() => {
+    const getSuggestions = async () => {
+      if (input.length > 2) {
+        try {
+          const response = await fetch(`/api/agents/omni/detect-intent?q=${encodeURIComponent(input)}`);
+          if (response.ok) {
+            const data = await response.json();
+            setSuggestions(data.suggestions || []);
+            setShowSuggestions(data.suggestions?.length > 0);
+          }
+        } catch (error) {
+          console.error('Suggestion error:', error);
+        }
+      } else {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      }
+    };
+
+    const debounceTimer = setTimeout(getSuggestions, 300);
+    return () => clearTimeout(debounceTimer);
+  }, [input]);
 
   const handleSend = async () => {
     if (!input.trim() || isProcessing) return;
@@ -129,106 +136,144 @@ export default function OmniAgent() {
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsProcessing(true);
+    setShowSuggestions(false);
 
-    // Check for workflow first
-    const workflow = detectWorkflow(input) || detectContentWorkflow(input);
-    
-    // Extract brand context if it's a customer planning workflow
-    if (workflow && workflow.id === 'customer-priority') {
-      const extractedContext = {
-        therapeutic_area: 'Oncology',
-        brand_name: 'BrandX',
-        objectives: ['Increase market share', 'Improve HCP engagement', 'Optimize resource allocation']
-      };
-      setBrandContext(extractedContext);
-    }
-    
-    if (workflow) {
-      setActiveWorkflow(workflow);
+    try {
+      // Use AI-powered intent detection
+      const response = await fetch('/api/agents/omni/detect-intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: userMessage.content })
+      });
+
+      if (!response.ok) {
+        throw new Error('Intent detection failed');
+      }
+
+      const intentResult: IntentDetectionResult = await response.json();
       
-      if (workflow.id === 'customer-priority') {
+      // Check for workflow first (for backward compatibility)
+      const workflow = detectWorkflow(userMessage.content) || detectContentWorkflow(userMessage.content);
+      
+      if (workflow && workflow.id === 'customer-priority') {
+        // Handle customer planning workflow
+        const extractedContext = {
+          therapeutic_area: intentResult.extractedContext?.brand || 'Oncology',
+          brand_name: 'BrandX',
+          objectives: ['Increase market share', 'Improve HCP engagement', 'Optimize resource allocation']
+        };
+        setBrandContext(extractedContext);
+        setActiveWorkflow(workflow);
+        
         const responseMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
           content: `Perfect! I understand you want to identify priority customers. I'll activate the Customer Planning Agent which will guide you through 5 comprehensive modules:\n\n1. **Persona Analysis** - Barrier inferencing\n2. **Performance Metrics** - Historical KPI analysis\n3. **Potential Prediction** - ML-based opportunity forecasting\n4. **Preference Mapping** - Channel and content affinity\n5. **Microsegmentation** - Strategic prioritization\n\nTransitioning to Customer Planning Workflow...`,
-          timestamp: new Date()
+          timestamp: new Date(),
+          confidence: 0.95
         };
         setMessages(prev => [...prev, responseMessage]);
-        setIsProcessing(false);
         
-        // Navigate directly to customer planning page with workflow
         setTimeout(() => {
           router.push('/agents/customer?workflow=active');
         }, 1500);
-      } else {
-        const responseMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: `Excellent! I've detected the ${workflow.name}. I'll orchestrate all necessary agents to complete this workflow. Let me start by activating the required agents in sequence.`,
-          timestamp: new Date()
-        };
-        setMessages(prev => [...prev, responseMessage]);
-        setIsProcessing(false);
+      } else if (intentResult.agent) {
+        // AI-detected intent with specific module
+        let routeUrl = intentResult.suggestedRoute;
         
-        // Start workflow execution
-        setTimeout(() => {
-          const updatedWorkflow = executeWorkflowStep(workflow, 0);
-          setActiveWorkflow(updatedWorkflow);
-        }, 1000);
-      }
-    } else {
-      // Detect which agent to route to
-      const routeInfo = detectAgentRoute(input);
-      const route = routeInfo.agentId;
-      setActiveRoute(route);
-
-      // If it's a workflow query, navigate directly to the workflow page
-      if (routeInfo.isWorkflow && route) {
-        const responseMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: `Perfect! I understand you want to identify priority customers. I'll activate the Customer Planning Agent workflow to guide you through the comprehensive analysis.`,
-          timestamp: new Date(),
-          agentRoute: route
-        };
-        setMessages(prev => [...prev, responseMessage]);
-        setIsProcessing(false);
+        // Add query parameters for module-specific navigation
+        if (intentResult.module && intentResult.queryParams) {
+          const params = new URLSearchParams(intentResult.queryParams);
+          routeUrl = `${routeUrl}?${params.toString()}`;
+        }
         
-        // Navigate to workflow page
-        setTimeout(() => {
-          router.push(`/agents/${route}?workflow=active`);
-        }, 1500);
-      } else {
-        // Simulate processing for regular agent routing
-        setTimeout(() => {
-          const responseMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            role: 'assistant',
-            content: route 
-              ? `I understand you need help with ${agentRoutes[route as keyof typeof agentRoutes].name}. I\'m activating that agent now to assist you with your request.`
-              : 'I\'m analyzing your request to determine the best agent to help you. Could you provide more details about what you\'re trying to accomplish?',
-            timestamp: new Date(),
-            agentRoute: route || undefined
-          };
-
-          setMessages(prev => [...prev, responseMessage]);
-          setIsProcessing(false);
-
-          // Navigate to the agent page
-          if (route) {
-            setTimeout(() => {
-              router.push(`/agents/${route}`);
-            }, 1500);
+        // Add extracted context as query parameters
+        if (intentResult.extractedContext) {
+          const contextParams = new URLSearchParams();
+          if (intentResult.extractedContext.brand) {
+            contextParams.set('brand', intentResult.extractedContext.brand);
           }
+          if (intentResult.extractedContext.timeframe) {
+            contextParams.set('timeframe', intentResult.extractedContext.timeframe);
+          }
+          const separator = routeUrl.includes('?') ? '&' : '?';
+          routeUrl = `${routeUrl}${separator}${contextParams.toString()}`;
+        }
+        
+        const responseMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: intentResult.module 
+            ? `I understand you want to access **${intentResult.module.name}** in the **${intentResult.agent.name}**. ${intentResult.reasoning}\n\nNavigating to the specific module now...`
+            : `I'm routing you to the **${intentResult.agent.name}**. ${intentResult.reasoning}\n\nPreparing the agent interface...`,
+          timestamp: new Date(),
+          agentRoute: intentResult.agent.id,
+          moduleRoute: intentResult.module?.id,
+          confidence: intentResult.confidence,
+          reasoning: intentResult.reasoning
+        };
+        
+        setMessages(prev => [...prev, responseMessage]);
+        setActiveRoute(intentResult.agent.id);
+        
+        // Navigate with module-specific parameters
+        setTimeout(() => {
+          router.push(routeUrl);
         }, 1500);
+      } else {
+        // No clear intent detected
+        const responseMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: 'I\'m not quite sure which agent or module you\'re looking for. Could you provide more details? For example:\n\n• "Show content approval summary"\n• "Analyze customer barriers"\n• "Review budget allocation"\n• "Check field suggestion performance"',
+          timestamp: new Date(),
+          confidence: 0.2
+        };
+        setMessages(prev => [...prev, responseMessage]);
       }
+    } catch (error) {
+      console.error('Processing error:', error);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: 'I encountered an error while processing your request. Please try again or rephrase your query.',
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsProcessing(false);
+      setCurrentIntent(null);
     }
   };
 
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 0.8) return '#10B981';
+    if (confidence >= 0.5) return '#F59E0B';
+    return '#EF4444';
+  };
+
+  const getConfidenceLabel = (confidence: number) => {
+    if (confidence >= 0.8) return 'High Confidence';
+    if (confidence >= 0.5) return 'Medium Confidence';
+    return 'Low Confidence';
+  };
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#f8f9fa' }}>
+    <DarkThemeWrapper>
+    <div className="min-h-screen relative overflow-hidden"
+      style={{ 
+        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+      }}>
+      
+      {/* Ambient background effects */}
+      <div className="absolute inset-0 opacity-30 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+          style={{ animationDelay: '1s' }} />
+      </div>
+      
       {/* Header */}
-      <div className="border-b" style={{ borderColor: '#e5e7eb' }}>
+      <div className="relative z-10 border-b" style={{ borderColor: appleTheme.colors.border.default }}>
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -240,11 +285,14 @@ export default function OmniAgent() {
                 <Sparkles className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold" style={{ color: '#1f2937' }}>
+                <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: appleTheme.colors.text.primary }}>
                   Omni Agent
+                  <span className="text-xs px-2 py-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white">
+                    Powered by Gemini 2.5 Flash
+                  </span>
                 </h1>
-                <p className="text-sm" style={{ color: '#6b7280' }}>
-                  Intelligent routing & orchestration across all agents
+                <p className="text-sm" style={{ color: appleTheme.colors.text.muted }}>
+                  Intelligent routing & orchestration with natural language understanding
                 </p>
               </div>
             </div>
@@ -278,7 +326,6 @@ export default function OmniAgent() {
             <WorkflowVisualization 
               workflow={activeWorkflow}
               onStepClick={(step, index) => {
-                // Simulate step progression
                 const updated = executeWorkflowStep(activeWorkflow, index);
                 setActiveWorkflow(updated);
               }}
@@ -320,18 +367,34 @@ export default function OmniAgent() {
                             ? 'white' 
                             : '#1f2937'
                         }}>
-                        <p className="text-sm">{message.content}</p>
+                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                         
-                        {message.agentRoute && (
+                        {message.confidence !== undefined && (
                           <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="mt-3 flex items-center gap-2"
+                            className="mt-3 flex items-center gap-3"
                           >
-                            <ArrowRight size={16} />
-                            <span className="text-xs font-medium">
-                              Routing to {agentRoutes[message.agentRoute as keyof typeof agentRoutes].name}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className="w-2 h-2 rounded-full"
+                                style={{ backgroundColor: getConfidenceColor(message.confidence) }}
+                              />
+                              <span className="text-xs font-medium" 
+                                style={{ color: getConfidenceColor(message.confidence) }}>
+                                {getConfidenceLabel(message.confidence)}
+                              </span>
+                            </div>
+                            {message.agentRoute && (
+                              <>
+                                <ArrowRight size={14} />
+                                <span className="text-xs">
+                                  {message.moduleRoute 
+                                    ? `${agentMappings.find(a => a.id === message.agentRoute)?.name} → ${message.moduleRoute}`
+                                    : agentMappings.find(a => a.id === message.agentRoute)?.name}
+                                </span>
+                              </>
+                            )}
                           </motion.div>
                         )}
                       </div>
@@ -356,49 +419,181 @@ export default function OmniAgent() {
                     </div>
                     <div className="rounded-lg p-4" style={{ backgroundColor: '#f3f4f6' }}>
                       <p className="text-sm" style={{ color: '#6b7280' }}>
-                        Analyzing your request...
+                        Analyzing your request with Gemini 2.5 Flash...
                       </p>
                     </div>
                   </motion.div>
                 )}
               </div>
 
-              {/* Input */}
-              <div className="border-t p-4" style={{ borderColor: '#e5e7eb' }}>
-                <div className="flex gap-3">
-                  <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                    placeholder="Ask me anything about DCE OmniVerse..."
-                    className="flex-1 px-4 py-3 rounded-lg border focus:outline-none focus:ring-2"
-                    style={{
-                      borderColor: '#e5e7eb',
-                      backgroundColor: '#f9fafb'
-                    }}
-                  />
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={handleSend}
-                    disabled={!input.trim() || isProcessing}
-                    className="px-6 py-3 rounded-lg font-medium flex items-center gap-2 disabled:opacity-50"
-                    style={{
-                      background: 'linear-gradient(135deg, #6B46C1, #9F7AEA)',
-                      color: 'white'
-                    }}
+              {/* Intent Detection Display */}
+              <AnimatePresence>
+                {currentIntent && !isProcessing && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="border-t border-b overflow-hidden"
+                    style={{ borderColor: '#e5e7eb' }}
                   >
-                    <Send size={18} />
-                    Send
-                  </motion.button>
+                    <div className="p-3 bg-gradient-to-r from-blue-50 to-purple-50">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Zap size={16} className="text-purple-600" />
+                          <span className="text-xs font-medium text-gray-700">
+                            AI Intent Detection
+                          </span>
+                          {currentIntent.agent && (
+                            <div className="flex items-center gap-2">
+                              <ArrowRight size={14} className="text-gray-400" />
+                              <span className="text-xs px-2 py-1 rounded-full"
+                                style={{ 
+                                  backgroundColor: currentIntent.agent.color?.primary + '20',
+                                  color: currentIntent.agent.color?.primary
+                                }}>
+                                {currentIntent.agent.name}
+                              </span>
+                              {currentIntent.module && (
+                                <>
+                                  <ArrowRight size={14} className="text-gray-400" />
+                                  <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+                                    {currentIntent.module.name}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className="w-2 h-2 rounded-full animate-pulse"
+                            style={{ backgroundColor: getConfidenceColor(currentIntent.confidence) }}
+                          />
+                          <span className="text-xs" style={{ color: getConfidenceColor(currentIntent.confidence) }}>
+                            {Math.round(currentIntent.confidence * 100)}% confident
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Input with Suggestions */}
+              <div className="relative">
+                {/* Suggestions Dropdown */}
+                <AnimatePresence>
+                  {showSuggestions && suggestions.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-lg shadow-lg border"
+                      style={{ borderColor: '#e5e7eb' }}
+                    >
+                      <div className="p-2">
+                        <p className="text-xs text-gray-500 px-2 pb-1">Suggestions:</p>
+                        {suggestions.map((suggestion, index) => (
+                          <button
+                            key={index}
+                            onClick={() => {
+                              setInput(suggestion);
+                              setShowSuggestions(false);
+                            }}
+                            className="w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-100 transition-colors"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <div className="border-t p-4" style={{ borderColor: '#e5e7eb' }}>
+                  <div className="flex gap-3">
+                    <div className="flex-1 relative">
+                      <input
+                        type="text"
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                        placeholder="Ask about any agent or module... (e.g., 'review content approval summary')"
+                        className="w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-2"
+                        style={{
+                          borderColor: '#e5e7eb',
+                          backgroundColor: '#f9fafb'
+                        }}
+                      />
+                      {isDetecting && (
+                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                          <Loader2 size={16} className="animate-spin text-purple-500" />
+                        </div>
+                      )}
+                    </div>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleSend}
+                      disabled={!input.trim() || isProcessing}
+                      className="px-6 py-3 rounded-lg font-medium flex items-center gap-2 disabled:opacity-50"
+                      style={{
+                        background: 'linear-gradient(135deg, #6B46C1, #9F7AEA)',
+                        color: 'white'
+                      }}
+                    >
+                      <Send size={18} />
+                      Send
+                    </motion.button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Agent Routes Visualization */}
+          {/* Right Panel - Agent Routes and Examples */}
           <div className="space-y-6">
+            {/* AI Capabilities */}
+            <motion.div 
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="rounded-xl p-6 bg-gradient-to-br from-purple-50 to-blue-50 border border-purple-200"
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <Brain className="w-5 h-5 text-purple-600" />
+                <h3 className="text-lg font-bold text-gray-800">
+                  AI Capabilities
+                </h3>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-start gap-2">
+                  <CheckCircle size={16} className="text-green-500 mt-0.5" />
+                  <p className="text-xs text-gray-700">
+                    Natural language understanding of complex queries
+                  </p>
+                </div>
+                <div className="flex items-start gap-2">
+                  <CheckCircle size={16} className="text-green-500 mt-0.5" />
+                  <p className="text-xs text-gray-700">
+                    Direct navigation to specific modules within agents
+                  </p>
+                </div>
+                <div className="flex items-start gap-2">
+                  <CheckCircle size={16} className="text-green-500 mt-0.5" />
+                  <p className="text-xs text-gray-700">
+                    Context extraction (brands, timeframes, metrics)
+                  </p>
+                </div>
+                <div className="flex items-start gap-2">
+                  <CheckCircle size={16} className="text-green-500 mt-0.5" />
+                  <p className="text-xs text-gray-700">
+                    Real-time intent detection with confidence scoring
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Available Agents */}
             <div className="rounded-xl p-6"
               style={{ 
                 backgroundColor: '#ffffff',
@@ -408,29 +603,29 @@ export default function OmniAgent() {
                 Available Agents
               </h3>
               
-              <div className="space-y-3">
-                {Object.entries(agentRoutes).map(([agentId, agent]) => (
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                {agentMappings.map((agent) => (
                   <motion.div
-                    key={agentId}
+                    key={agent.id}
                     animate={{
-                      scale: activeRoute === agentId ? 1.05 : 1,
-                      opacity: activeRoute === agentId ? 1 : (activeRoute ? 0.5 : 1)
+                      scale: activeRoute === agent.id ? 1.05 : 1,
+                      opacity: activeRoute === agent.id ? 1 : (activeRoute ? 0.5 : 1)
                     }}
                     className="rounded-lg p-3 border transition-all"
                     style={{
-                      borderColor: activeRoute === agentId 
+                      borderColor: activeRoute === agent.id 
                         ? agent.color.primary 
                         : '#e5e7eb',
-                      backgroundColor: activeRoute === agentId 
+                      backgroundColor: activeRoute === agent.id 
                         ? `${agent.color.primary}10` 
                         : '#ffffff'
                     }}
                   >
-                    <Link href={`/agents/${agentId === 'engagement' ? 'engagement' : agentId}`}>
+                    <Link href={agent.route}>
                       <div className="flex items-center gap-3 cursor-pointer">
                         <div className="w-10 h-10 rounded-lg flex items-center justify-center"
                           style={{ 
-                            background: `linear-gradient(135deg, ${agent.color.primary}, ${agent.color.light || agent.color.primary})`
+                            background: `linear-gradient(135deg, ${agent.color.primary}, ${agent.color.light})`
                           }}>
                           <Brain className="w-5 h-5 text-white" />
                         </div>
@@ -439,10 +634,10 @@ export default function OmniAgent() {
                             {agent.name}
                           </p>
                           <p className="text-xs" style={{ color: '#6b7280' }}>
-                            {agent.keywords.slice(0, 3).join(', ')}...
+                            {agent.modules.length} modules available
                           </p>
                         </div>
-                        {activeRoute === agentId && (
+                        {activeRoute === agent.id && (
                           <motion.div
                             animate={{ rotate: 360 }}
                             transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
@@ -457,42 +652,40 @@ export default function OmniAgent() {
               </div>
             </div>
 
-            {/* Workflow Examples */}
+            {/* Smart Query Examples */}
             <div className="rounded-xl p-6"
               style={{ 
                 backgroundColor: '#ffffff',
                 boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
               }}>
               <div className="flex items-center gap-2 mb-4">
-                <WorkflowIcon size={18} style={{ color: '#007AFF' }} />
+                <MessageSquare size={18} style={{ color: '#007AFF' }} />
                 <h3 className="text-lg font-bold" style={{ color: '#1f2937' }}>
-                  Workflow Examples
+                  Smart Query Examples
                 </h3>
               </div>
               
               <div className="space-y-2">
                 {[
-                  { query: "Who should be my priority customers?", type: 'workflow' },
-                  { query: "Run weekly ops for content approval", type: 'workflow' },
-                  { query: "How should I allocate my marketing budget?", type: 'agent' },
-                  { query: "Optimize customer journey sequences", type: 'agent' },
-                  { query: "Activate campaign across channels", type: 'agent' },
-                  { query: "Help me prepare for my next call", type: 'agent' }
+                  { query: "Review the latest content approval summary", icon: <Target size={14} /> },
+                  { query: "Show barrier analysis for high-value HCPs", icon: <TrendingUp size={14} /> },
+                  { query: "What's the ROI for email channel in Q2?", icon: <TrendingUp size={14} /> },
+                  { query: "Generate next best actions for champions", icon: <Zap size={14} /> },
+                  { query: "Check field suggestion performance dashboard", icon: <Target size={14} /> },
+                  { query: "Prepare pre-call plan for Dr. Smith", icon: <MessageSquare size={14} /> }
                 ].map((item, index) => (
                   <motion.button
                     key={index}
                     whileHover={{ x: 5 }}
                     onClick={() => setInput(item.query)}
-                    className="w-full text-left px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-2"
+                    className="w-full text-left px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-2 group"
                     style={{
                       backgroundColor: '#f3f4f6',
                       color: '#374151'
                     }}
                   >
-                    {item.type === 'workflow' && (
-                      <WorkflowIcon size={14} style={{ color: '#007AFF' }} />
-                    )}
-                    {item.query}
+                    <span className="text-purple-500 group-hover:text-purple-600">{item.icon}</span>
+                    <span className="flex-1">{item.query}</span>
                   </motion.button>
                 ))}
               </div>

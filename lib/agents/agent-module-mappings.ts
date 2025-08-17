@@ -1,0 +1,584 @@
+export interface AgentModule {
+  id: string;
+  name: string;
+  description: string;
+  keywords: string[];
+  examples: string[];
+  route?: string;
+  queryParams?: Record<string, string>;
+}
+
+export interface AgentMapping {
+  id: string;
+  name: string;
+  description: string;
+  route: string;
+  modules: AgentModule[];
+  keywords: string[];
+  color: {
+    primary: string;
+    light: string;
+  };
+}
+
+export const agentMappings: AgentMapping[] = [
+  {
+    id: 'customer',
+    name: 'Customer Planning Agent',
+    description: 'Prioritizes high opportunity customers using barrier analysis and 5-module workflow',
+    route: '/agents/customer',
+    color: { primary: '#007AFF', light: '#34A1FE' },
+    keywords: ['customer', 'hcp', 'priority', 'barrier', 'segment', 'persona', 'microsegment'],
+    modules: [
+      {
+        id: 'persona-analysis',
+        name: 'Persona Analysis',
+        description: 'Barrier inferencing and HCP classification',
+        keywords: ['barrier', 'persona', 'classification', 'prevalence', 'inferencing'],
+        examples: [
+          'Show me barrier analysis for my HCPs',
+          'Which barriers are most prevalent?',
+          'Analyze referral pathway barriers',
+          'Show barrier distribution across territories'
+        ],
+        queryParams: { module: 'persona', section: 'analysis' }
+      },
+      {
+        id: 'performance-metrics',
+        name: 'Performance Metrics',
+        description: 'KPI selection and historical analysis',
+        keywords: ['kpi', 'performance', 'metrics', 'historical', 'trends', 'quintiles'],
+        examples: [
+          'Show performance metrics for my customers',
+          'Analyze 24-month historical trends',
+          'Review KPI performance by segment',
+          'Compare performance across territories'
+        ],
+        queryParams: { module: 'performance', section: 'metrics' }
+      },
+      {
+        id: 'potential-prediction',
+        name: 'Potential Prediction',
+        description: 'ML-based opportunity forecasting',
+        keywords: ['potential', 'prediction', 'opportunity', 'forecast', 'depth', 'breadth', 'ml', 'machine learning'],
+        examples: [
+          'Predict customer potential',
+          'Show depth and breadth opportunities',
+          'Forecast HCP growth potential',
+          'Identify high-opportunity targets'
+        ],
+        queryParams: { module: 'potential', section: 'prediction' }
+      },
+      {
+        id: 'preference-mapping',
+        name: 'Preference Mapping',
+        description: 'Channel and content affinity analysis',
+        keywords: ['preference', 'channel', 'content', 'affinity', 'engagement', 'touchpoint'],
+        examples: [
+          'Map channel preferences for HCPs',
+          'Show content affinity analysis',
+          'Optimal engagement frequency',
+          'Channel preference by segment'
+        ],
+        queryParams: { module: 'preference', section: 'mapping' }
+      },
+      {
+        id: 'microsegmentation',
+        name: 'Microsegmentation',
+        description: 'Strategic prioritization using 4P framework',
+        keywords: ['microsegment', 'prioritization', '4P', 'strategy', 'growth', 'efficiency', 'balanced'],
+        examples: [
+          'Create microsegments for my customers',
+          'Show prioritization strategies',
+          'Compare growth vs efficiency focus',
+          'Generate balanced segmentation approach'
+        ],
+        queryParams: { module: 'microsegmentation', section: 'strategy' }
+      }
+    ]
+  },
+  {
+    id: 'engagement',
+    name: 'Engagement Planning Agent',
+    description: 'Optimal budget allocation with ROI maximization',
+    route: '/agents/engagement',
+    color: { primary: '#00A3E0', light: '#33B5E8' },
+    keywords: ['budget', 'engagement', 'allocation', 'roi', 'mroi', 'spend', 'investment'],
+    modules: [
+      {
+        id: 'budget-allocation',
+        name: 'Budget Allocation',
+        description: 'Channel-wise budget optimization',
+        keywords: ['budget', 'allocation', 'channel', 'optimization', 'constraints'],
+        examples: [
+          'Optimize budget allocation across channels',
+          'How should I allocate $15M budget?',
+          'Show optimal channel mix',
+          'Maximize ROI with budget constraints'
+        ],
+        queryParams: { module: 'budget', section: 'allocation' }
+      },
+      {
+        id: 'response-curves',
+        name: 'Response Curves',
+        description: 'Historical response and saturation analysis',
+        keywords: ['response', 'curve', 'saturation', 'diminishing', 'returns', 'historical'],
+        examples: [
+          'Show response curves by channel',
+          'Which channels are saturating?',
+          'Analyze diminishing returns',
+          'Historical response patterns'
+        ],
+        queryParams: { module: 'response', section: 'curves' }
+      },
+      {
+        id: 'roi-analysis',
+        name: 'ROI Analysis',
+        description: 'Return on investment calculations',
+        keywords: ['roi', 'mroi', 'return', 'investment', 'efficiency', 'impact'],
+        examples: [
+          'Calculate ROI by channel',
+          'Show marginal ROI analysis',
+          'Compare ROI across segments',
+          'Project ROI for next quarter'
+        ],
+        queryParams: { module: 'roi', section: 'analysis' }
+      },
+      {
+        id: 'quarterly-planning',
+        name: 'Quarterly Planning',
+        description: 'HCP-level engagement frequency',
+        keywords: ['quarterly', 'planning', 'frequency', 'hcp', 'engagement', 'schedule'],
+        examples: [
+          'Create quarterly engagement plan',
+          'HCP-level touch frequency',
+          'Q2 engagement schedule',
+          'Quarterly budget breakdown'
+        ],
+        queryParams: { module: 'quarterly', section: 'planning' }
+      }
+    ]
+  },
+  {
+    id: 'content-planning',
+    name: 'Content Planning Agent',
+    description: 'Content inventory assessment and gap analysis',
+    route: '/agents/content-planning',
+    color: { primary: '#8B5CF6', light: '#A78BFA' },
+    keywords: ['content', 'planning', 'inventory', 'gap', 'assessment', 'mapping'],
+    modules: [
+      {
+        id: 'inventory-assessment',
+        name: 'Inventory Assessment',
+        description: 'Current content asset evaluation',
+        keywords: ['inventory', 'assets', 'evaluation', 'current', 'existing', 'library'],
+        examples: [
+          'Assess current content inventory',
+          'Show existing content assets',
+          'Evaluate content quality',
+          'Content library overview'
+        ],
+        queryParams: { module: 'inventory', section: 'assessment' }
+      },
+      {
+        id: 'gap-analysis',
+        name: 'Gap Analysis',
+        description: 'Identify missing content by segment and channel',
+        keywords: ['gap', 'missing', 'needed', 'required', 'deficit', 'shortage'],
+        examples: [
+          'Identify content gaps',
+          'What content is missing for email channel?',
+          'Gap analysis by microsegment',
+          'Content needs assessment'
+        ],
+        queryParams: { module: 'gap', section: 'analysis' }
+      },
+      {
+        id: 'message-mapping',
+        name: 'Message Mapping',
+        description: 'Map messages to barriers and segments',
+        keywords: ['message', 'mapping', 'theme', 'objective', 'communication', 'alignment'],
+        examples: [
+          'Map messages to customer barriers',
+          'Content theme alignment',
+          'Message objectives by segment',
+          'Communication strategy mapping'
+        ],
+        queryParams: { module: 'message', section: 'mapping' }
+      }
+    ]
+  },
+  {
+    id: 'content-generation',
+    name: 'Content Generation Agent',
+    description: 'Create new content assets from blueprints',
+    route: '/agents/content-generation',
+    color: { primary: '#6366F1', light: '#818CF8' },
+    keywords: ['generate', 'create', 'develop', 'asset', 'blueprint', 'variant'],
+    modules: [
+      {
+        id: 'blueprint-creation',
+        name: 'Blueprint Creation',
+        description: 'Develop content blueprints',
+        keywords: ['blueprint', 'template', 'foundation', 'base', 'master'],
+        examples: [
+          'Create content blueprint',
+          'Develop master template',
+          'Generate foundation content',
+          'Blueprint for email campaign'
+        ],
+        queryParams: { module: 'blueprint', section: 'creation' }
+      },
+      {
+        id: 'variant-generation',
+        name: 'Variant Generation',
+        description: 'Create content derivatives',
+        keywords: ['variant', 'derivative', 'version', 'adaptation', 'personalization'],
+        examples: [
+          'Generate content variants',
+          'Create personalized versions',
+          'Develop channel-specific adaptations',
+          'Generate derivatives from blueprint'
+        ],
+        queryParams: { module: 'variant', section: 'generation' }
+      }
+    ]
+  },
+  {
+    id: 'content-approval',
+    name: 'Content Approval Agent',
+    description: 'MLR review and compliance approval',
+    route: '/agents/content',
+    color: { primary: '#10B981', light: '#34D399' },
+    keywords: ['mlr', 'approval', 'review', 'compliance', 'veeva', 'reject', 'approve'],
+    modules: [
+      {
+        id: 'mlr-standards',
+        name: 'MLR Standards',
+        description: 'Define approval criteria',
+        keywords: ['mlr', 'standards', 'criteria', 'requirements', 'guidelines', 'policy'],
+        examples: [
+          'Show MLR approval standards',
+          'What are the compliance criteria?',
+          'Review approval guidelines',
+          'MLR policy requirements'
+        ],
+        queryParams: { module: 'mlr', section: 'standards' }
+      },
+      {
+        id: 'review-engine',
+        name: 'Review Engine',
+        description: 'Automated content review',
+        keywords: ['review', 'engine', 'automated', 'scoring', 'evaluation', 'assessment'],
+        examples: [
+          'Run MLR review engine',
+          'Automated content assessment',
+          'Review content for compliance',
+          'Generate approval scores'
+        ],
+        queryParams: { module: 'review', section: 'engine' }
+      },
+      {
+        id: 'approval-summary',
+        name: 'Approval Summary',
+        description: 'Review approval status and decisions',
+        keywords: ['summary', 'status', 'decision', 'approved', 'rejected', 'pending'],
+        examples: [
+          'Show content approval summary',
+          'Review latest approval decisions',
+          'Summary of approved content',
+          'Pending approval status'
+        ],
+        queryParams: { module: 'approval', section: 'summary' }
+      },
+      {
+        id: 'veeva-integration',
+        name: 'Veeva Integration',
+        description: 'PromoMats integration',
+        keywords: ['veeva', 'promomats', 'integration', 'sync', 'upload'],
+        examples: [
+          'Sync with Veeva PromoMats',
+          'Upload to content library',
+          'Veeva integration status',
+          'PromoMats synchronization'
+        ],
+        queryParams: { module: 'veeva', section: 'integration' }
+      }
+    ]
+  },
+  {
+    id: 'orchestration',
+    name: 'AI Orchestration Agent',
+    description: 'Customer journey optimization and NBA',
+    route: '/agents/orchestration',
+    color: { primary: '#EC4899', light: '#F472B6' },
+    keywords: ['journey', 'orchestration', 'nba', 'next best', 'sequence', 'path'],
+    modules: [
+      {
+        id: 'journey-builder',
+        name: 'Journey Builder',
+        description: 'Design customer journeys',
+        keywords: ['journey', 'builder', 'design', 'flow', 'path', 'sequence'],
+        examples: [
+          'Build customer journey',
+          'Design engagement sequence',
+          'Create journey flow',
+          'Optimize customer path'
+        ],
+        queryParams: { module: 'journey', section: 'builder' }
+      },
+      {
+        id: 'nba-engine',
+        name: 'NBA Engine',
+        description: 'Next Best Action recommendations',
+        keywords: ['nba', 'next best', 'action', 'recommendation', 'suggestion'],
+        examples: [
+          'Generate next best actions',
+          'NBA recommendations for HCPs',
+          'What should be the next action?',
+          'Real-time NBA suggestions'
+        ],
+        queryParams: { module: 'nba', section: 'engine' }
+      },
+      {
+        id: 'model-performance',
+        name: 'Model Performance',
+        description: 'AI model metrics and explainability',
+        keywords: ['model', 'performance', 'metrics', 'explainability', 'accuracy', 'bert'],
+        examples: [
+          'Show model performance metrics',
+          'Explain AI recommendations',
+          'Model accuracy analysis',
+          'BERT model insights'
+        ],
+        queryParams: { module: 'model', section: 'performance' }
+      }
+    ]
+  },
+  {
+    id: 'activation',
+    name: 'Digital Activation Agent',
+    description: 'Campaign execution and vendor integration',
+    route: '/agents/activation',
+    color: { primary: '#14B8A6', light: '#5EEAD4' },
+    keywords: ['activation', 'execute', 'campaign', 'vendor', 'launch', 'deploy'],
+    modules: [
+      {
+        id: 'campaign-setup',
+        name: 'Campaign Setup',
+        description: 'Configure campaign parameters',
+        keywords: ['campaign', 'setup', 'configuration', 'parameters', 'settings'],
+        examples: [
+          'Set up digital campaign',
+          'Configure campaign parameters',
+          'Campaign launch settings',
+          'Activation configuration'
+        ],
+        queryParams: { module: 'campaign', section: 'setup' }
+      },
+      {
+        id: 'vendor-integration',
+        name: 'Vendor Integration',
+        description: 'Connect with execution partners',
+        keywords: ['vendor', 'partner', 'integration', 'salesforce', 'connection'],
+        examples: [
+          'Integrate with Salesforce',
+          'Connect to execution vendors',
+          'Partner system integration',
+          'Third-party connections'
+        ],
+        queryParams: { module: 'vendor', section: 'integration' }
+      },
+      {
+        id: 'execution-status',
+        name: 'Execution Status',
+        description: 'Monitor campaign execution',
+        keywords: ['execution', 'status', 'monitoring', 'progress', 'tracking'],
+        examples: [
+          'Check execution status',
+          'Monitor campaign progress',
+          'Activation tracking',
+          'Execution dashboard'
+        ],
+        queryParams: { module: 'execution', section: 'status' }
+      }
+    ]
+  },
+  {
+    id: 'suggestions',
+    name: 'Field Suggestions Agent',
+    description: 'HQ-designed field recommendations',
+    route: '/agents/suggestions',
+    color: { primary: '#F59E0B', light: '#FBBf24' },
+    keywords: ['field', 'suggestion', 'trigger', 'recommendation', 'hq', 'priority'],
+    modules: [
+      {
+        id: 'trigger-config',
+        name: 'Trigger Configuration',
+        description: 'Set up suggestion triggers',
+        keywords: ['trigger', 'configuration', 'threshold', 'sensitivity', 'rules'],
+        examples: [
+          'Configure field triggers',
+          'Set trigger thresholds',
+          'Adjust trigger sensitivity',
+          'Trigger rule configuration'
+        ],
+        queryParams: { module: 'trigger', section: 'config' }
+      },
+      {
+        id: 'priority-management',
+        name: 'Priority Management',
+        description: 'Manage suggestion priorities',
+        keywords: ['priority', 'ranking', 'importance', 'weight', 'order'],
+        examples: [
+          'Set suggestion priorities',
+          'Manage priority rankings',
+          'Adjust importance weights',
+          'Priority order configuration'
+        ],
+        queryParams: { module: 'priority', section: 'management' }
+      },
+      {
+        id: 'feedback-loop',
+        name: 'Feedback Loop',
+        description: 'Field feedback integration',
+        keywords: ['feedback', 'loop', 'response', 'adoption', 'completion'],
+        examples: [
+          'Review field feedback',
+          'Feedback loop analysis',
+          'Rep response tracking',
+          'Adoption metrics'
+        ],
+        queryParams: { module: 'feedback', section: 'loop' }
+      },
+      {
+        id: 'performance-dashboard',
+        name: 'Performance Dashboard',
+        description: 'Suggestion performance metrics',
+        keywords: ['performance', 'dashboard', 'metrics', 'completion', 'effectiveness'],
+        examples: [
+          'Show suggestion performance',
+          'Completion rate dashboard',
+          'Effectiveness metrics',
+          'Performance by trigger type'
+        ],
+        queryParams: { module: 'performance', section: 'dashboard' }
+      }
+    ]
+  },
+  {
+    id: 'copilot',
+    name: 'Field Copilot Agent',
+    description: 'AI assistant for sales reps',
+    route: '/agents/copilot',
+    color: { primary: '#6B46C1', light: '#9F7AEA' },
+    keywords: ['field', 'copilot', 'rep', 'call', 'pre-call', 'coaching', 'schedule'],
+    modules: [
+      {
+        id: 'pre-call',
+        name: 'Pre-call Planning',
+        description: 'Prepare for HCP meetings',
+        keywords: ['pre-call', 'planning', 'preparation', 'meeting', 'hcp', 'briefing'],
+        examples: [
+          'Prepare pre-call plan',
+          'Pre-call briefing for Dr. Smith',
+          'Meeting preparation checklist',
+          'HCP insights for next call'
+        ],
+        queryParams: { module: 'precall', section: 'planning' }
+      },
+      {
+        id: 'territory-summary',
+        name: 'Territory Summary',
+        description: 'Territory and region insights',
+        keywords: ['territory', 'region', 'summary', 'insights', 'overview', 'performance'],
+        examples: [
+          'Show territory summary',
+          'Regional performance overview',
+          'Territory insights dashboard',
+          'My territory metrics'
+        ],
+        queryParams: { module: 'territory', section: 'summary' }
+      },
+      {
+        id: 'virtual-coaching',
+        name: 'Virtual Coaching',
+        description: 'AI-powered coaching scenarios',
+        keywords: ['coaching', 'virtual', 'training', 'simulation', 'practice', 'roleplay'],
+        examples: [
+          'Start virtual coaching session',
+          'Practice objection handling',
+          'Coaching simulation',
+          'Role-play scenarios'
+        ],
+        queryParams: { module: 'coaching', section: 'virtual' }
+      },
+      {
+        id: 'call-assistant',
+        name: 'Call Assistant',
+        description: 'Call scheduling and email drafting',
+        keywords: ['call', 'scheduling', 'email', 'draft', 'calendar', 'follow-up'],
+        examples: [
+          'Schedule next call',
+          'Draft follow-up email',
+          'Update call notes',
+          'Calendar management'
+        ],
+        queryParams: { module: 'call', section: 'assistant' }
+      }
+    ]
+  }
+];
+
+export function findAgentAndModule(query: string): {
+  agent: AgentMapping | null;
+  module: AgentModule | null;
+  confidence: number;
+} {
+  const lowerQuery = query.toLowerCase();
+  let bestMatch = { agent: null as AgentMapping | null, module: null as AgentModule | null, confidence: 0 };
+
+  for (const agent of agentMappings) {
+    for (const module of agent.modules) {
+      let score = 0;
+      
+      for (const example of module.examples) {
+        if (lowerQuery.includes(example.toLowerCase()) || example.toLowerCase().includes(lowerQuery)) {
+          score += 10;
+        }
+      }
+      
+      for (const keyword of module.keywords) {
+        if (lowerQuery.includes(keyword)) {
+          score += 5;
+        }
+      }
+      
+      for (const keyword of agent.keywords) {
+        if (lowerQuery.includes(keyword)) {
+          score += 2;
+        }
+      }
+      
+      if (score > bestMatch.confidence) {
+        bestMatch = { agent, module, confidence: Math.min(score / 20, 1) };
+      }
+    }
+  }
+  
+  if (bestMatch.confidence < 0.3) {
+    for (const agent of agentMappings) {
+      let score = 0;
+      for (const keyword of agent.keywords) {
+        if (lowerQuery.includes(keyword)) {
+          score += 5;
+        }
+      }
+      if (score > bestMatch.confidence * 20) {
+        bestMatch = { agent, module: null, confidence: Math.min(score / 20, 1) };
+      }
+    }
+  }
+  
+  return bestMatch;
+}
