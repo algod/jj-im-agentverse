@@ -21,10 +21,8 @@ export function ModuleExecutorDark({ moduleData, isActive, executionSteps }: Mod
   const tools = moduleData.tools || [];
   const metrics = moduleData.metrics || [];
 
-  // Show content if active or if we have execution steps (during review)
-  const showContent = isActive || executionSteps.length > 0;
-
-  if (!showContent) {
+  // Always show the module data if it exists
+  if (!moduleData || (!tools.length && !metrics.length && !executionSteps.length)) {
     return (
       <div className="flex items-center justify-center h-full">
         <p style={{ color: appleTheme.colors.text.muted, fontSize: '14px' }}>
