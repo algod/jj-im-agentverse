@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, TrendingUp, Target, Heart, Layers, ChevronRight, 
-  CheckCircle, AlertCircle, BarChart3, Users, Brain, Sparkles
+  CheckCircle, AlertCircle, BarChart3, Users, Brain, Sparkles,
+  Info, Database, Shield
 } from 'lucide-react';
 import { zsColors } from '@/lib/design-system/zs-colors';
 
@@ -20,9 +21,9 @@ interface Module {
 const modules: Module[] = [
   {
     id: 'persona',
-    name: 'Persona Analysis',
+    name: 'Persona Analysis - Multi-Barrier Detection',
     icon: User,
-    description: 'Barrier inferencing and HCP classification based on prescribing patterns',
+    description: 'Advanced KPI-based algorithm identifies multiple barriers per HCP with likelihood scores',
     status: 'pending',
     color: { primary: '#8B5CF6', light: '#A78BFA' }
   },
@@ -97,33 +98,77 @@ export function CustomerPlanningModules() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                 <h4 className="text-sm font-medium mb-2" style={{ color: zsColors.neutral.darkGray }}>
-                  Barrier Distribution
+                  Barrier Distribution (Multi-Barrier Analysis)
                 </h4>
                 <div className="space-y-2">
-                  {['Referral Pathways (28%)', 'Side Effects (22%)', 'Insurance (20%)', 'Formulary (18%)', 'Diagnostic (12%)'].map((barrier, i) => (
-                    <div key={i} className="flex items-center justify-between">
-                      <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{barrier.split('(')[0]}</span>
-                      <span className="text-xs font-medium" style={{ color: zsColors.primary.blue }}>{barrier.match(/\((.*?)\)/)?.[1]}</span>
+                  {[
+                    { name: 'Specialty Referral Challenges', percent: '28%', affected: '798 HCPs', likelihood: 0.72 },
+                    { name: 'Complex Side Effect Management', percent: '22%', affected: '626 HCPs', likelihood: 0.65 },
+                    { name: 'Prior Auth & Coverage', percent: '20%', affected: '569 HCPs', likelihood: 0.58 },
+                    { name: 'Formulary Access Limitations', percent: '18%', affected: '512 HCPs', likelihood: 0.51 },
+                    { name: 'Diagnostic Test Adoption', percent: '12%', affected: '342 HCPs', likelihood: 0.34 }
+                  ].map((barrier, i) => (
+                    <div key={i} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{barrier.name}</span>
+                        <span className="text-xs font-medium" style={{ color: zsColors.primary.blue }}>{barrier.percent}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 mr-2">
+                          <div className="w-full h-1 bg-gray-200 rounded-full">
+                            <div 
+                              className="h-full rounded-full"
+                              style={{ 
+                                width: `${barrier.likelihood * 100}%`,
+                                background: `linear-gradient(90deg, ${zsColors.primary.blue}, ${zsColors.secondary.green})`
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{barrier.affected}</span>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                 <h4 className="text-sm font-medium mb-2" style={{ color: zsColors.neutral.darkGray }}>
-                  Persona Types Identified
+                  Multi-Barrier Insights
                 </h4>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                    <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Early Adopters: 423 HCPs</span>
+                <div className="space-y-3">
+                  <div className="p-2 rounded" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)' }}>
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-medium" style={{ color: zsColors.neutral.charcoal }}>Avg Barriers per HCP</span>
+                      <span className="text-sm font-bold" style={{ color: zsColors.secondary.green }}>2.3</span>
+                    </div>
+                    <div className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                      Most HCPs face multiple barriers simultaneously
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                    <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Cautious Prescribers: 892 HCPs</span>
+                  <div>
+                    <div className="text-xs font-medium mb-1" style={{ color: zsColors.neutral.darkGray }}>
+                      Common Barrier Combinations:
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-purple-500"></div>
+                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Prior Auth + Referral: 687 HCPs</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Formulary + Side Effects: 445 HCPs</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>All 3+ barriers: 298 HCPs</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                    <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Access Challenged: 1,532 HCPs</span>
+                  <div className="text-xs p-2 rounded" style={{ 
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderLeft: `3px solid ${zsColors.primary.blue}`
+                  }}>
+                    <strong>Field Confidence:</strong> 42% of barriers confirmed by field feedback
                   </div>
                 </div>
               </div>
@@ -389,18 +434,43 @@ export function CustomerPlanningModules() {
             </h3>
           </div>
           
-          <div className="grid grid-cols-3 gap-4">
-            <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-              <p className="text-3xl font-bold" style={{ color: zsColors.primary.blue }}>2,847</p>
-              <p className="text-sm" style={{ color: zsColors.neutral.gray }}>HCPs Analyzed</p>
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                <p className="text-3xl font-bold" style={{ color: zsColors.primary.blue }}>2,847</p>
+                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>HCPs Analyzed</p>
+                <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>Avg 2.3 barriers/HCP</p>
+              </div>
+              <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                <p className="text-3xl font-bold" style={{ color: zsColors.secondary.green }}>5</p>
+                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>Microsegments Created</p>
+                <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>Based on 4P framework</p>
+              </div>
+              <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                <p className="text-3xl font-bold" style={{ color: zsColors.secondary.orange }}>423</p>
+                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>Priority Targets</p>
+                <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>Multiple barriers identified</p>
+              </div>
             </div>
-            <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-              <p className="text-3xl font-bold" style={{ color: zsColors.secondary.green }}>5</p>
-              <p className="text-sm" style={{ color: zsColors.neutral.gray }}>Microsegments Created</p>
-            </div>
-            <div className="text-center p-4 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-              <p className="text-3xl font-bold" style={{ color: zsColors.secondary.orange }}>423</p>
-              <p className="text-sm" style={{ color: zsColors.neutral.gray }}>Priority Targets</p>
+            
+            <div className="p-4 rounded-lg" style={{ 
+              backgroundColor: 'rgba(59, 130, 246, 0.05)',
+              border: `1px solid ${zsColors.primary.blue}20`
+            }}>
+              <div className="flex items-start gap-2">
+                <Shield size={16} style={{ color: zsColors.primary.blue }} className="mt-0.5" />
+                <div className="flex-1">
+                  <h4 className="text-sm font-medium mb-1" style={{ color: zsColors.neutral.charcoal }}>
+                    Barrier Inference Confidence
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: zsColors.neutral.gray }}>
+                    <div>• KPI-based detection: 85% accuracy</div>
+                    <div>• Field feedback integration: 42% confirmed</div>
+                    <div>• Average confidence score: 0.73</div>
+                    <div>• Multi-barrier detection enabled</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </motion.div>

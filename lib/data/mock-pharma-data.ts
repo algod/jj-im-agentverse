@@ -257,11 +257,21 @@ export function generateChannels(): Channel[] {
 // Generate HCP opportunities with barrier analysis
 export function generateHCPOpportunities(hcpIds: string[]): HCPOpportunity[] {
   return hcpIds.map(hcpId => {
-    const barriers = PHARMA_BARRIERS.slice(0, Math.floor(Math.random() * 3) + 1).map(barrier => ({
+    // Generate 1-4 barriers per HCP for multi-barrier analysis
+    const numBarriers = Math.floor(Math.random() * 3) + 1;
+    const barriers = PHARMA_BARRIERS.slice(0, numBarriers).map(barrier => ({
       barrierId: barrier.id,
-      likelihood: Math.random(),
-      impact: Math.random()
+      likelihood: 0.3 + Math.random() * 0.7, // 0.3-1.0 range
+      impact: 0.2 + Math.random() * 0.6, // 0.2-0.8 range
+      confidence: 0.5 + Math.random() * 0.5, // 0.5-1.0 range
+      dataPoints: barrier.kpiMapping.slice(0, Math.floor(Math.random() * 3) + 2),
+      fieldConfirmed: Math.random() > 0.6 // 40% field confirmed
     }));
+    
+    // Identify primary barrier (highest likelihood × impact)
+    const primaryBarrier = barriers.reduce((prev, curr) => 
+      (curr.likelihood * curr.impact) > (prev.likelihood * prev.impact) ? curr : prev
+    ).barrierId;
     
     const depthOpp = Math.random() * 100;
     const breadthOpp = Math.random() * 100;
@@ -273,6 +283,8 @@ export function generateHCPOpportunities(hcpIds: string[]): HCPOpportunity[] {
       depthOpportunity: depthOpp,
       breadthOpportunity: breadthOpp,
       barriers,
+      primaryBarrier,
+      barrierCount: barriers.filter(b => b.likelihood > 0.5).length,
       priorityLevel: opportunityScore > 70 ? 'High' : opportunityScore > 40 ? 'Medium' : 'Low',
       recommendedChannels: ['Field', 'Email', 'Speaker Program'].slice(0, Math.floor(Math.random() * 2) + 1),
       estimatedValue: Math.floor(opportunityScore * 1000 + Math.random() * 50000)

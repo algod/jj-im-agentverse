@@ -30,6 +30,9 @@ export interface EnhancedIntentResult {
     reasoning: string;
   }[];
   detectionMethod: 'ai' | 'pattern' | 'semantic' | 'fuzzy' | 'fallback';
+  intentType?: 'start' | 'output' | 'review' | 'specific';
+  targetModule?: string;
+  skipToResults?: boolean;
 }
 
 // Enhanced pharmaceutical-specific prompt

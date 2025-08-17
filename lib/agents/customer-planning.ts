@@ -2,11 +2,14 @@ import { BaseAgent, AgentResponse } from './base-agent';
 import { 
   HCP as HCPType, 
   Barrier, 
-  HCPOpportunity, 
+  HCPOpportunity,
+  HCPBarrierProfile,
   PrescribingData, 
   PatientMix,
+  FieldFeedback,
   PHARMA_BARRIERS 
 } from '@/lib/types/pharma';
+import { barrierInferenceEngine } from './customer-planning/barrier-inference-engine';
 
 export interface HCPPortfolio {
   totalHCPs: number;
@@ -50,6 +53,7 @@ export interface CustomerPlanningInput {
   prescribingData: PrescribingData[];
   patientMix: PatientMix[];
   opportunities: HCPOpportunity[];
+  fieldFeedback?: FieldFeedback[];
   territory?: string;
   period?: string;
 }
@@ -156,10 +160,12 @@ Provide actionable recommendations using "The Play" framework for top barriers.
       hcps: Set<string>;
       totalLikelihood: number;
       totalImpact: number;
+      totalConfidence: number;
       count: number;
+      fieldConfirmedCount: number;
     }>();
 
-    // Aggregate barrier data from opportunities
+    // Aggregate barrier data from opportunities (now supports multiple barriers per HCP)
     opportunities.forEach(opp => {
       opp.barriers.forEach(b => {
         if (!barrierMap.has(b.barrierId)) {
@@ -171,7 +177,9 @@ Provide actionable recommendations using "The Play" framework for top barriers.
             hcps: new Set(),
             totalLikelihood: 0,
             totalImpact: 0,
-            count: 0
+            totalConfidence: 0,
+            count: 0,
+            fieldConfirmedCount: 0
           });
         }
         
@@ -179,7 +187,9 @@ Provide actionable recommendations using "The Play" framework for top barriers.
         data.hcps.add(opp.hcpId);
         data.totalLikelihood += b.likelihood;
         data.totalImpact += b.impact;
+        data.totalConfidence += b.confidence || 0.5;
         data.count++;
+        if (b.fieldConfirmed) data.fieldConfirmedCount++;
       });
     });
 
@@ -190,6 +200,8 @@ Provide actionable recommendations using "The Play" framework for top barriers.
         affectedHCPs: data.hcps.size,
         avgLikelihood: data.totalLikelihood / data.count,
         avgImpact: data.totalImpact / data.count,
+        avgConfidence: data.totalConfidence / data.count,
+        fieldConfirmationRate: data.fieldConfirmedCount / data.count,
         priorityScore: (data.totalLikelihood / data.count) * (data.totalImpact / data.count) * data.hcps.size,
         recommendedPlay: this.generateEngagementPlay(data.barrier)
       }))
@@ -427,6 +439,8 @@ Provide actionable recommendations using "The Play" framework for top barriers.
         return this.runOpportunityPredictionModel(params.hcps, params.prescribingData);
       case 'analyzeBarriers':
         return this.analyzeBarriersDetailed(params.opportunities);
+      case 'generateBarrierProfiles':
+        return this.generateHCPBarrierProfiles(params.hcps, params.prescribingData, params.patientMix, params.engagements, params.fieldFeedback);
       case 'generateEngagementPlan':
         return this.generateEngagementPlan(params.hcp, params.barriers, params.opportunity);
       case 'segmentAnalysis':
@@ -434,6 +448,42 @@ Provide actionable recommendations using "The Play" framework for top barriers.
       default:
         throw new Error(`Unknown action: ${action}`);
     }
+  }
+
+  /**
+   * Generate comprehensive barrier profiles for HCPs using the inference engine
+   */
+  private async generateHCPBarrierProfiles(
+    hcps: HCPType[],
+    prescribingData: PrescribingData[],
+    patientMix: PatientMix[],
+    engagements: any[],
+    fieldFeedback?: FieldFeedback[]
+  ): Promise<HCPBarrierProfile[]> {
+    const profiles: HCPBarrierProfile[] = [];
+    
+    // Generate barrier profiles for top HCPs (limit for performance)
+    const topHCPs = hcps.slice(0, 100);
+    
+    for (const hcp of topHCPs) {
+      const hcpRx = prescribingData.filter(p => p.hcpId === hcp.id);
+      const hcpPatientMix = patientMix.find(p => p.hcpId === hcp.id);
+      const hcpEngagements = engagements.filter(e => e.hcpId === hcp.id);
+      
+      if (hcpPatientMix) {
+        const profile = await barrierInferenceEngine.inferBarriers(
+          hcp,
+          hcpRx,
+          hcpPatientMix,
+          hcpEngagements,
+          fieldFeedback
+        );
+        
+        profiles.push(profile);
+      }
+    }
+    
+    return profiles;
   }
 
   private prioritizeHCPs(hcps: HCPType[], opportunities: HCPOpportunity[]): any {

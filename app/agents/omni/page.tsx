@@ -62,7 +62,7 @@ export default function OmniAgent() {
     {
       id: '1',
       role: 'assistant',
-      content: 'Hello! I\'m the Omni Agent with enhanced pharmaceutical intelligence. I understand natural language and can route you to the right agent.\n\nTry asking:\n• "Help me identify the top customers for my brand"\n• "Show barrier analysis for high-value HCPs"\n• "What\'s the optimal budget allocation?"\n• "Review content approval summary"',
+      content: 'Hello! I\'m the Omni Agent, your intelligent orchestrator. I can point you to the right agentic workflow and outputs based on your question.\n\nTry asking:\n• "Help me identify the top customers for my brand"\n• "Show barrier analysis for high-value HCPs"\n• "What\'s the optimal budget allocation?"\n• "Review content approval summary"',
       timestamp: new Date()
     }
   ]);
@@ -302,11 +302,11 @@ export default function OmniAgent() {
                 <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: appleTheme.colors.text.primary }}>
                   Omni Agent
                   <span className="text-xs px-2 py-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white">
-                    Powered by Gemini 2.5 Flash
+                    Master Orchestrator
                   </span>
                 </h1>
                 <p className="text-sm" style={{ color: appleTheme.colors.text.muted }}>
-                  Intelligent routing & orchestration with natural language understanding
+                  Intelligent routing to agentic workflows based on your business needs
                 </p>
               </div>
             </div>
@@ -441,7 +441,7 @@ export default function OmniAgent() {
                         backdropFilter: 'blur(10px)'
                       }}>
                       <p className="text-sm" style={{ color: appleTheme.colors.text.muted }}>
-                        Analyzing your request with Gemini 2.5 Flash...
+                        Analyzing your request and identifying the right workflow...
                       </p>
                     </div>
                   </motion.div>
@@ -463,7 +463,7 @@ export default function OmniAgent() {
                         <div className="flex items-center gap-3">
                           <Zap size={16} className="text-purple-600" />
                           <span className="text-xs font-medium" style={{ color: appleTheme.colors.text.secondary }}>
-                            AI Intent Detection
+                            Workflow Detection
                           </span>
                           {currentIntent.agent && (
                             <div className="flex items-center gap-2">
@@ -603,14 +603,14 @@ export default function OmniAgent() {
               <div className="flex items-center gap-2 mb-4">
                 <Brain className="w-5 h-5 text-purple-400" />
                 <h3 className="text-lg font-bold" style={{ color: appleTheme.colors.text.primary }}>
-                  AI Capabilities
+                  Orchestration Capabilities
                 </h3>
               </div>
               <div className="space-y-3">
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
                   <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
-                    Natural language understanding of complex queries
+                    Natural language understanding to route to agentic workflows
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
@@ -628,7 +628,7 @@ export default function OmniAgent() {
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
                   <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
-                    Real-time intent detection with confidence scoring
+                    Real-time workflow detection with confidence scoring
                   </p>
                 </div>
               </div>

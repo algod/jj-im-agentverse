@@ -42,53 +42,53 @@ export interface Barrier {
 export const PHARMA_BARRIERS: Barrier[] = [
   {
     id: 'B001',
-    name: 'No/challenging referral pathways',
-    description: 'No clear referral pathways to get to the right specialist for particular disease state',
+    name: 'Challenges in Finding Specialty Referral Pathways',
+    description: 'Difficulty establishing efficient referral pathways to appropriate specialists, leading to delayed or lost patient referrals',
     category: 'Access',
     severity: 'High',
-    kpiMapping: ['referral_volume', 'specialist_density', 'patient_journey_time'],
-    recommendedActions: ['Map referral network', 'Provide specialist search tool', 'Alert patient navigator'],
-    contentThemes: ['Referral Guidelines', 'Disease State Education', 'Specialist Network']
+    kpiMapping: ['referral_volume_trend', 'specialist_density', 'avg_referral_completion_time', 'patient_journey_dropout_rate', 'referral_network_size'],
+    recommendedActions: ['Map referral network', 'Provide specialist search tool', 'Alert patient navigator', 'Establish referral partnerships'],
+    contentThemes: ['Referral Guidelines', 'Disease State Education', 'Specialist Network', 'Patient Journey Optimization']
   },
   {
     id: 'B002',
-    name: 'Managing side effects',
-    description: 'Managing side effects is challenging, requiring additional resources and patient monitoring',
+    name: 'Complex Side Effect Management Requirements',
+    description: 'Significant burden in managing and monitoring adverse events, requiring specialized training and additional clinical resources',
     category: 'Safety',
     severity: 'Medium',
-    kpiMapping: ['discontinuation_rate', 'adverse_events', 'patient_adherence'],
-    recommendedActions: ['Share management protocols', 'Provide nurse support', 'Patient education materials'],
-    contentThemes: ['Side Effect Management', 'Patient Support Programs', 'Dosing Optimization']
+    kpiMapping: ['discontinuation_rate', 'dose_modification_frequency', 'nurse_support_utilization', 'adverse_event_rate', 'patient_adherence_score'],
+    recommendedActions: ['Share management protocols', 'Provide nurse support', 'Patient education materials', 'Side effect management training'],
+    contentThemes: ['Side Effect Management', 'Patient Support Programs', 'Dosing Optimization', 'Clinical Management Protocols']
   },
   {
     id: 'B003',
-    name: 'Insurance denials',
-    description: 'Insurance denials or restrictions due to administrative confusion over coding and reimbursement',
+    name: 'Prior Authorization & Coverage Challenges',
+    description: 'High rates of insurance denials and complex prior authorization requirements causing treatment delays and administrative burden',
     category: 'Access',
     severity: 'High',
-    kpiMapping: ['prior_auth_rate', 'denial_rate', 'time_to_approval'],
-    recommendedActions: ['PA support team', 'Coding guides', 'Payer education'],
-    contentThemes: ['Reimbursement Support', 'Prior Authorization', 'Payer Coverage']
+    kpiMapping: ['pa_denial_rate', 'avg_approval_time', 'appeal_required_rate', 'resubmission_count', 'payer_coverage_percentage'],
+    recommendedActions: ['PA support team', 'Coding guides', 'Payer education', 'Appeals assistance', 'Benefits verification support'],
+    contentThemes: ['Reimbursement Support', 'Prior Authorization', 'Payer Coverage', 'Access Programs']
   },
   {
     id: 'B004',
-    name: 'Formulary restrictions',
-    description: 'Product/brand not yet approved in organizational formulary',
+    name: 'Formulary Access Limitations',
+    description: 'Product placement on restrictive formulary tiers or exclusion from institutional formularies limiting prescribing ability',
     category: 'Access',
     severity: 'High',
-    kpiMapping: ['formulary_status', 'p&t_meetings', 'institutional_adoption'],
-    recommendedActions: ['P&T presentation', 'Value dossier', 'Peer advocacy'],
-    contentThemes: ['Clinical Value', 'Economic Benefits', 'Formulary Support']
+    kpiMapping: ['formulary_tier_placement', 'step_therapy_requirements', 'quantity_limits', 'institutional_coverage_rate', 'p&t_committee_status'],
+    recommendedActions: ['P&T presentation', 'Value dossier', 'Peer advocacy', 'Formulary exception support', 'Health economics data sharing'],
+    contentThemes: ['Clinical Value', 'Economic Benefits', 'Formulary Support', 'Comparative Effectiveness']
   },
   {
     id: 'B005',
-    name: 'Diagnostic requirements',
-    description: 'Requires a new diagnostic test/tool that is not widely recognized in the industry',
+    name: 'New Diagnostic Test Adoption Barriers',
+    description: 'Requirements for unfamiliar diagnostic tests or biomarkers creating workflow disruption and delaying treatment initiation',
     category: 'Workflow',
     severity: 'Medium',
-    kpiMapping: ['diagnostic_adoption', 'test_availability', 'lab_partnerships'],
-    recommendedActions: ['Diagnostic education', 'Lab partnerships', 'Testing protocols'],
-    contentThemes: ['Diagnostic Guidelines', 'Testing Protocols', 'Lab Support']
+    kpiMapping: ['diagnostic_test_order_rate', 'lab_partnership_availability', 'test_turnaround_time', 'diagnostic_protocol_compliance', 'biomarker_testing_rate'],
+    recommendedActions: ['Diagnostic education', 'Lab partnerships', 'Testing protocols', 'Sample collection training', 'Result interpretation support'],
+    contentThemes: ['Diagnostic Guidelines', 'Testing Protocols', 'Lab Support', 'Biomarker Education']
   }
 ];
 
@@ -276,10 +276,54 @@ export interface HCPOpportunity {
     barrierId: string;
     likelihood: number;
     impact: number;
+    confidence: number;
+    dataPoints: string[];
+    fieldConfirmed?: boolean;
   }[];
+  primaryBarrier?: string;
+  barrierCount: number;
   priorityLevel: 'High' | 'Medium' | 'Low';
   recommendedChannels: string[];
   estimatedValue: number;
+}
+
+// HCP Barrier Profile for multi-barrier analysis
+export interface HCPBarrierProfile {
+  hcpId: string;
+  hcpName: string;
+  analysisDate: Date;
+  barriers: Array<{
+    barrierId: string;
+    name: string;
+    likelihood: number;  // 0-1 score indicating probability HCP faces this barrier
+    confidence: number;  // confidence in the likelihood score
+    dataPoints: string[]; // KPIs that contributed to this score
+    fieldConfirmed: boolean;
+    fieldFeedbackDate?: Date;
+    impact: number; // estimated prescribing impact if barrier is resolved
+    trend?: 'improving' | 'stable' | 'worsening';
+  }>;
+  primaryBarrier: string; // highest likelihood × impact barrier
+  secondaryBarriers: string[]; // other significant barriers (likelihood > 0.5)
+  barrierCount: number; // number of significant barriers
+  totalOpportunityIfResolved: number; // sum of all barrier impacts
+  recommendedInterventions: string[];
+}
+
+// Field Feedback Types
+export interface FieldFeedback {
+  id: string;
+  hcpId: string;
+  repId: string;
+  date: Date;
+  barrierConfirmations: Array<{
+    barrierId: string;
+    confirmed: boolean;
+    severity: 'Low' | 'Medium' | 'High';
+    notes?: string;
+  }>;
+  additionalBarriers?: string[];
+  generalNotes?: string;
 }
 
 export interface PerformanceMetrics {
