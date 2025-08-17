@@ -328,7 +328,8 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
         const { weights, recalculate, sessionId } = params;
         
         // Validate weights sum to 1.0
-        const sum = Object.values(weights).reduce((a, b) => a + b, 0);
+        const weightValues = Object.values(weights) as number[];
+        const sum = weightValues.reduce((a, b) => a + b, 0);
         if (Math.abs(sum - 1.0) > 0.01) {
           throw new Error('Weights must sum to 1.0');
         }
@@ -355,7 +356,7 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
               let maxScore = 0;
               
               Object.entries(weights).forEach(([barrier, weight]) => {
-                const score = (currentScores[barrier] || 0) * weight;
+                const score = (currentScores[barrier] || 0) * (weight as number);
                 weightedScores[barrier] = score;
                 if (score > maxScore) {
                   maxScore = score;

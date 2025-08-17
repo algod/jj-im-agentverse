@@ -162,14 +162,14 @@ async function main() {
           specialty: hcp.specialty,
           degree: hcp.degree,
           address: hcp.address,
-          practiceInfo: hcp.practice,
+          practiceInfo: hcp.practiceInfo,
           tier: hcp.tier,
           segment: hcp.segment,
           decile: hcp.decile,
           territory: hcp.territory,
           region: hcp.region,
           lastCallDate: hcp.lastCallDate,
-          nextCallDate: hcp.nextScheduledCall
+          nextCallDate: hcp.nextCallDate
         }
       })
     )
