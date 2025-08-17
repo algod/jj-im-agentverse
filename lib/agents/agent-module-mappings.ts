@@ -536,19 +536,19 @@ export function findAgentAndModule(query: string): {
   confidence: number;
 } {
   const lowerQuery = query.toLowerCase();
-  let bestMatch = { agent: null as AgentMapping | null, module: null as AgentModule | null, confidence: 0 };
+  let bestMatch = { agent: null as AgentMapping | null, agentModule: null as AgentModule | null, confidence: 0 };
 
   for (const agent of agentMappings) {
-    for (const module of agent.modules) {
+    for (const agentModule of agent.modules) {
       let score = 0;
       
-      for (const example of module.examples) {
+      for (const example of agentModule.examples) {
         if (lowerQuery.includes(example.toLowerCase()) || example.toLowerCase().includes(lowerQuery)) {
           score += 10;
         }
       }
       
-      for (const keyword of module.keywords) {
+      for (const keyword of agentModule.keywords) {
         if (lowerQuery.includes(keyword)) {
           score += 5;
         }
@@ -561,7 +561,7 @@ export function findAgentAndModule(query: string): {
       }
       
       if (score > bestMatch.confidence) {
-        bestMatch = { agent, module, confidence: Math.min(score / 20, 1) };
+        bestMatch = { agent, agentModule, confidence: Math.min(score / 20, 1) };
       }
     }
   }
@@ -575,10 +575,10 @@ export function findAgentAndModule(query: string): {
         }
       }
       if (score > bestMatch.confidence * 20) {
-        bestMatch = { agent, module: null, confidence: Math.min(score / 20, 1) };
+        bestMatch = { agent, agentModule: null, confidence: Math.min(score / 20, 1) };
       }
     }
   }
   
-  return bestMatch;
+  return { agent: bestMatch.agent, module: bestMatch.agentModule, confidence: bestMatch.confidence };
 }

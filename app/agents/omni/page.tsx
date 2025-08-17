@@ -300,11 +300,16 @@ export default function OmniAgent() {
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-4 py-2 rounded-lg text-sm font-medium"
+                className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
                 style={{
-                  backgroundColor: '#ffffff',
-                  color: '#374151',
-                  border: '1px solid #e5e7eb'
+                  ...getGlassStyles(),
+                  color: appleTheme.colors.text.primary
+                }}
+                onMouseEnter={(e) => {
+                  Object.assign(e.currentTarget.style, getGlassStyles(true));
+                }}
+                onMouseLeave={(e) => {
+                  Object.assign(e.currentTarget.style, getGlassStyles(false));
                 }}
               >
                 Back to Dashboard
@@ -314,7 +319,7 @@ export default function OmniAgent() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
         
         {/* Active Workflow Display for other workflows */}
         {activeWorkflow && activeWorkflow.id !== 'customer-priority' && (
@@ -336,8 +341,8 @@ export default function OmniAgent() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Chat Interface */}
           <div className="lg:col-span-2">
-            <div className="rounded-xl shadow-lg overflow-hidden"
-              style={{ backgroundColor: '#ffffff' }}>
+            <div className="rounded-xl overflow-hidden"
+              style={{ ...getGlassStyles() }}>
               
               {/* Messages */}
               <div className="h-[600px] overflow-y-auto p-6 space-y-4">
@@ -361,11 +366,10 @@ export default function OmniAgent() {
                       <div className="rounded-lg p-4"
                         style={{
                           backgroundColor: message.role === 'user' 
-                            ? '#007AFF' 
-                            : '#f3f4f6',
-                          color: message.role === 'user' 
-                            ? 'white' 
-                            : '#1f2937'
+                            ? 'rgba(107, 70, 193, 0.8)' 
+                            : appleTheme.colors.background.secondary,
+                          color: appleTheme.colors.text.primary,
+                          backdropFilter: 'blur(10px)'
                         }}>
                         <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                         
@@ -398,7 +402,7 @@ export default function OmniAgent() {
                           </motion.div>
                         )}
                       </div>
-                      <p className="text-xs mt-1 px-2" style={{ color: '#6b7280' }}>
+                      <p className="text-xs mt-1 px-2" style={{ color: appleTheme.colors.text.muted }}>
                         {message.timestamp.toLocaleTimeString()}
                       </p>
                     </div>
@@ -417,8 +421,12 @@ export default function OmniAgent() {
                       }}>
                       <Loader2 className="w-5 h-5 text-white animate-spin" />
                     </div>
-                    <div className="rounded-lg p-4" style={{ backgroundColor: '#f3f4f6' }}>
-                      <p className="text-sm" style={{ color: '#6b7280' }}>
+                    <div className="rounded-lg p-4" 
+                      style={{ 
+                        backgroundColor: appleTheme.colors.background.secondary,
+                        backdropFilter: 'blur(10px)'
+                      }}>
+                      <p className="text-sm" style={{ color: appleTheme.colors.text.muted }}>
                         Analyzing your request with Gemini 2.5 Flash...
                       </p>
                     </div>
@@ -434,13 +442,13 @@ export default function OmniAgent() {
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     className="border-t border-b overflow-hidden"
-                    style={{ borderColor: '#e5e7eb' }}
+                    style={{ borderColor: appleTheme.colors.border.default }}
                   >
-                    <div className="p-3 bg-gradient-to-r from-blue-50 to-purple-50">
+                    <div className="p-3" style={{ background: 'linear-gradient(to right, rgba(107, 70, 193, 0.1), rgba(159, 122, 234, 0.1))' }}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <Zap size={16} className="text-purple-600" />
-                          <span className="text-xs font-medium text-gray-700">
+                          <span className="text-xs font-medium" style={{ color: appleTheme.colors.text.secondary }}>
                             AI Intent Detection
                           </span>
                           {currentIntent.agent && (
@@ -456,7 +464,7 @@ export default function OmniAgent() {
                               {currentIntent.module && (
                                 <>
                                   <ArrowRight size={14} className="text-gray-400" />
-                                  <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700">
+                                  <span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)', color: appleTheme.colors.text.secondary }}>
                                     {currentIntent.module.name}
                                   </span>
                                 </>
@@ -488,11 +496,14 @@ export default function OmniAgent() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-lg shadow-lg border"
-                      style={{ borderColor: '#e5e7eb' }}
+                      className="absolute bottom-full left-0 right-0 mb-2 rounded-lg shadow-lg border"
+                      style={{ 
+                        ...getGlassStyles(),
+                        borderColor: appleTheme.colors.border.default
+                      }}
                     >
                       <div className="p-2">
-                        <p className="text-xs text-gray-500 px-2 pb-1">Suggestions:</p>
+                        <p className="text-xs px-2 pb-1" style={{ color: appleTheme.colors.text.muted }}>Suggestions:</p>
                         {suggestions.map((suggestion, index) => (
                           <button
                             key={index}
@@ -500,7 +511,16 @@ export default function OmniAgent() {
                               setInput(suggestion);
                               setShowSuggestions(false);
                             }}
-                            className="w-full text-left px-3 py-2 text-sm rounded hover:bg-gray-100 transition-colors"
+                            className="w-full text-left px-3 py-2 text-sm rounded transition-colors"
+                            style={{ 
+                              color: appleTheme.colors.text.secondary
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                            }}
                           >
                             {suggestion}
                           </button>
@@ -510,7 +530,7 @@ export default function OmniAgent() {
                   )}
                 </AnimatePresence>
 
-                <div className="border-t p-4" style={{ borderColor: '#e5e7eb' }}>
+                <div className="border-t p-4" style={{ borderColor: appleTheme.colors.border.default }}>
                   <div className="flex gap-3">
                     <div className="flex-1 relative">
                       <input
@@ -519,10 +539,12 @@ export default function OmniAgent() {
                         onChange={(e) => setInput(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                         placeholder="Ask about any agent or module... (e.g., 'review content approval summary')"
-                        className="w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-2"
+                        className="w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-purple-500"
                         style={{
-                          borderColor: '#e5e7eb',
-                          backgroundColor: '#f9fafb'
+                          borderColor: appleTheme.colors.border.default,
+                          backgroundColor: appleTheme.colors.background.secondary,
+                          color: appleTheme.colors.text.primary,
+                          backdropFilter: 'blur(10px)'
                         }}
                       />
                       {isDetecting && (
@@ -557,36 +579,41 @@ export default function OmniAgent() {
             <motion.div 
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="rounded-xl p-6 bg-gradient-to-br from-purple-50 to-blue-50 border border-purple-200"
+              className="rounded-xl p-6 border"
+              style={{ 
+                ...getGlassStyles(),
+                background: 'linear-gradient(135deg, rgba(107, 70, 193, 0.1), rgba(159, 122, 234, 0.1))',
+                borderColor: 'rgba(159, 122, 234, 0.3)'
+              }}
             >
               <div className="flex items-center gap-2 mb-4">
-                <Brain className="w-5 h-5 text-purple-600" />
-                <h3 className="text-lg font-bold text-gray-800">
+                <Brain className="w-5 h-5 text-purple-400" />
+                <h3 className="text-lg font-bold" style={{ color: appleTheme.colors.text.primary }}>
                   AI Capabilities
                 </h3>
               </div>
               <div className="space-y-3">
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
-                  <p className="text-xs text-gray-700">
+                  <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
                     Natural language understanding of complex queries
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
-                  <p className="text-xs text-gray-700">
+                  <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
                     Direct navigation to specific modules within agents
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
-                  <p className="text-xs text-gray-700">
+                  <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
                     Context extraction (brands, timeframes, metrics)
                   </p>
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle size={16} className="text-green-500 mt-0.5" />
-                  <p className="text-xs text-gray-700">
+                  <p className="text-xs" style={{ color: appleTheme.colors.text.secondary }}>
                     Real-time intent detection with confidence scoring
                   </p>
                 </div>
@@ -595,11 +622,8 @@ export default function OmniAgent() {
 
             {/* Available Agents */}
             <div className="rounded-xl p-6"
-              style={{ 
-                backgroundColor: '#ffffff',
-                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
-              }}>
-              <h3 className="text-lg font-bold mb-4" style={{ color: '#1f2937' }}>
+              style={{ ...getGlassStyles() }}>
+              <h3 className="text-lg font-bold mb-4" style={{ color: appleTheme.colors.text.primary }}>
                 Available Agents
               </h3>
               
@@ -615,10 +639,10 @@ export default function OmniAgent() {
                     style={{
                       borderColor: activeRoute === agent.id 
                         ? agent.color.primary 
-                        : '#e5e7eb',
+                        : appleTheme.colors.border.default,
                       backgroundColor: activeRoute === agent.id 
-                        ? `${agent.color.primary}10` 
-                        : '#ffffff'
+                        ? `${agent.color.primary}20` 
+                        : 'transparent'
                     }}
                   >
                     <Link href={agent.route}>
@@ -630,10 +654,10 @@ export default function OmniAgent() {
                           <Brain className="w-5 h-5 text-white" />
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium text-sm" style={{ color: '#1f2937' }}>
+                          <p className="font-medium text-sm" style={{ color: appleTheme.colors.text.primary }}>
                             {agent.name}
                           </p>
-                          <p className="text-xs" style={{ color: '#6b7280' }}>
+                          <p className="text-xs" style={{ color: appleTheme.colors.text.muted }}>
                             {agent.modules.length} modules available
                           </p>
                         </div>
@@ -654,13 +678,10 @@ export default function OmniAgent() {
 
             {/* Smart Query Examples */}
             <div className="rounded-xl p-6"
-              style={{ 
-                backgroundColor: '#ffffff',
-                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
-              }}>
+              style={{ ...getGlassStyles() }}>
               <div className="flex items-center gap-2 mb-4">
-                <MessageSquare size={18} style={{ color: '#007AFF' }} />
-                <h3 className="text-lg font-bold" style={{ color: '#1f2937' }}>
+                <MessageSquare size={18} style={{ color: '#9F7AEA' }} />
+                <h3 className="text-lg font-bold" style={{ color: appleTheme.colors.text.primary }}>
                   Smart Query Examples
                 </h3>
               </div>
@@ -680,8 +701,17 @@ export default function OmniAgent() {
                     onClick={() => setInput(item.query)}
                     className="w-full text-left px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-2 group"
                     style={{
-                      backgroundColor: '#f3f4f6',
-                      color: '#374151'
+                      backgroundColor: 'rgba(159, 122, 234, 0.1)',
+                      color: appleTheme.colors.text.secondary,
+                      border: '1px solid transparent'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'rgba(159, 122, 234, 0.2)';
+                      e.currentTarget.style.borderColor = 'rgba(159, 122, 234, 0.3)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'rgba(159, 122, 234, 0.1)';
+                      e.currentTarget.style.borderColor = 'transparent';
                     }}
                   >
                     <span className="text-purple-500 group-hover:text-purple-600">{item.icon}</span>
@@ -694,5 +724,6 @@ export default function OmniAgent() {
         </div>
       </div>
     </div>
+    </DarkThemeWrapper>
   );
 }

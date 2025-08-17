@@ -62,9 +62,9 @@ export async function detectIntentWithAI(query: string): Promise<IntentDetection
     const aiResponse = JSON.parse(jsonMatch[0]);
     
     const agent = agentMappings.find(a => a.id === aiResponse.agent_id) || null;
-    const module = agent?.modules.find(m => m.id === aiResponse.module_id) || null;
+    const agentModule = agent?.modules.find(m => m.id === aiResponse.module_id) || null;
     
-    const queryParams = module?.queryParams || {};
+    const queryParams = agentModule?.queryParams || {};
     
     const alternativeInterpretations = aiResponse.alternative_agents?.map((alt: any) => {
       const altAgent = agentMappings.find(a => a.id === alt.agent_id);
@@ -79,7 +79,7 @@ export async function detectIntentWithAI(query: string): Promise<IntentDetection
     return {
       query,
       agent,
-      module,
+      module: agentModule,
       confidence: aiResponse.confidence || 0.8,
       reasoning: aiResponse.reasoning || 'Detected based on keywords and context',
       suggestedRoute: agent?.route || '/agents/omni',
@@ -102,17 +102,17 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
   const lowerQuery = query.toLowerCase();
   let bestMatch = {
     agent: null as AgentMapping | null,
-    module: null as AgentModule | null,
+    agentModule: null as AgentModule | null,
     confidence: 0,
     reasoning: ''
   };
 
   for (const agent of agentMappings) {
-    for (const module of agent.modules) {
+    for (const agentModule of agent.modules) {
       let score = 0;
-      let matchedKeywords: string[] = [];
+      const matchedKeywords: string[] = [];
       
-      for (const example of module.examples) {
+      for (const example of agentModule.examples) {
         const exampleLower = example.toLowerCase();
         if (lowerQuery.includes(exampleLower) || exampleLower.includes(lowerQuery)) {
           score += 15;
@@ -120,7 +120,7 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
         }
       }
       
-      for (const keyword of module.keywords) {
+      for (const keyword of agentModule.keywords) {
         if (lowerQuery.includes(keyword)) {
           score += 8;
           matchedKeywords.push(keyword);
@@ -139,7 +139,7 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
       if (score > bestMatch.confidence) {
         bestMatch = {
           agent,
-          module,
+          agentModule,
           confidence: Math.min(score / 30, 1),
           reasoning: `Matched based on: ${matchedKeywords.slice(0, 3).join(', ')}`
         };
@@ -148,7 +148,7 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
     
     if (bestMatch.confidence < 0.3) {
       let agentScore = 0;
-      let matchedKeywords: string[] = [];
+      const matchedKeywords: string[] = [];
       
       for (const keyword of agent.keywords) {
         if (lowerQuery.includes(keyword)) {
@@ -160,7 +160,7 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
       if (agentScore > bestMatch.confidence * 30) {
         bestMatch = {
           agent,
-          module: null,
+          agentModule: null,
           confidence: Math.min(agentScore / 30, 1),
           reasoning: `Matched agent based on: ${matchedKeywords.join(', ')}`
         };
@@ -173,11 +173,11 @@ export function fallbackIntentDetection(query: string): IntentDetectionResult {
   return {
     query,
     agent: bestMatch.agent,
-    module: bestMatch.module,
+    module: bestMatch.agentModule,
     confidence: bestMatch.confidence,
     reasoning: bestMatch.reasoning || 'No specific match found',
     suggestedRoute: bestMatch.agent?.route || '/agents/omni',
-    queryParams: bestMatch.module?.queryParams || {},
+    queryParams: bestMatch.agentModule?.queryParams || {},
     extractedContext
   };
 }
@@ -214,8 +214,8 @@ export async function getIntentSuggestions(partialQuery: string): Promise<string
   const lowerQuery = partialQuery.toLowerCase();
   
   for (const agent of agentMappings) {
-    for (const module of agent.modules) {
-      for (const example of module.examples) {
+    for (const agentModule of agent.modules) {
+      for (const example of agentModule.examples) {
         if (example.toLowerCase().startsWith(lowerQuery)) {
           suggestions.push(example);
         }
