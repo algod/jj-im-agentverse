@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { User, TrendingUp, Target, Heart, Layers, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { User, TrendingUp, Target, Heart, Layers, Users, Info } from 'lucide-react';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayoutDark';
 import { customerPriorityWorkflow } from '@/lib/workflows/customer-priority-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -66,6 +66,15 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
   const [internalWorkflow, setInternalWorkflow] = useState(workflow || customerPriorityWorkflow);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
+  const [showAutoPopulateNotification, setShowAutoPopulateNotification] = useState(false);
+  
+  // Check if workflow was auto-populated
+  React.useEffect(() => {
+    if (currentWorkflow.steps.some((step: any) => step.data?.autoPopulated)) {
+      setShowAutoPopulateNotification(true);
+      setTimeout(() => setShowAutoPopulateNotification(false), 5000);
+    }
+  }, [currentWorkflow]);
 
   const generateModuleResults = (moduleId: string) => {
     const results: Record<string, any> = {
@@ -435,16 +444,38 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
   };
 
   return (
-    <AgentWorkflowLayout
-      workflow={currentWorkflow}
-      onWorkflowUpdate={updateWorkflow}
-      agentName="Customer Planning Agent"
-      agentIcon={Users}
-      agentColor={{ primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' }}
-      moduleConfigs={moduleConfigs}
-      brandContext={brandContext}
-      renderModuleVisualization={renderModuleVisualization}
-      generateModuleResults={generateModuleResults}
-    />
+    <>
+      {/* Auto-populate notification */}
+      {showAutoPopulateNotification && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -20 }}
+          className="fixed top-4 right-4 z-50 max-w-md"
+        >
+          <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-lg shadow-lg flex items-start gap-3">
+            <Info className="w-5 h-5 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-semibold">Quick Results View</p>
+              <p className="text-sm opacity-90">
+                Showing pre-computed results for immediate review. Previous modules have been auto-populated with representative data.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+      
+      <AgentWorkflowLayout
+        workflow={currentWorkflow}
+        onWorkflowUpdate={updateWorkflow}
+        agentName="Customer Planning Agent"
+        agentIcon={Users}
+        agentColor={{ primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' }}
+        moduleConfigs={moduleConfigs}
+        brandContext={brandContext}
+        renderModuleVisualization={renderModuleVisualization}
+        generateModuleResults={generateModuleResults}
+      />
+    </>
   );
 }

@@ -130,6 +130,100 @@ Return a JSON response with:
 
 IMPORTANT: Return ONLY valid JSON, no other text.`;
 
+// Detect the intent type from the query
+function detectIntentType(query: string): { 
+  type: 'start' | 'output' | 'review' | 'specific',
+  skipToResults: boolean,
+  targetModule?: string 
+} {
+  const lowerQuery = query.toLowerCase();
+  
+  // Output-focused patterns
+  const outputPatterns = [
+    /show\s+(?:me\s+)?(?:the\s+)?(?:final\s+)?(?:outputs?|results?|summary|recommendations?)/i,
+    /what\s+(?:are\s+)?(?:the\s+)?(?:outputs?|results?|outcomes?)/i,
+    /(?:view|display|get)\s+(?:the\s+)?(?:outputs?|results?|analysis)/i,
+    /customer\s+planning\s+(?:outputs?|results?|summary)/i,
+    /prioritization\s+(?:strategy|results?|outputs?)/i,
+    /budget\s+allocation\s+(?:results?|outputs?|recommendations?)/i,
+    /approval\s+summary/i,
+    /(?:final|completed)\s+(?:recommendations?|analysis|report)/i
+  ];
+  
+  // Review-focused patterns
+  const reviewPatterns = [
+    /review\s+(?:the\s+)?(?:latest|current|recent)/i,
+    /check\s+(?:the\s+)?(?:status|progress|results?)/i,
+    /show\s+(?:me\s+)?(?:what|how)\s+.*\s+(?:performed|did|went)/i
+  ];
+  
+  // Start workflow patterns
+  const startPatterns = [
+    /(?:help\s+me|i\s+want\s+to|let's|start|begin)\s+(?:identify|find|discover|create|build|develop)/i,
+    /(?:who\s+should|who\s+are|identify|find)\s+(?:my\s+)?(?:priority|top|best)/i,
+    /(?:create|build|develop|generate)\s+(?:new|a)\s+/i,
+    /how\s+(?:should|can|do)\s+i\s+/i
+  ];
+  
+  // Check for output intent
+  for (const pattern of outputPatterns) {
+    if (pattern.test(lowerQuery)) {
+      // Determine target module based on context
+      let targetModule: string | undefined;
+      
+      if (/customer|hcp|priorit|segment/i.test(lowerQuery)) {
+        targetModule = 'microsegmentation';
+      } else if (/barrier/i.test(lowerQuery)) {
+        targetModule = 'persona';
+      } else if (/performance|kpi|metric/i.test(lowerQuery)) {
+        targetModule = 'performance';
+      } else if (/potential|opportunity|forecast/i.test(lowerQuery)) {
+        targetModule = 'potential';
+      } else if (/preference|channel|affinity/i.test(lowerQuery)) {
+        targetModule = 'preference';
+      } else if (/budget|allocation|roi/i.test(lowerQuery)) {
+        targetModule = 'roi-analysis';
+      } else if (/content.*approval|mlr/i.test(lowerQuery)) {
+        targetModule = 'approval-summary';
+      } else if (/journey|orchestration|nba/i.test(lowerQuery)) {
+        targetModule = 'journey-output';
+      }
+      
+      return { 
+        type: 'output', 
+        skipToResults: true, 
+        targetModule 
+      };
+    }
+  }
+  
+  // Check for review intent
+  for (const pattern of reviewPatterns) {
+    if (pattern.test(lowerQuery)) {
+      return { 
+        type: 'review', 
+        skipToResults: true 
+      };
+    }
+  }
+  
+  // Check for start intent
+  for (const pattern of startPatterns) {
+    if (pattern.test(lowerQuery)) {
+      return { 
+        type: 'start', 
+        skipToResults: false 
+      };
+    }
+  }
+  
+  // Default to start if unclear
+  return { 
+    type: 'specific', 
+    skipToResults: false 
+  };
+}
+
 // Layer 1: AI-powered detection with Gemini
 async function detectWithAI(query: string, normalizedQuery: string): Promise<EnhancedIntentResult | null> {
   if (!isGeminiConfigured()) {
@@ -175,6 +269,19 @@ async function detectWithAI(query: string, normalizedQuery: string): Promise<Enh
       };
     }).filter((alt: any) => alt.agent) || [];
     
+    // Detect intent type
+    const intentInfo = detectIntentType(query);
+    
+    // Update query params based on intent type
+    const updatedQueryParams = { 
+      ...(agentModule?.queryParams || {}),
+      ...(intentInfo.skipToResults ? {
+        view: 'results',
+        autoPopulate: 'true',
+        ...(intentInfo.targetModule && { module: intentInfo.targetModule })
+      } : {})
+    };
+    
     return {
       query,
       normalizedQuery,
@@ -183,10 +290,13 @@ async function detectWithAI(query: string, normalizedQuery: string): Promise<Enh
       confidence: aiResponse.confidence || 0.8,
       reasoning: aiResponse.reasoning || 'AI-detected intent',
       suggestedRoute: agent?.route || '/agents/omni',
-      queryParams: agentModule?.queryParams || {},
+      queryParams: updatedQueryParams,
       extractedContext: aiResponse.extracted_context || {},
       alternativeInterpretations: alternatives,
-      detectionMethod: 'ai'
+      detectionMethod: 'ai',
+      intentType: intentInfo.type,
+      targetModule: intentInfo.targetModule,
+      skipToResults: intentInfo.skipToResults
     };
   } catch (error) {
     console.error('AI detection failed:', error);
@@ -203,6 +313,22 @@ function detectWithPatterns(query: string, normalizedQuery: string): EnhancedInt
     const agentModule = agent?.modules.find(m => m.id === patternMatch.module) || null;
     
     const entities = extractPharmaEntities(query);
+    const intentInfo = detectIntentType(query);
+    
+    // Override intent type if pattern explicitly marks as output
+    const finalIntentType = patternMatch.isOutput ? 'output' : intentInfo.type;
+    const skipToResults = patternMatch.isOutput || intentInfo.skipToResults;
+    
+    // Update query params based on intent type
+    const updatedQueryParams = { 
+      ...(agentModule?.queryParams || {}),
+      ...(skipToResults ? {
+        view: 'results',
+        autoPopulate: 'true',
+        ...(patternMatch.module ? { module: patternMatch.module } : 
+            intentInfo.targetModule ? { module: intentInfo.targetModule } : {})
+      } : {})
+    };
     
     return {
       query,
@@ -212,14 +338,17 @@ function detectWithPatterns(query: string, normalizedQuery: string): EnhancedInt
       confidence: patternMatch.confidence,
       reasoning: patternMatch.reasoning,
       suggestedRoute: agent?.route || '/agents/omni',
-      queryParams: agentModule?.queryParams || {},
+      queryParams: updatedQueryParams,
       extractedContext: {
         actions: entities.actions,
         entities: entities.entities,
         metrics: entities.metrics,
         timeframe: entities.timeframes?.join(', ')
       },
-      detectionMethod: 'pattern'
+      detectionMethod: 'pattern',
+      intentType: finalIntentType,
+      targetModule: patternMatch.module || intentInfo.targetModule,
+      skipToResults: skipToResults
     };
   }
   
@@ -290,6 +419,18 @@ function detectWithSemanticMatching(query: string, normalizedQuery: string): Enh
   }
   
   if (bestMatch.confidence >= 0.5) {
+    const intentInfo = detectIntentType(query);
+    
+    // Update query params based on intent type
+    const updatedQueryParams = { 
+      ...(bestMatch.module?.queryParams || {}),
+      ...(intentInfo.skipToResults ? {
+        view: 'results',
+        autoPopulate: 'true',
+        ...(intentInfo.targetModule && { module: intentInfo.targetModule })
+      } : {})
+    };
+    
     return {
       query,
       normalizedQuery,
@@ -298,14 +439,17 @@ function detectWithSemanticMatching(query: string, normalizedQuery: string): Enh
       confidence: bestMatch.confidence,
       reasoning: bestMatch.reasoning,
       suggestedRoute: bestMatch.agent?.route || '/agents/omni',
-      queryParams: bestMatch.module?.queryParams || {},
+      queryParams: updatedQueryParams,
       extractedContext: {
         actions: entities.actions,
         entities: entities.entities,
         metrics: entities.metrics,
         timeframe: entities.timeframes?.join(', ')
       },
-      detectionMethod: 'semantic'
+      detectionMethod: 'semantic',
+      intentType: intentInfo.type,
+      targetModule: intentInfo.targetModule,
+      skipToResults: intentInfo.skipToResults
     };
   }
   
@@ -317,10 +461,23 @@ function detectWithFuzzyMatching(query: string, normalizedQuery: string): Enhanc
   const entities = extractPharmaEntities(query);
   const lowerNormalized = normalizedQuery.toLowerCase();
   
+  const intentInfo = detectIntentType(query);
+  
   // Default to customer planning for customer-related queries
   if (lowerNormalized.includes('hcp') || lowerNormalized.includes('customer')) {
     const customerAgent = agentMappings.find(a => a.id === 'customer');
     if (customerAgent) {
+      // Update query params based on intent type
+      const updatedQueryParams = { 
+        module: 'microsegmentation', 
+        section: 'strategy',
+        ...(intentInfo.skipToResults ? {
+          view: 'results',
+          autoPopulate: 'true',
+          ...(intentInfo.targetModule && { module: intentInfo.targetModule })
+        } : {})
+      };
+      
       return {
         query,
         normalizedQuery,
@@ -329,12 +486,15 @@ function detectWithFuzzyMatching(query: string, normalizedQuery: string): Enhanc
         confidence: 0.6,
         reasoning: 'Customer/HCP mentioned - defaulting to Customer Planning',
         suggestedRoute: customerAgent.route,
-        queryParams: { module: 'microsegmentation', section: 'strategy' },
+        queryParams: updatedQueryParams,
         extractedContext: {
           actions: entities.actions,
           entities: entities.entities
         },
-        detectionMethod: 'fuzzy'
+        detectionMethod: 'fuzzy',
+        intentType: intentInfo.type,
+        targetModule: intentInfo.targetModule,
+        skipToResults: intentInfo.skipToResults
       };
     }
   }
@@ -355,7 +515,10 @@ function detectWithFuzzyMatching(query: string, normalizedQuery: string): Enhanc
       metrics: entities.metrics,
       timeframe: entities.timeframes?.join(', ')
     },
-    detectionMethod: 'fallback'
+    detectionMethod: 'fallback',
+    intentType: intentInfo.type,
+    targetModule: intentInfo.targetModule,
+    skipToResults: intentInfo.skipToResults
   };
 }
 

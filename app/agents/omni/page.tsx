@@ -54,6 +54,9 @@ interface IntentDetectionResult {
     configured: boolean;
     connected: boolean;
   };
+  intentType?: 'start' | 'output' | 'review' | 'specific';
+  targetModule?: string;
+  skipToResults?: boolean;
 }
 
 export default function OmniAgent() {
@@ -210,12 +213,24 @@ export default function OmniAgent() {
         
         const methodIndicator = intentResult.detectionMethod ? ` [${intentResult.detectionMethod}]` : '';
         
+        // Customize message based on intent type
+        let messageContent: string;
+        if (intentResult.intentType === 'output' && intentResult.skipToResults) {
+          messageContent = intentResult.module 
+            ? `✅ I'll take you directly to the **${intentResult.module.name} outputs** in the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nNavigating to the results view...`
+            : `✅ I'm taking you to the **${intentResult.agent.name} outputs**${methodIndicator}.\n\n${intentResult.reasoning}\n\nLoading pre-computed results...`;
+        } else if (intentResult.intentType === 'review') {
+          messageContent = `✅ I'll show you the current **${intentResult.agent.name}** status${methodIndicator}.\n\n${intentResult.reasoning}\n\nNavigating to review mode...`;
+        } else {
+          messageContent = intentResult.module 
+            ? `✅ I understand you want to access **${intentResult.module.name}** in the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nNavigating to the specific module now...`
+            : `✅ I'm routing you to the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nPreparing the agent interface...`;
+        }
+        
         const responseMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: intentResult.module 
-            ? `✅ I understand you want to access **${intentResult.module.name}** in the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nNavigating to the specific module now...`
-            : `✅ I'm routing you to the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nPreparing the agent interface...`,
+          content: messageContent,
           timestamp: new Date(),
           agentRoute: intentResult.agent.id,
           moduleRoute: intentResult.module?.id,

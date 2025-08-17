@@ -56,3 +56,108 @@ export function getWorkflowProgress(workflow: Workflow): number {
   ).length;
   return Math.round((completedSteps / workflow.steps.length) * 100);
 }
+
+// Jump directly to a specific module/step with optional auto-population
+export function jumpToModule(
+  workflow: Workflow, 
+  targetStepIndex: number, 
+  autoPopulate: boolean = false
+): Workflow {
+  const updatedWorkflow = { ...workflow };
+  
+  // Validate step index
+  if (targetStepIndex < 0 || targetStepIndex >= updatedWorkflow.steps.length) {
+    return updatedWorkflow;
+  }
+  
+  if (autoPopulate) {
+    // Mark all previous steps as approved with auto-populated data
+    for (let i = 0; i < targetStepIndex; i++) {
+      if (updatedWorkflow.steps[i]) {
+        updatedWorkflow.steps[i].status = 'approved';
+        updatedWorkflow.steps[i].data = { 
+          ...updatedWorkflow.steps[i].data,
+          autoPopulated: true,
+          autoPopulatedAt: new Date().toISOString()
+        };
+        // Generate mock output for skipped steps
+        updatedWorkflow.steps[i].output = generateMockOutput(updatedWorkflow.steps[i].module);
+      }
+    }
+  }
+  
+  // Set the target step as active or review based on context
+  updatedWorkflow.currentStep = targetStepIndex;
+  updatedWorkflow.steps[targetStepIndex].status = autoPopulate ? 'review' : 'active';
+  
+  return updatedWorkflow;
+}
+
+// Generate mock output data for auto-populated modules
+export function generateMockOutput(module?: string): any {
+  if (!module) return { message: 'Auto-populated step' };
+  
+  const mockOutputs: Record<string, any> = {
+    'persona': {
+      totalHCPs: 2847,
+      barriersIdentified: 5,
+      topBarrier: 'Referral Pathways',
+      confidence: 89
+    },
+    'performance': {
+      segments: 3,
+      topSegment: 'High Performers',
+      avgGrowthRate: '15%'
+    },
+    'potential': {
+      totalOpportunity: '$45M',
+      highOpportunityHCPs: 423,
+      modelAccuracy: 94
+    },
+    'preference': {
+      topChannel: 'Field',
+      optimalFrequency: '2.3 touches/month'
+    },
+    'microsegmentation': {
+      segmentsCreated: 5,
+      recommendedStrategy: 'Growth Focus',
+      priorityHCPs: 423
+    }
+  };
+  
+  return mockOutputs[module] || { message: `Auto-populated ${module} module` };
+}
+
+// Pre-compute results for a workflow up to a specific step
+export function preComputeResults(workflow: Workflow, upToStep: number): Workflow {
+  const updatedWorkflow = { ...workflow };
+  
+  for (let i = 0; i <= upToStep && i < updatedWorkflow.steps.length; i++) {
+    if (updatedWorkflow.steps[i].status === 'pending') {
+      updatedWorkflow.steps[i].status = 'approved';
+      updatedWorkflow.steps[i].data = {
+        ...updatedWorkflow.steps[i].data,
+        preComputed: true,
+        computedAt: new Date().toISOString()
+      };
+      updatedWorkflow.steps[i].output = generateMockOutput(updatedWorkflow.steps[i].module);
+    }
+  }
+  
+  return updatedWorkflow;
+}
+
+// Get the module name for a given step index
+export function getModuleForStep(workflow: Workflow, stepIndex: number): string | null {
+  if (stepIndex >= 0 && stepIndex < workflow.steps.length) {
+    return workflow.steps[stepIndex].module || null;
+  }
+  return null;
+}
+
+// Check if workflow has auto-populated data
+export function hasAutoPopulatedData(workflow: Workflow): boolean {
+  return workflow.steps.some(step => 
+    step.data?.autoPopulated || step.data?.preComputed
+  );
+}

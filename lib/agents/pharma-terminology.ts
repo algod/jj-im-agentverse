@@ -133,6 +133,56 @@ export const pharmaTerminology: Record<string, TermMapping> = {
 
 // Pharmaceutical business process patterns
 export const businessProcessPatterns = [
+  // Output-focused patterns (check these first for higher priority)
+  {
+    pattern: /(?:show|display|view|get|what are)\s+(?:me\s+)?(?:the\s+)?(?:customer\s+planning|customer\s+prioritization|hcp\s+prioritization)\s+(?:outputs?|results?|summary|recommendations?)/i,
+    agent: 'customer',
+    module: 'microsegmentation',
+    confidence: 0.95,
+    reasoning: 'User wants to see customer planning outputs',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|what is|what are)\s+(?:the\s+)?(?:final\s+)?(?:prioritization|segmentation|microsegmentation)\s+(?:strategy|results?|outputs?)/i,
+    agent: 'customer',
+    module: 'microsegmentation',
+    confidence: 0.95,
+    reasoning: 'User wants to see final prioritization strategy',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|review)\s+(?:the\s+)?barrier\s+analysis\s+(?:results?|outputs?|summary)/i,
+    agent: 'customer',
+    module: 'persona',
+    confidence: 0.9,
+    reasoning: 'User wants to see barrier analysis results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|what are|display)\s+(?:the\s+)?budget\s+allocation\s+(?:results?|outputs?|recommendations?)/i,
+    agent: 'engagement',
+    module: 'roi-analysis',
+    confidence: 0.95,
+    reasoning: 'User wants to see budget allocation results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|review|display)\s+(?:the\s+)?(?:content\s+)?approval\s+summary/i,
+    agent: 'content-approval',
+    module: 'approval-summary',
+    confidence: 0.95,
+    reasoning: 'User wants to see content approval summary',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|what are)\s+(?:the\s+)?customer\s+journey\s+(?:results?|outputs?|recommendations?)/i,
+    agent: 'orchestration',
+    module: 'journey-output',
+    confidence: 0.9,
+    reasoning: 'User wants to see customer journey results',
+    isOutput: true
+  },
+  // Start workflow patterns (existing)
   {
     pattern: /(?:identify|find|discover|who are|show me|list|get)\s+(?:the\s+)?(?:top|best|high[\s-]?value|priority|key|important)\s+(?:customers?|hcps?|physicians?|doctors?|providers?)/i,
     agent: 'customer',
@@ -319,7 +369,8 @@ export function matchBusinessPattern(query: string) {
         agent: pattern.agent,
         module: pattern.module,
         confidence: pattern.confidence,
-        reasoning: pattern.reasoning
+        reasoning: pattern.reasoning,
+        isOutput: pattern.isOutput || false
       };
     }
   }

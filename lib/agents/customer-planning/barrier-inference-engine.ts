@@ -220,7 +220,7 @@ export class BarrierInferenceEngine {
       fieldConfirmed: feedback?.confirmed || false,
       fieldFeedbackDate: feedback?.date,
       impact: likelihood > 0.5 ? 0.25 : 0.15, // 25% impact if high likelihood
-      trend: this.calculateTrend([likelihood]) as 'improving' | 'stable' | 'worsening'
+      trend: 'stable' as const // Single point trend is always stable
     };
   }
   
