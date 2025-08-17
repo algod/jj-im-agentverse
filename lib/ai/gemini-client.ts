@@ -17,16 +17,17 @@ const API_KEY = process.env.GEMINI_API_KEY || 'demo-key-please-add-real-key';
 
 export const genAI = new GoogleGenerativeAI(API_KEY);
 
-// Enhanced Gemini 2.5 Pro client configuration optimized for pharmaceutical intelligence
+// Enhanced Gemini 2.5 Flash client configuration optimized for pharmaceutical intelligence
 export const geminiProModel = genAI.getGenerativeModel({ 
-  model: 'gemini-2.5-pro', // Gemini 2.5 Pro with 1M+ token context window and thinking capabilities
+  model: 'gemini-2.5-flash', // Gemini 2.5 Flash with 1M+ token context, thinking mode, and function calling
   generationConfig: {
-    temperature: 0.3, // More deterministic for pharmaceutical analysis
+    temperature: 0.7, // Balanced for reasoning and creativity
     topK: 40,
-    topP: 0.9,
-    maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
+    topP: 0.95,
+    maxOutputTokens: 65536, // Leverage Gemini 2.5 Flash's higher output limit
     candidateCount: 1,
     stopSequences: [],
+    responseMimeType: "text/plain",
   },
   safetySettings: [
     {
@@ -85,13 +86,14 @@ export class AgentChatSession {
     
     // Create model instance optimized for pharmaceutical intelligence
     this.model = genAI.getGenerativeModel({ 
-      model: 'gemini-2.5-pro',
+      model: 'gemini-2.5-flash',
       generationConfig: {
         temperature,
         topK: 40,
-        topP: 0.9,
-        maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
+        topP: 0.95,
+        maxOutputTokens: 65536, // Leverage Gemini 2.5 Flash's higher output limit
         candidateCount: 1,
+        responseMimeType: "text/plain",
       },
       systemInstruction: this.systemPrompt,
     });

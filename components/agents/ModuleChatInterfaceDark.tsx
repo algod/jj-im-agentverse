@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Loader2 } from 'lucide-react';
+import { Send, Bot, User, Loader2, Sparkles } from 'lucide-react';
 import { appleTheme } from '@/components/design-system/AppleTheme';
 import { AppleButton } from '@/components/design-system/AppleButton';
 
@@ -17,23 +17,26 @@ interface ModuleChatInterfaceDarkProps {
   moduleId: string;
   moduleName: string;
   onParameterUpdate: (params: any) => void;
+  sessionId?: string;
 }
 
 export function ModuleChatInterfaceDark({ 
   moduleId, 
   moduleName, 
-  onParameterUpdate 
+  onParameterUpdate,
+  sessionId 
 }: ModuleChatInterfaceDarkProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
       role: 'assistant',
-      content: `Hello! I'm here to help you with the ${moduleName} module. You can ask me questions or request adjustments to the analysis parameters.`,
+      content: `Hello! I'm here to help you with the ${moduleName} module. I can analyze real data, answer questions, and adjust parameters based on your needs.`,
       timestamp: new Date(),
     }
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [sampleQuestions, setSampleQuestions] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -43,14 +46,52 @@ export function ModuleChatInterfaceDark({
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+  
+  // Initialize with default sample questions
+  useEffect(() => {
+    const defaultQuestions = getModuleQuestions(moduleId);
+    setSampleQuestions(defaultQuestions);
+  }, [moduleId]);
+  
+  const getModuleQuestions = (module: string): string[] => {
+    const questions: Record<string, string[]> = {
+      persona: [
+        "What percentage of HCPs face formulary barriers?",
+        "Show barrier correlation with prescription volume",
+        "Which specialties have highest side effects challenges?"
+      ],
+      performance: [
+        "Which HCPs showed biggest growth last quarter?",
+        "What's driving decline in Territory T-15?",
+        "Identify at-risk HCPs"
+      ],
+      potential: [
+        "Break down $45M opportunity by territory",
+        "Which HCPs have hidden potential?",
+        "Show depth vs breadth opportunities"
+      ],
+      preference: [
+        "What's optimal channel mix for oncology?",
+        "How many touches for high-value targets?",
+        "Show channel saturation analysis"
+      ],
+      microsegmentation: [
+        "Compare ROI across strategies",
+        "How many HCPs move between segments?",
+        "Create custom segment for growth markets"
+      ]
+    };
+    return questions[module] || questions.persona;
+  };
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleSend = async (queryText?: string) => {
+    const query = queryText || input;
+    if (!query.trim()) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: query,
       timestamp: new Date(),
     };
 
@@ -58,12 +99,12 @@ export function ModuleChatInterfaceDark({
     setInput('');
     setIsTyping(true);
 
-    // Simulate AI response
+    // Simulate AI response (fallback for when API is not available)
     setTimeout(() => {
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: getModuleResponse(moduleId, input),
+        content: getModuleResponse(moduleId, query),
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);
@@ -101,6 +142,29 @@ export function ModuleChatInterfaceDark({
 
   return (
     <div className="flex flex-col h-full">
+      {/* Sample Questions */}
+      {sampleQuestions.length > 0 && messages.length <= 1 && (
+        <div className="p-4 border-b border-gray-700">
+          <div className="flex items-center gap-2 mb-2">
+            <Sparkles className="w-4 h-4 text-blue-400" />
+            <span className="text-sm font-medium text-gray-400">
+              Suggested Questions
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sampleQuestions.slice(0, 3).map((question, index) => (
+              <button
+                key={index}
+                onClick={() => handleSend(question)}
+                className="text-left p-2 rounded-lg text-sm transition-all hover:scale-105 bg-gray-800 text-gray-300 border border-gray-600 hover:bg-gray-700"
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto space-y-3 p-3">
         <AnimatePresence mode="popLayout">

@@ -66,15 +66,16 @@ export abstract class EnhancedBaseAgent {
     
     this.genAI = new GoogleGenerativeAI(apiKey);
     
-    // Configure model with system instruction
+    // Configure model with system instruction for deep thinking
     this.model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.0-flash-exp', // Using available Gemini model
+      model: 'gemini-2.5-flash', // Using Gemini 2.5 Flash with thinking capabilities
       systemInstruction: this.systemPrompt,
       generationConfig: {
         temperature: 0.7,
         topK: 40,
         topP: 0.95,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 65536, // Increased for detailed reasoning
+        responseMimeType: "text/plain",
       },
     });
     

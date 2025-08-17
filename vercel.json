@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
-  "buildCommand": "npm run build",
+  "buildCommand": "npx prisma generate && npm run build",
   "outputDirectory": ".next",
   "installCommand": "npm install",
   "functions": {
@@ -16,11 +16,15 @@
     "app/api/v2/agents/customer-planning/route.ts": {
       "maxDuration": 30
     },
+    "app/api/v2/agents/customer-planning/chat/route.ts": {
+      "maxDuration": 30
+    },
     "app/api/health/db/route.ts": {
       "maxDuration": 10
     }
   },
   "env": {
-    "PRISMA_HIDE_UPDATE_MESSAGE": "1"
+    "PRISMA_HIDE_UPDATE_MESSAGE": "1",
+    "NODE_ENV": "production"
   }
 }
