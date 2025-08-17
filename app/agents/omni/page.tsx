@@ -40,12 +40,20 @@ interface IntentDetectionResult {
     timeframe?: string;
     metrics?: string[];
     entities?: string[];
+    actions?: string[];
   };
   alternativeInterpretations?: {
     agent: any;
     module: any;
     confidence: number;
+    reasoning?: string;
   }[];
+  detectionMethod?: 'ai' | 'pattern' | 'semantic' | 'fuzzy' | 'fallback';
+  normalizedQuery?: string;
+  geminiStatus?: {
+    configured: boolean;
+    connected: boolean;
+  };
 }
 
 export default function OmniAgent() {
@@ -54,7 +62,7 @@ export default function OmniAgent() {
     {
       id: '1',
       role: 'assistant',
-      content: 'Hello! I\'m the Omni Agent powered by Gemini 2.5 Flash. I can intelligently route you to any agent and specific module. Try asking me something like "review the latest content approval summary" or "show barrier analysis for high-value HCPs".',
+      content: 'Hello! I\'m the Omni Agent with enhanced pharmaceutical intelligence. I understand natural language and can route you to the right agent.\n\nTry asking:\n• "Help me identify the top customers for my brand"\n• "Show barrier analysis for high-value HCPs"\n• "What\'s the optimal budget allocation?"\n• "Review content approval summary"',
       timestamp: new Date()
     }
   ]);
@@ -200,12 +208,14 @@ export default function OmniAgent() {
           routeUrl = `${routeUrl}${separator}${contextParams.toString()}`;
         }
         
+        const methodIndicator = intentResult.detectionMethod ? ` [${intentResult.detectionMethod}]` : '';
+        
         const responseMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
           content: intentResult.module 
-            ? `I understand you want to access **${intentResult.module.name}** in the **${intentResult.agent.name}**. ${intentResult.reasoning}\n\nNavigating to the specific module now...`
-            : `I'm routing you to the **${intentResult.agent.name}**. ${intentResult.reasoning}\n\nPreparing the agent interface...`,
+            ? `✅ I understand you want to access **${intentResult.module.name}** in the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nNavigating to the specific module now...`
+            : `✅ I'm routing you to the **${intentResult.agent.name}**${methodIndicator}.\n\n${intentResult.reasoning}\n\nPreparing the agent interface...`,
           timestamp: new Date(),
           agentRoute: intentResult.agent.id,
           moduleRoute: intentResult.module?.id,
@@ -221,13 +231,17 @@ export default function OmniAgent() {
           router.push(routeUrl);
         }, 1500);
       } else {
-        // No clear intent detected
+        // No clear intent detected - provide helpful guidance
+        const geminiNote = intentResult.geminiStatus && !intentResult.geminiStatus.configured 
+          ? '\n\n⚠️ **Note**: Gemini API is not configured. Using pattern matching fallback.'
+          : '';
+        
         const responseMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: 'I\'m not quite sure which agent or module you\'re looking for. Could you provide more details? For example:\n\n• "Show content approval summary"\n• "Analyze customer barriers"\n• "Review budget allocation"\n• "Check field suggestion performance"',
+          content: `I couldn't find a clear match for your query. ${intentResult.reasoning || ''}\n\nTry being more specific with pharmaceutical terms:\n\n• "Identify top customers" → Customer Planning\n• "Budget allocation for channels" → Engagement Planning\n• "Content approval status" → Content Approval\n• "Customer journey optimization" → Orchestration${geminiNote}`,
           timestamp: new Date(),
-          confidence: 0.2
+          confidence: intentResult.confidence || 0.2
         };
         setMessages(prev => [...prev, responseMessage]);
       }
