@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
                 { segment: 'Maintain', count: hcps.filter(h => h.performanceMetrics[0]?.quintile >= 4).length },
               ],
               kpis: ['Market Share', 'Growth Rate', 'Prescription Volume', 'Patient Retention'],
-              trend_data: this.generateTrendData(),
+              trend_data: generateTrendData(),
             };
             
             await prisma.moduleExecution.create({
