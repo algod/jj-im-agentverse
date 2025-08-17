@@ -1,0 +1,381 @@
+// Prisma schema for DCE OmniVerse Backend
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL") // Uses connection pooling
+  directUrl = env("POSTGRES_URL_NON_POOLING") // Uses a direct connection
+}
+
+// Core HCP and Customer Data
+model HCP {
+  id             String   @id @default(cuid())
+  name           String
+  npi            String   @unique
+  specialty      String
+  degree         String?
+  address        Json
+  practiceInfo   Json
+  tier           String?
+  segment        String?
+  decile         Int?
+  territory      String
+  region         String
+  lastCallDate   DateTime?
+  nextCallDate   DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  personaAnalyses      PersonaAnalysis[]
+  performanceMetrics   PerformanceMetrics[]
+  potentialPredictions PotentialPrediction[]
+  preferenceMapping    PreferenceMapping[]
+  engagements          Engagement[]
+  prescribingData      PrescribingData[]
+  patientMix           PatientMix[]
+  opportunities        HCPOpportunity[]
+  journeys             CustomerJourney[]
+  nextBestActions      NextBestAction[]
+  fieldSuggestions     FieldSuggestion[]
+
+  @@index([territory])
+  @@index([specialty])
+  @@index([region])
+}
+
+// Barrier definitions
+model Barrier {
+  id               String   @id @default(cuid())
+  code             String   @unique // B001, B002, etc.
+  name             String
+  description      String   @db.Text
+  category         String
+  severity         String
+  kpiMapping       String[]
+  recommendedActions String[]
+  contentThemes    String[]
+  
+  personaAnalyses  PersonaAnalysis[]
+}
+
+// Customer Planning Module Tables
+model PersonaAnalysis {
+  id               String   @id @default(cuid())
+  hcpId            String
+  hcp              HCP      @relation(fields: [hcpId], references: [id])
+  barrierScores    Json     // {B001: 0.8, B002: 0.3, ...}
+  primaryBarrierId String?
+  primaryBarrier   Barrier? @relation(fields: [primaryBarrierId], references: [id])
+  classification   String
+  confidence       Float
+  analysisDate     DateTime @default(now())
+  sessionId        String?
+  
+  @@unique([hcpId, analysisDate])
+  @@index([hcpId])
+  @@index([sessionId])
+}
+
+model PerformanceMetrics {
+  id          String   @id @default(cuid())
+  hcpId       String
+  hcp         HCP      @relation(fields: [hcpId], references: [id])
+  period      String
+  kpiScores   Json     // {market_share: 0.25, growth_rate: 0.15, ...}
+  quintile    Int
+  trendData   Json
+  createdAt   DateTime @default(now())
+  
+  @@unique([hcpId, period])
+  @@index([hcpId])
+  @@index([period])
+}
+
+model PotentialPrediction {
+  id                 String   @id @default(cuid())
+  hcpId              String
+  hcp                HCP      @relation(fields: [hcpId], references: [id])
+  depthOpportunity   Float
+  breadthOpportunity Float
+  totalOpportunity   Float
+  modelConfidence    Float
+  predictionDate     DateTime @default(now())
+  sessionId          String?
+  
+  @@unique([hcpId, predictionDate])
+  @@index([hcpId])
+  @@index([totalOpportunity])
+}
+
+model PreferenceMapping {
+  id                String   @id @default(cuid())
+  hcpId             String   @unique
+  hcp               HCP      @relation(fields: [hcpId], references: [id])
+  channelAffinity   Json     // {field: 0.8, email: 0.6, ...}
+  contentPreferences Json
+  optimalFrequency  Float
+  responseRates     Json
+  mappingDate       DateTime @default(now())
+  
+  @@index([hcpId])
+}
+
+model Microsegment {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  criteria        Json
+  hcpIds          String[]
+  hcpCount        Int
+  valueScore      Float
+  strategyType    String   // 'growth', 'efficiency', 'balanced'
+  expectedImpact  String
+  createdAt       DateTime @default(now())
+  sessionId       String?
+  
+  @@index([strategyType])
+  @@index([sessionId])
+}
+
+// Engagement and Activity Data
+model Engagement {
+  id         String    @id @default(cuid())
+  hcpId      String
+  hcp        HCP       @relation(fields: [hcpId], references: [id])
+  date       DateTime
+  channel    String
+  type       String
+  duration   Int?
+  content    String[]
+  response   String
+  nextAction String?
+  cost       Float?
+  createdAt  DateTime  @default(now())
+  
+  @@index([hcpId])
+  @@index([date])
+  @@index([channel])
+}
+
+model PrescribingData {
+  id                  String   @id @default(cuid())
+  hcpId               String
+  hcp                 HCP      @relation(fields: [hcpId], references: [id])
+  period              String
+  totalRx             Int
+  newRx               Int
+  refills             Int
+  brandRx             Int
+  competitorRx        Int
+  marketShare         Float
+  trend               String
+  avgDaysSupply       Int
+  discontinuationRate Float
+  switchRate          Float
+  
+  @@unique([hcpId, period])
+  @@index([hcpId])
+  @@index([period])
+}
+
+model PatientMix {
+  id            String   @id @default(cuid())
+  hcpId         String   @unique
+  hcp           HCP      @relation(fields: [hcpId], references: [id])
+  totalPatients Int
+  newPatients   Int
+  demographics  Json
+  diseaseStage  Json
+  comorbidities String[]
+  updatedAt     DateTime @updatedAt
+}
+
+// Workflow and Session Management
+model WorkflowSession {
+  id            String   @id @default(uuid())
+  userId        String?
+  workflowId    String
+  brandContext  Json?
+  state         Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  moduleExecutions ModuleExecution[]
+  chatInteractions ChatInteraction[]
+  
+  @@index([userId])
+  @@index([workflowId])
+}
+
+model ModuleExecution {
+  id              String          @id @default(uuid())
+  sessionId       String
+  session         WorkflowSession @relation(fields: [sessionId], references: [id])
+  moduleId        String
+  inputParams     Json
+  outputData      Json
+  reasoningTrace  String[]
+  toolsUsed       String[]
+  executionTimeMs Int
+  status          String
+  createdAt       DateTime        @default(now())
+  
+  @@index([sessionId])
+  @@index([moduleId])
+}
+
+// Chat and Interaction History
+model ChatInteraction {
+  id             String          @id @default(uuid())
+  sessionId      String
+  session        WorkflowSession @relation(fields: [sessionId], references: [id])
+  agentId        String
+  userQuery      String          @db.Text
+  agentResponse  String          @db.Text
+  queryIntent    Json?
+  dataAccessed   Json?
+  toolsInvoked   String[]
+  responseTimeMs Int?
+  createdAt      DateTime        @default(now())
+  
+  @@index([sessionId])
+  @@index([agentId])
+  @@index([createdAt])
+}
+
+// Analytics and Opportunities
+model HCPOpportunity {
+  id                  String   @id @default(cuid())
+  hcpId               String
+  hcp                 HCP      @relation(fields: [hcpId], references: [id])
+  opportunityScore    Float
+  depthOpportunity    Float
+  breadthOpportunity  Float
+  barriers            Json
+  priorityLevel       String
+  recommendedChannels String[]
+  estimatedValue      Float
+  createdAt           DateTime @default(now())
+  
+  @@unique([hcpId, createdAt])
+  @@index([hcpId])
+  @@index([opportunityScore])
+}
+
+// Customer Journey
+model CustomerJourney {
+  id                    String   @id @default(cuid())
+  hcpId                 String
+  hcp                   HCP      @relation(fields: [hcpId], references: [id])
+  stages                Json
+  currentStage          String
+  predictedNextStage    String?
+  completionProbability Float?
+  recommendedSequence   Json
+  barriers              String[]
+  updatedAt             DateTime @updatedAt
+  
+  @@unique([hcpId])
+}
+
+// Next Best Action
+model NextBestAction {
+  id                 String   @id @default(cuid())
+  hcpId              String
+  hcp                HCP      @relation(fields: [hcpId], references: [id])
+  actionId           String
+  action             String
+  channel            String
+  content            String?
+  timing             String
+  priority           Int
+  expectedImpact     Float
+  confidence         Float
+  reasoning          String   @db.Text
+  alternativeActions Json?
+  createdAt          DateTime @default(now())
+  expiresAt          DateTime?
+  
+  @@index([hcpId])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+// Field Suggestions
+model FieldSuggestion {
+  id                String    @id @default(cuid())
+  triggerId         String
+  triggerName       String
+  hcpId             String
+  hcp               HCP       @relation(fields: [hcpId], references: [id])
+  priority          String
+  status            String
+  createdDate       DateTime  @default(now())
+  expiryDate        DateTime
+  insight           String    @db.Text
+  recommendedAction String    @db.Text
+  feedback          Json?
+  completedDate     DateTime?
+  
+  @@index([hcpId])
+  @@index([status])
+  @@index([createdDate])
+}
+
+// Channel and Budget Data
+model Channel {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  vendor          String?
+  type            String
+  currentBudget   Float
+  proposedBudget  Float?
+  actualSpend     Float?
+  roi             Float?
+  mroi            Float?
+  responseCurve   Json?
+  constraints     Json
+  updatedAt       DateTime @updatedAt
+}
+
+// Content Assets
+model ContentAsset {
+  id                 String    @id @default(cuid())
+  title              String
+  type               String
+  theme              String
+  barrierId          String?
+  status             String
+  createdDate        DateTime  @default(now())
+  approvedDate       DateTime?
+  expiryDate         DateTime?
+  mlrScore           Float?
+  complianceIssues   String[]
+  performanceMetrics Json?
+  tags               String[]
+  
+  @@index([status])
+  @@index([type])
+  @@index([theme])
+}
+
+// Territory Management
+model Territory {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  region          String
+  repId           String?
+  repName         String?
+  hcpCount        Int
+  targetCalls     Int
+  actualCalls     Int?
+  attainment      Float?
+  topOpportunities String[]
+  challenges       String[]
+  updatedAt       DateTime @updatedAt
+  
+  @@index([region])
+}

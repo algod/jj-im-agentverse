@@ -9,6 +9,18 @@
     },
     "app/api/agents/*/route.ts": {
       "maxDuration": 60
+    },
+    "app/api/v2/agents/*/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/v2/agents/customer-planning/route.ts": {
+      "maxDuration": 30
+    },
+    "app/api/health/db/route.ts": {
+      "maxDuration": 10
     }
+  },
+  "env": {
+    "PRISMA_HIDE_UPDATE_MESSAGE": "1"
   }
 }
