@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { motion } from 'framer-motion';
 import { Sparkles, Send, Bot, ArrowRight, Brain, Loader2, Workflow as WorkflowIcon } from 'lucide-react';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -227,10 +226,9 @@ export default function OmniAgent() {
   };
 
   return (
-    <DarkThemeWrapper>
-    <div className="min-h-screen glass-card">
+    <div className="min-h-screen" style={{ backgroundColor: '#f8f9fa' }}>
       {/* Header */}
-      <div className="border-b" style={{ borderColor: zsColors.neutral.lightGray }}>
+      <div className="border-b" style={{ borderColor: '#e5e7eb' }}>
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -242,10 +240,10 @@ export default function OmniAgent() {
                 <Sparkles className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold" style={{ color: zsColors.neutral.charcoal }}>
+                <h1 className="text-2xl font-bold" style={{ color: '#1f2937' }}>
                   Omni Agent
                 </h1>
-                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                <p className="text-sm" style={{ color: '#6b7280' }}>
                   Intelligent routing & orchestration across all agents
                 </p>
               </div>
@@ -256,9 +254,9 @@ export default function OmniAgent() {
                 whileTap={{ scale: 0.98 }}
                 className="px-4 py-2 rounded-lg text-sm font-medium"
                 style={{
-                  backgroundColor: zsColors.neutral.white,
-                  color: zsColors.neutral.darkGray,
-                  border: `1px solid ${zsColors.neutral.lightGray}`
+                  backgroundColor: '#ffffff',
+                  color: '#374151',
+                  border: '1px solid #e5e7eb'
                 }}
               >
                 Back to Dashboard
@@ -292,7 +290,7 @@ export default function OmniAgent() {
           {/* Chat Interface */}
           <div className="lg:col-span-2">
             <div className="rounded-xl shadow-lg overflow-hidden"
-              style={{ backgroundColor: zsColors.neutral.white }}>
+              style={{ backgroundColor: '#ffffff' }}>
               
               {/* Messages */}
               <div className="h-[600px] overflow-y-auto p-6 space-y-4">
@@ -316,11 +314,11 @@ export default function OmniAgent() {
                       <div className="rounded-lg p-4"
                         style={{
                           backgroundColor: message.role === 'user' 
-                            ? zsColors.primary.blue 
-                            : zsColors.neutral.offWhite,
+                            ? '#007AFF' 
+                            : '#f3f4f6',
                           color: message.role === 'user' 
                             ? 'white' 
-                            : zsColors.neutral.charcoal
+                            : '#1f2937'
                         }}>
                         <p className="text-sm">{message.content}</p>
                         
@@ -337,7 +335,7 @@ export default function OmniAgent() {
                           </motion.div>
                         )}
                       </div>
-                      <p className="text-xs mt-1 px-2" style={{ color: zsColors.neutral.gray }}>
+                      <p className="text-xs mt-1 px-2" style={{ color: '#6b7280' }}>
                         {message.timestamp.toLocaleTimeString()}
                       </p>
                     </div>
@@ -356,8 +354,8 @@ export default function OmniAgent() {
                       }}>
                       <Loader2 className="w-5 h-5 text-white animate-spin" />
                     </div>
-                    <div className="rounded-lg p-4" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                      <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                    <div className="rounded-lg p-4" style={{ backgroundColor: '#f3f4f6' }}>
+                      <p className="text-sm" style={{ color: '#6b7280' }}>
                         Analyzing your request...
                       </p>
                     </div>
@@ -366,7 +364,7 @@ export default function OmniAgent() {
               </div>
 
               {/* Input */}
-              <div className="border-t p-4" style={{ borderColor: zsColors.neutral.lightGray }}>
+              <div className="border-t p-4" style={{ borderColor: '#e5e7eb' }}>
                 <div className="flex gap-3">
                   <input
                     type="text"
@@ -376,8 +374,8 @@ export default function OmniAgent() {
                     placeholder="Ask me anything about DCE OmniVerse..."
                     className="flex-1 px-4 py-3 rounded-lg border focus:outline-none focus:ring-2"
                     style={{
-                      borderColor: zsColors.neutral.lightGray,
-                      backgroundColor: zsColors.neutral.offWhite
+                      borderColor: '#e5e7eb',
+                      backgroundColor: '#f9fafb'
                     }}
                   />
                   <motion.button
@@ -403,10 +401,10 @@ export default function OmniAgent() {
           <div className="space-y-6">
             <div className="rounded-xl p-6"
               style={{ 
-                backgroundColor: zsColors.neutral.white,
-                boxShadow: zsColors.shadows.md
+                backgroundColor: '#ffffff',
+                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
               }}>
-              <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
+              <h3 className="text-lg font-bold mb-4" style={{ color: '#1f2937' }}>
                 Available Agents
               </h3>
               
@@ -422,10 +420,10 @@ export default function OmniAgent() {
                     style={{
                       borderColor: activeRoute === agentId 
                         ? agent.color.primary 
-                        : zsColors.neutral.lightGray,
+                        : '#e5e7eb',
                       backgroundColor: activeRoute === agentId 
                         ? `${agent.color.primary}10` 
-                        : zsColors.neutral.white
+                        : '#ffffff'
                     }}
                   >
                     <Link href={`/agents/${agentId === 'engagement' ? 'engagement' : agentId}`}>
@@ -437,10 +435,10 @@ export default function OmniAgent() {
                           <Brain className="w-5 h-5 text-white" />
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                          <p className="font-medium text-sm" style={{ color: '#1f2937' }}>
                             {agent.name}
                           </p>
-                          <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                          <p className="text-xs" style={{ color: '#6b7280' }}>
                             {agent.keywords.slice(0, 3).join(', ')}...
                           </p>
                         </div>
@@ -462,12 +460,12 @@ export default function OmniAgent() {
             {/* Workflow Examples */}
             <div className="rounded-xl p-6"
               style={{ 
-                backgroundColor: zsColors.neutral.white,
-                boxShadow: zsColors.shadows.md
+                backgroundColor: '#ffffff',
+                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)'
               }}>
               <div className="flex items-center gap-2 mb-4">
-                <WorkflowIcon size={18} style={{ color: zsColors.primary.blue }} />
-                <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
+                <WorkflowIcon size={18} style={{ color: '#007AFF' }} />
+                <h3 className="text-lg font-bold" style={{ color: '#1f2937' }}>
                   Workflow Examples
                 </h3>
               </div>
@@ -487,12 +485,12 @@ export default function OmniAgent() {
                     onClick={() => setInput(item.query)}
                     className="w-full text-left px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-2"
                     style={{
-                      backgroundColor: zsColors.neutral.offWhite,
-                      color: zsColors.neutral.darkGray
+                      backgroundColor: '#f3f4f6',
+                      color: '#374151'
                     }}
                   >
                     {item.type === 'workflow' && (
-                      <WorkflowIcon size={14} style={{ color: zsColors.primary.blue }} />
+                      <WorkflowIcon size={14} style={{ color: '#007AFF' }} />
                     )}
                     {item.query}
                   </motion.button>
@@ -503,6 +501,5 @@ export default function OmniAgent() {
         </div>
       </div>
     </div>
-    </DarkThemeWrapper>
   );
 }
