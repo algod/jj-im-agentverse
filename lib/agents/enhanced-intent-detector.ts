@@ -529,18 +529,20 @@ export async function detectIntentEnhanced(query: string): Promise<EnhancedInten
   console.log('Original query:', query);
   console.log('Normalized query:', normalizedQuery);
   
-  // Layer 1: Try AI detection
+  // Layer 1: Try pattern matching FIRST for better output detection
+  // Pattern matching is more reliable for specific output queries
+  const patternResult = detectWithPatterns(query, normalizedQuery);
+  if (patternResult && patternResult.confidence >= 0.7) {
+    console.log('✅ Pattern detection successful:', patternResult.confidence);
+    console.log('Pattern detected output intent:', patternResult.skipToResults);
+    return patternResult;
+  }
+  
+  // Layer 2: Try AI detection if no pattern match
   const aiResult = await detectWithAI(query, normalizedQuery);
   if (aiResult && aiResult.confidence >= 0.7) {
     console.log('✅ AI detection successful:', aiResult.confidence);
     return aiResult;
-  }
-  
-  // Layer 2: Try pattern matching
-  const patternResult = detectWithPatterns(query, normalizedQuery);
-  if (patternResult && patternResult.confidence >= 0.7) {
-    console.log('✅ Pattern detection successful:', patternResult.confidence);
-    return patternResult;
   }
   
   // Layer 3: Try semantic matching

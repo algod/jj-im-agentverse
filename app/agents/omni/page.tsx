@@ -163,8 +163,18 @@ export default function OmniAgent() {
 
       const intentResult: IntentDetectionResult = await response.json();
       
-      // Check for workflow first (for backward compatibility)
-      const workflow = detectWorkflow(userMessage.content) || detectContentWorkflow(userMessage.content);
+      console.log('Intent Detection Result:', {
+        agent: intentResult.agent?.name,
+        module: intentResult.module?.name,
+        intentType: intentResult.intentType,
+        skipToResults: intentResult.skipToResults,
+        queryParams: intentResult.queryParams
+      });
+      
+      // Check for workflow first (for backward compatibility) - but skip if we have an output intent
+      const workflow = (intentResult.intentType !== 'output' && intentResult.intentType !== 'review') 
+        ? (detectWorkflow(userMessage.content) || detectContentWorkflow(userMessage.content))
+        : null;
       
       if (workflow && workflow.id === 'customer-priority') {
         // Handle customer planning workflow

@@ -134,6 +134,32 @@ export const pharmaTerminology: Record<string, TermMapping> = {
 // Pharmaceutical business process patterns
 export const businessProcessPatterns = [
   // Output-focused patterns (check these first for higher priority)
+  
+  // Specific module output patterns - very flexible matching
+  {
+    pattern: /(?:show|display|view|get|what are|give)\s+(?:me\s+)?(?:the\s+)?(?:outputs?|results?|summary|data)\s+(?:from|of|for)\s+(?:the\s+)?microsegmentation(?:\s+(?:step|module|stage|phase))?\s*(?:in|of|from)?\s*(?:customer\s+planning(?:\s+agent)?)?/i,
+    agent: 'customer',
+    module: 'microsegmentation',
+    confidence: 0.98,
+    reasoning: 'User wants microsegmentation outputs specifically',
+    isOutput: true
+  },
+  {
+    pattern: /microsegmentation\s+(?:step|module|stage)?\s*(?:outputs?|results?|summary|data)/i,
+    agent: 'customer',
+    module: 'microsegmentation',
+    confidence: 0.95,
+    reasoning: 'User asking for microsegmentation results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:outputs?|results?|data|summary)\s+(?:from|of)\s+microsegmentation\s+(?:step|module|stage)?/i,
+    agent: 'customer',
+    module: 'microsegmentation',
+    confidence: 0.95,
+    reasoning: 'User wants outputs from microsegmentation',
+    isOutput: true
+  },
   {
     pattern: /(?:show|display|view|get|what are)\s+(?:me\s+)?(?:the\s+)?(?:customer\s+planning|customer\s+prioritization|hcp\s+prioritization)\s+(?:outputs?|results?|summary|recommendations?)/i,
     agent: 'customer',
@@ -148,6 +174,39 @@ export const businessProcessPatterns = [
     module: 'microsegmentation',
     confidence: 0.95,
     reasoning: 'User wants to see final prioritization strategy',
+    isOutput: true
+  },
+  // Module-specific output patterns with agent context
+  {
+    pattern: /(?:outputs?|results?|summary)\s+(?:from|of)\s+(?:the\s+)?(?:persona|barrier)\s+(?:analysis\s+)?(?:step|module|stage)?\s+(?:in|of|from)?\s*(?:customer\s+planning)?/i,
+    agent: 'customer',
+    module: 'persona',
+    confidence: 0.95,
+    reasoning: 'User wants persona/barrier analysis outputs',
+    isOutput: true
+  },
+  {
+    pattern: /(?:outputs?|results?|summary)\s+(?:from|of)\s+(?:the\s+)?performance\s+(?:metrics?\s+)?(?:step|module|stage)?\s+(?:in|of|from)?\s*(?:customer\s+planning)?/i,
+    agent: 'customer',
+    module: 'performance',
+    confidence: 0.95,
+    reasoning: 'User wants performance metrics outputs',
+    isOutput: true
+  },
+  {
+    pattern: /(?:outputs?|results?|summary)\s+(?:from|of)\s+(?:the\s+)?potential\s+(?:prediction\s+)?(?:step|module|stage)?\s+(?:in|of|from)?\s*(?:customer\s+planning)?/i,
+    agent: 'customer',
+    module: 'potential',
+    confidence: 0.95,
+    reasoning: 'User wants potential prediction outputs',
+    isOutput: true
+  },
+  {
+    pattern: /(?:outputs?|results?|summary)\s+(?:from|of)\s+(?:the\s+)?preference\s+(?:mapping\s+)?(?:step|module|stage)?\s+(?:in|of|from)?\s*(?:customer\s+planning)?/i,
+    agent: 'customer',
+    module: 'preference',
+    confidence: 0.95,
+    reasoning: 'User wants preference mapping outputs',
     isOutput: true
   },
   {

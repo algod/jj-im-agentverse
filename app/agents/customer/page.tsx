@@ -53,19 +53,10 @@ function CustomerPlanningAgentContent() {
       
       const targetStep = moduleStepMap[targetModule] || 1;
       
-      // Mark all previous steps as completed with auto-populated data
-      for (let i = 0; i < targetStep; i++) {
-        if (updated.steps[i]) {
-          updated.steps[i].status = 'approved';
-          updated.steps[i].data = { autoPopulated: true };
-        }
-      }
+      // Use the jumpToModule utility for cleaner code
+      updated = jumpToModule(updated, targetStep, true);
       
-      // Set current step to target
-      updated.currentStep = targetStep;
-      updated = executeWorkflowStep(updated, targetStep);
-      
-      // If in results view mode, mark current step as review
+      // If specifically in results view mode, ensure review status
       if (viewMode === 'results' && updated.steps[targetStep]) {
         updated.steps[targetStep].status = 'review';
       }
