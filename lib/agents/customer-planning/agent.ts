@@ -2,7 +2,10 @@
 import { z } from 'zod';
 import { EnhancedBaseAgent, AgentTool, AgentContext } from '../enhanced-base-agent';
 import { PrismaClient } from '@prisma/client';
-import { AGENT_SYSTEM_PROMPTS } from '@/lib/ai/system-prompts';
+// Use a default system prompt for now
+const CUSTOMER_PLANNING_SYSTEM_PROMPT = `You are the Customer Planning Agent in the DCE OmniVerse pharmaceutical AI system.
+You specialize in analyzing HCP data, identifying barriers, calculating opportunities, and creating strategic segments.
+You have access to a database of healthcare professionals and can perform complex analyses.`;
 
 const prisma = new PrismaClient();
 
@@ -45,7 +48,7 @@ const AdjustBarrierWeightsSchema = z.object({
 
 export class CustomerPlanningAgent extends EnhancedBaseAgent {
   constructor() {
-    super('customer-planning', AGENT_SYSTEM_PROMPTS['customer']);
+    super('customer-planning', CUSTOMER_PLANNING_SYSTEM_PROMPT);
   }
 
   protected registerTools(): void {
@@ -83,7 +86,7 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
           if (!hcp.personaAnalyses[0]) return false;
           
           const barrierScores = hcp.personaAnalyses[0].barrierScores as any;
-          return barriers.some(barrier => 
+          return barriers.some((barrier: string) => 
             barrierScores[barrier] && barrierScores[barrier] >= threshold
           );
         });
@@ -159,8 +162,9 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
         
         // Calculate averages
         Object.keys(barrierStats).forEach(barrier => {
-          if (barrierStats[barrier].count > 0) {
-            barrierStats[barrier].avgScore /= barrierStats[barrier].count;
+          const stats = barrierStats[barrier];
+          if (stats.count > 0) {
+            stats.avgScore = stats.avgScore / stats.count;
           }
         });
         

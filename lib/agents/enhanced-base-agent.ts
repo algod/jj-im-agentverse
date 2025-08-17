@@ -300,7 +300,7 @@ Please provide a clear, actionable response based on the data. Include specific 
           queryIntent: {
             type: 'general',
           },
-          dataAccessed: toolResults.length > 0 ? { tools: toolResults } : null,
+          dataAccessed: toolResults.length > 0 ? JSON.parse(JSON.stringify({ tools: toolResults })) : null,
           toolsInvoked: toolResults.map(t => t.toolName),
           responseTimeMs: Math.round(responseTime),
         },
