@@ -1,6 +1,3 @@
-// Load environment variables first
-require('dotenv').config({ path: '.env.local' });
-
 import { 
   GoogleGenerativeAI, 
   GenerativeModel, 
