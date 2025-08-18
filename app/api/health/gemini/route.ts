@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
           model: 'gemini-2.5-pro',
           generationConfig: {
             temperature: 0.1,
-            maxOutputTokens: 10
+            // FIXED: Removed maxOutputTokens as it was causing empty responses
           }
         });
         

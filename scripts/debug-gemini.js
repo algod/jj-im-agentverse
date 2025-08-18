@@ -30,12 +30,12 @@ async function debugGemini() {
     console.log(`   Response: "${basicText}"`);
     console.log(`   Length: ${basicText ? basicText.length : 0}`);
     
-    // Test 2: Model with minimal config
-    console.log('\n📝 Test 2: Model with minimal config');
+    // Test 2: Model with minimal config (no maxOutputTokens)
+    console.log('\n📝 Test 2: Model with minimal config (no maxOutputTokens)');
     const minimalModel = new GoogleGenerativeAI(apiKey).getGenerativeModel({ 
       model: 'gemini-2.5-pro',
       generationConfig: {
-        maxOutputTokens: 50,
+        // FIXED: Removed maxOutputTokens as it was causing empty responses
       },
     });
     
@@ -45,13 +45,13 @@ async function debugGemini() {
     console.log(`   Response: "${minimalText}"`);
     console.log(`   Length: ${minimalText ? minimalText.length : 0}`);
     
-    // Test 3: Model with your current config
-    console.log('\n📝 Test 3: Model with your current config');
+    // Test 3: Model with your current config (no maxOutputTokens)
+    console.log('\n📝 Test 3: Model with your current config (no maxOutputTokens)');
     const currentModel = new GoogleGenerativeAI(apiKey).getGenerativeModel({ 
       model: 'gemini-2.5-pro',
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 100,
+        // FIXED: Removed maxOutputTokens as it was causing empty responses
       },
     });
     

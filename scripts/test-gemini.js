@@ -41,7 +41,7 @@ async function testGeminiConnection() {
       model: 'gemini-2.5-pro',
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 100,
+        // FIXED: Removed maxOutputTokens as it was causing empty responses
       },
     });
     

@@ -76,7 +76,7 @@ export function getGeminiClient(): GoogleGenerativeAI | null {
 // Note: Use getGeminiClient() function instead of cached export
 // All clients are now dynamic and will check for API key on each use
 
-// Dynamic model creation function
+// Dynamic model creation function - FIXED: removed problematic maxOutputTokens
 export function getGeminiProModel(temperature: number = 0.7) {
   const client = getGeminiClient();
   if (!client) {
@@ -89,7 +89,7 @@ export function getGeminiProModel(temperature: number = 0.7) {
       temperature, // Balanced for reasoning and creativity
       topK: 40,
       topP: 0.95,
-      maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
+      // FIXED: Removed maxOutputTokens as it was causing empty responses
       candidateCount: 1,
       stopSequences: [],
       responseMimeType: "text/plain",
@@ -168,7 +168,7 @@ export class AgentChatSession {
             temperature,
             topK: 40,
             topP: 0.95,
-            maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
+            // FIXED: Removed maxOutputTokens as it was causing empty responses
             candidateCount: 1,
             responseMimeType: "text/plain",
           },

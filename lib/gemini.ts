@@ -46,7 +46,7 @@ export function getGeminiClient(): GoogleGenerativeAI | null {
   }
 }
 
-// Dynamic model creation functions
+// Dynamic model creation functions - FIXED: removed problematic maxOutputTokens
 export function getGeminiPro() {
   const client = getGeminiClient();
   if (!client) return null;
@@ -57,7 +57,7 @@ export function getGeminiPro() {
       temperature: 0.7,
       topK: 40,
       topP: 0.95,
-      maxOutputTokens: 8192,
+      // FIXED: Removed maxOutputTokens as it was causing empty responses
     },
   });
 }
@@ -72,7 +72,7 @@ export function getGeminiFlash() {
       temperature: 0.3,
       topK: 20,
       topP: 0.9,
-      maxOutputTokens: 2048,
+      // FIXED: Removed maxOutputTokens as it was causing empty responses
     },
   });
 }
