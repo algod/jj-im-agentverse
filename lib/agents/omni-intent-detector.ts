@@ -49,6 +49,10 @@ Return ONLY valid JSON. Be specific about modules when the query clearly indicat
 
 export async function detectIntentWithAI(query: string): Promise<IntentDetectionResult> {
   try {
+    if (!geminiFlash) {
+      throw new Error('Gemini API not configured. Please check your API key.');
+    }
+
     const prompt = INTENT_DETECTION_PROMPT.replace('{QUERY}', query);
     const result = await geminiFlash.generateContent(prompt);
     const response = await result.response;

@@ -185,6 +185,63 @@ export const businessProcessPatterns = [
     reasoning: 'User wants persona/barrier analysis outputs',
     isOutput: true
   },
+  // New module output patterns
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?attribution\s+analysis\s+(?:results?|outputs?|summary)/i,
+    agent: 'engagement',
+    module: 'attribution-analysis',
+    confidence: 0.95,
+    reasoning: 'User wants attribution analysis results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?content\s+strategy\s+(?:outputs?|results?|plan|roadmap)/i,
+    agent: 'content-planning',
+    module: 'content-strategy',
+    confidence: 0.95,
+    reasoning: 'User wants content strategy outputs',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?(?:content\s+)?timeline\s+(?:planning|schedule|calendar)/i,
+    agent: 'content-planning',
+    module: 'timeline-planning',
+    confidence: 0.95,
+    reasoning: 'User wants timeline planning results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?(?:qa|quality\s+assurance)\s+(?:results?|outputs?|status|report)/i,
+    agent: 'content-generation',
+    module: 'quality-assurance',
+    confidence: 0.95,
+    reasoning: 'User wants QA results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?personalization\s+(?:engine\s+)?(?:results?|outputs?|status)/i,
+    agent: 'content-generation',
+    module: 'personalization-engine',
+    confidence: 0.95,
+    reasoning: 'User wants personalization engine results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?distribution\s+(?:planning|strategy|timeline)/i,
+    agent: 'content-generation',
+    module: 'distribution-planning',
+    confidence: 0.95,
+    reasoning: 'User wants distribution planning results',
+    isOutput: true
+  },
+  {
+    pattern: /(?:show|display|view|get)\s+(?:me\s+)?(?:the\s+)?human\s+review\s+(?:queue|status|workflow)/i,
+    agent: 'content-approval',
+    module: 'human-review-queue',
+    confidence: 0.95,
+    reasoning: 'User wants human review queue status',
+    isOutput: true
+  },
   {
     pattern: /(?:outputs?|results?|summary)\s+(?:from|of)\s+(?:the\s+)?performance\s+(?:metrics?\s+)?(?:step|module|stage)?\s+(?:in|of|from)?\s*(?:customer\s+planning)?/i,
     agent: 'customer',
@@ -248,6 +305,56 @@ export const businessProcessPatterns = [
     module: 'microsegmentation',
     confidence: 0.95,
     reasoning: 'User wants to identify high-value customers/HCPs'
+  },
+  // New module start patterns
+  {
+    pattern: /(?:start|begin|run|perform|conduct)\s+attribution\s+analysis/i,
+    agent: 'engagement',
+    module: 'attribution-analysis',
+    confidence: 0.9,
+    reasoning: 'User wants to start attribution analysis'
+  },
+  {
+    pattern: /(?:create|develop|define|build)\s+content\s+strategy/i,
+    agent: 'content-planning',
+    module: 'content-strategy',
+    confidence: 0.9,
+    reasoning: 'User wants to create content strategy'
+  },
+  {
+    pattern: /(?:create|develop|plan|schedule)\s+(?:content\s+)?timeline/i,
+    agent: 'content-planning',
+    module: 'timeline-planning',
+    confidence: 0.9,
+    reasoning: 'User wants to create timeline planning'
+  },
+  {
+    pattern: /(?:run|perform|execute|start)\s+(?:quality\s+assurance|qa)(?:\s+(?:checks?|testing|validation))?/i,
+    agent: 'content-generation',
+    module: 'quality-assurance',
+    confidence: 0.9,
+    reasoning: 'User wants to run quality assurance'
+  },
+  {
+    pattern: /(?:start|configure|setup|initialize)\s+personalization\s+engine/i,
+    agent: 'content-generation',
+    module: 'personalization-engine',
+    confidence: 0.9,
+    reasoning: 'User wants to start personalization engine'
+  },
+  {
+    pattern: /(?:plan|create|develop)\s+(?:content\s+)?distribution(?:\s+(?:strategy|plan))?/i,
+    agent: 'content-generation',
+    module: 'distribution-planning',
+    confidence: 0.9,
+    reasoning: 'User wants to plan distribution'
+  },
+  {
+    pattern: /(?:review|check|process)\s+human\s+(?:review\s+)?queue/i,
+    agent: 'content-approval',
+    module: 'human-review-queue',
+    confidence: 0.9,
+    reasoning: 'User wants to process human review queue'
   },
   {
     pattern: /(?:prioritize|rank|segment|classify|tier)\s+(?:my\s+)?(?:customers?|hcps?|physicians?|providers?)/i,

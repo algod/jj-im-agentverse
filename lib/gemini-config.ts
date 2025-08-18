@@ -29,7 +29,7 @@ export const initializeGemini = () => {
 };
 
 // Get model with fallback handling
-export const getGeminiModel = (modelName: string = 'gemini-2.5-flash') => {
+export const getGeminiModel = (modelName: string = 'gemini-2.5-pro') => {
   const genAI = initializeGemini();
   
   if (!genAI) {

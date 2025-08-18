@@ -231,7 +231,7 @@ async function detectWithAI(query: string, normalizedQuery: string): Promise<Enh
     return null;
   }
   
-  const model = getGeminiModel('gemini-2.5-flash');
+  const model = getGeminiModel('gemini-2.5-pro');
   if (!model) {
     return null;
   }

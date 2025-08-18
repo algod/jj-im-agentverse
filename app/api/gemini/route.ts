@@ -9,6 +9,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
     }
 
+    if (!geminiPro) {
+      return NextResponse.json({ 
+        error: 'Gemini API not configured. Please check your API key.' 
+      }, { status: 503 });
+    }
+
     const fullPrompt = systemContext ? `${systemContext}\n\n${prompt}` : prompt;
     
     const result = await geminiPro.generateContent(fullPrompt);

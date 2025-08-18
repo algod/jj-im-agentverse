@@ -124,7 +124,7 @@ export async function POST(
         agentId,
         conversationHistory: chatSession.getConversationHistory(),
         timestamp: new Date().toISOString(),
-        model: 'gemini-2.0-flash-exp',
+        model: 'gemini-2.5-pro',
         quickActions: AGENT_CONTEXTS[agentId as keyof typeof AGENT_CONTEXTS].quickActions
       });
     }
@@ -167,7 +167,7 @@ export async function GET(
     ],
     quickActions: AGENT_CONTEXTS[agentId as keyof typeof AGENT_CONTEXTS].quickActions,
     sampleQuestions: AGENT_CONTEXTS[agentId as keyof typeof AGENT_CONTEXTS].sampleQuestions,
-    model: 'gemini-2.0-flash-exp',
+    model: 'gemini-2.5-pro',
     timestamp: new Date().toISOString()
   });
 }

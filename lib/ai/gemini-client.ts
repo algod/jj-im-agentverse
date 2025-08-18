@@ -13,13 +13,39 @@ import { orchestrationIntelligence } from '@/lib/services/orchestration-intellig
 import { suggestionsIntelligence } from '@/lib/services/suggestions-intelligence';
 import { copilotIntelligence } from '@/lib/services/copilot-intelligence';
 
-const API_KEY = process.env.GEMINI_API_KEY || 'demo-key-please-add-real-key';
+// API Key validation and error handling
+const getApiKey = (): string => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  
+  if (!apiKey || apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
+    console.warn('⚠️ Gemini API key not configured properly. API calls will fail gracefully.');
+    return '';
+  }
+  
+  return apiKey;
+};
 
-export const genAI = new GoogleGenerativeAI(API_KEY);
+const API_KEY = getApiKey();
 
-// Enhanced Gemini 2.5 Flash client configuration optimized for pharmaceutical intelligence
-export const geminiProModel = genAI.getGenerativeModel({ 
-  model: 'gemini-2.5-flash', // Gemini 2.5 Flash with 1M+ token context, thinking mode, and function calling
+// Initialize with error handling
+const initializeGenAI = () => {
+  if (!API_KEY) {
+    console.warn('Gemini client initialized without API key - using fallback mode');
+    return null;
+  }
+  try {
+    return new GoogleGenerativeAI(API_KEY);
+  } catch (error) {
+    console.error('Failed to initialize Gemini client:', error);
+    return null;
+  }
+};
+
+export const genAI = initializeGenAI();
+
+// Enhanced Gemini 2.5 Pro client configuration optimized for pharmaceutical intelligence
+export const geminiProModel = genAI?.getGenerativeModel({ 
+  model: 'gemini-2.5-pro', // Gemini 2.5 Pro with advanced reasoning capabilities
   generationConfig: {
     temperature: 0.7, // Balanced for reasoning and creativity
     topK: 40,
@@ -85,13 +111,16 @@ export class AgentChatSession {
     const temperature = config.temperature || agentConfig.temperature;
     
     // Create model instance optimized for pharmaceutical intelligence
+    if (!genAI) {
+      throw new Error('Gemini client not available. Please check your API key configuration.');
+    }
     this.model = genAI.getGenerativeModel({ 
-      model: 'gemini-2.5-flash',
+      model: 'gemini-2.5-pro',
       generationConfig: {
         temperature,
         topK: 40,
         topP: 0.95,
-        maxOutputTokens: 65536, // Leverage Gemini 2.5 Flash's higher output limit
+        maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
         candidateCount: 1,
         responseMimeType: "text/plain",
       },
@@ -423,6 +452,9 @@ export const geminiPro = geminiProModel;
 export const geminiProWithTools = geminiProModel;
 
 export async function streamGeminiResponse(prompt: string) {
+  if (!geminiProModel) {
+    throw new Error('Gemini model not available. Please check your API key configuration.');
+  }
   const result = await geminiProModel.generateContentStream(prompt);
   return result.stream;
 }

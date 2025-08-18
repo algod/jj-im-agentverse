@@ -68,7 +68,7 @@ export abstract class EnhancedBaseAgent {
     
     // Configure model with system instruction for deep thinking
     this.model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash', // Using Gemini 2.5 Flash with thinking capabilities
+      model: 'gemini-2.5-pro', // Using Gemini 2.5 Pro with advanced reasoning capabilities
       systemInstruction: this.systemPrompt,
       generationConfig: {
         temperature: 0.7,

@@ -22,6 +22,10 @@ export abstract class BaseAgent {
   }
 
   protected async executePrompt(userPrompt: string): Promise<string> {
+    if (!geminiPro) {
+      throw new Error('Gemini API not configured. Please check your API key.');
+    }
+
     const fullPrompt = `
 System: You are ${this.config.name}, an AI agent for pharmaceutical omnichannel planning.
 ${this.config.systemPrompt}
