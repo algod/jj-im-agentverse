@@ -148,11 +148,38 @@ export function ModuleChatInterfaceDark({
     } catch (error) {
       console.error('Chat API error:', error);
       
-      // Fallback to predefined responses if API fails
+      // Enhanced error handling with specific error types
+      let errorMessage = '';
+      
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        errorMessage = 'Unable to connect to the AI service. Please check your internet connection and try again.';
+      } else if (error instanceof Error) {
+        if (error.message.includes('401') || error.message.includes('unauthorized')) {
+          errorMessage = 'AI service authentication failed. The API key may be invalid or expired.';
+        } else if (error.message.includes('429') || error.message.includes('rate limit')) {
+          errorMessage = 'AI service rate limit exceeded. Please wait a moment before trying again.';
+        } else if (error.message.includes('500')) {
+          errorMessage = 'AI service is temporarily unavailable. Please try again in a few moments.';
+        } else {
+          errorMessage = `AI service error: ${error.message}`;
+        }
+      } else {
+        errorMessage = 'An unexpected error occurred. Using fallback response.';
+      }
+      
+      // Add diagnostic information
+      console.log('[Chat] Error details:', {
+        error: error instanceof Error ? error.message : String(error),
+        moduleId,
+        query: query.substring(0, 50) + '...',
+        timestamp: new Date().toISOString()
+      });
+      
+      // Show enhanced error message with actionable advice
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: getModuleResponse(moduleId, query),
+        content: `⚠️ ${errorMessage}\n\nWhile I resolve this issue, I can still help with ${moduleName} module questions using our fallback system. ${getModuleResponse(moduleId, query)}`,
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);

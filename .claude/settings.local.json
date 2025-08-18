@@ -10,7 +10,9 @@
       "Bash(cd:*)",
       "Bash(cd:*)",
       "Bash(cd:*)",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "Bash(cd:*)",
+      "WebFetch(domain:dce-omniverse-v3-7rhcuzfob-ayushs-projects-6151b41f.vercel.app)"
     ],
     "deny": []
   }
