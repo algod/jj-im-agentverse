@@ -86,7 +86,7 @@ export function AgentWorkflowLayoutDark({
         const currentModule = workflow.steps[currentStepIndex]?.module;
         
         if (currentModule && generateModuleResults) {
-          generateModuleResults(currentModule).then(results => {
+          generateModuleResults(currentModule).then((results: any) => {
             setModuleResults(prev => ({ ...prev, [currentModule]: results }));
           });
         }
