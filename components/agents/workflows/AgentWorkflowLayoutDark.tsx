@@ -248,7 +248,7 @@ export function AgentWorkflowLayoutDark({
                           
                           // Generate results for the selected module if not already present
                           if (step.module && !moduleResults[step.module] && generateModuleResults) {
-                            generateModuleResults(step.module).then(results => {
+                            generateModuleResults(step.module).then((results: any) => {
                               setModuleResults(prev => ({ ...prev, [step.module!]: results }));
                             });
                           }
