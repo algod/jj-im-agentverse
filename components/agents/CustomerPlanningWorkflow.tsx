@@ -319,8 +319,32 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         scatter_data: generateScatterData(),
         confidence: 91
       },
-      preference: null, // Will be loaded from engine
-      microsegmentation: null // Will be loaded from engine
+      preference: {
+        channels: [
+          { channel: 'Field', score: 85 },
+          { channel: 'Email', score: 65 },
+          { channel: 'Virtual', score: 55 },
+          { channel: 'Web', score: 40 }
+        ],
+        content_types: ['Clinical Data', 'Case Studies', 'Guidelines', 'Patient Resources'],
+        optimal_frequency: '2.3 touches/month'
+      },
+      microsegmentation: {
+        segments_created: 5,
+        options: [
+          { name: 'Growth Focus', impact: '+45%', priority_hcps: 423, color: '#10B981' },
+          { name: 'Efficiency Focus', impact: '+32%', priority_hcps: 500, color: '#3B82F6' },
+          { name: 'Balanced Approach', impact: '+28%', priority_hcps: 650, color: '#F59E0B' }
+        ],
+        recommendation: 'Growth Focus strategy recommended based on brand objectives',
+        segment_distribution: [
+          { name: 'Champions', value: 423 },
+          { name: 'Growers', value: 567 },
+          { name: 'Converters', value: 445 },
+          { name: 'Maintainers', value: 892 },
+          { name: 'Defenders', value: 520 }
+        ]
+      }
     };
 
     return results[moduleId];
