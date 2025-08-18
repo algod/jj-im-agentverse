@@ -8,147 +8,90 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 require('dotenv').config({ path: '.env.local' });
 
-async function testGeminiIntegration() {
-  console.log('🧪 Starting Gemini API Integration Test...\n');
+// Test Gemini API connection
+async function testGeminiConnection() {
+  console.log('🔍 Testing Gemini API Connection...\n');
   
-  const results = {
-    environmentCheck: false,
-    apiKeyValidation: false,
-    clientInitialization: false,
-    modelCreation: false,
-    basicPrompt: false,
-    contextualPrompt: false
-  };
-
+  // Check environment variables
+  const apiKey = process.env.GEMINI_API_KEY;
+  console.log('📋 Environment Check:');
+  console.log(`   GEMINI_API_KEY exists: ${apiKey ? '✅ Yes' : '❌ No'}`);
+  console.log(`   API Key length: ${apiKey ? apiKey.length : 0}`);
+  console.log(`   API Key prefix: ${apiKey ? apiKey.substring(0, 8) + '...' : 'N/A'}`);
+  
+  if (!apiKey) {
+    console.log('\n❌ No API key found. Please set GEMINI_API_KEY environment variable.');
+    console.log('   You can set it in Vercel dashboard or locally in .env.local file.');
+    return;
+  }
+  
+  if (apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
+    console.log('\n❌ API key is set to placeholder value. Please set a real Gemini API key.');
+    return;
+  }
+  
   try {
-    // Step 1: Environment Variable Check
-    console.log('1️⃣ Checking environment variables...');
-    const apiKey = process.env.GEMINI_API_KEY;
-    
-    if (!apiKey) {
-      console.error('❌ GEMINI_API_KEY not found in environment');
-      console.log('Available GEMINI-related env vars:', 
-        Object.keys(process.env).filter(k => k.includes('GEMINI'))
-      );
-      return results;
-    }
-    
-    results.environmentCheck = true;
-    console.log('✅ Environment variable exists');
-
-    // Step 2: API Key Validation
-    console.log('\n2️⃣ Validating API key...');
-    if (apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
-      console.error('❌ API key is placeholder value');
-      return results;
-    }
-    
-    if (apiKey.length < 20) {
-      console.warn('⚠️ API key seems short, might be invalid');
-    }
-    
-    results.apiKeyValidation = true;
-    console.log(`✅ API key format looks valid (length: ${apiKey.length})`);
-
-    // Step 3: Client Initialization
-    console.log('\n3️⃣ Initializing GoogleGenerativeAI client...');
+    console.log('\n🚀 Initializing Gemini client...');
     const genAI = new GoogleGenerativeAI(apiKey);
-    results.clientInitialization = true;
-    console.log('✅ Client initialized successfully');
-
-    // Step 4: Model Creation
-    console.log('\n4️⃣ Creating Gemini 2.5 Pro model...');
+    
+    console.log('✅ Gemini client created successfully');
+    
+    console.log('\n🧠 Testing model access...');
     const model = genAI.getGenerativeModel({ 
       model: 'gemini-2.5-pro',
       generationConfig: {
-        temperature: 0.7,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 1000
-      }
+        temperature: 0.3,
+        maxOutputTokens: 100,
+      },
     });
-    results.modelCreation = true;
+    
     console.log('✅ Model created successfully');
-
-    // Step 5: Basic Prompt Test
-    console.log('\n5️⃣ Testing basic prompt...');
-    const basicResult = await model.generateContent('Hello! Please respond with exactly: "Gemini 2.5 Pro is working correctly"');
-    const basicResponse = await basicResult.response;
-    const basicText = basicResponse.text();
     
-    results.basicPrompt = true;
-    console.log('✅ Basic prompt successful');
-    console.log('Response:', basicText.trim());
-
-    // Step 6: Contextual Prompt Test (Pharmaceutical)
-    console.log('\n6️⃣ Testing pharmaceutical context prompt...');
-    const contextPrompt = `
-You are a pharmaceutical Customer Planning Agent. 
-Analyze this scenario: An HCP in oncology has been prescribing our competitor's drug but shows interest in our new therapy. 
-The main barrier is formulary access. 
-Provide 2 specific action recommendations.
-Keep response under 100 words.
-    `;
+    console.log('\n💬 Testing content generation...');
+    const result = await model.generateContent('Hello, this is a test message. Please respond with exactly: "Gemini 2.5 Pro is working correctly"');
+    const response = await result.response;
+    const text = response.text();
     
-    const contextResult = await model.generateContent(contextPrompt);
-    const contextResponse = await contextResult.response;
-    const contextText = contextResponse.text();
-    
-    results.contextualPrompt = true;
-    console.log('✅ Contextual prompt successful');
-    console.log('Response:', contextText.trim());
-
-    // Summary
-    console.log('\n📊 Test Results Summary:');
-    Object.entries(results).forEach(([test, passed]) => {
-      console.log(`${passed ? '✅' : '❌'} ${test}: ${passed ? 'PASSED' : 'FAILED'}`);
-    });
-
-    const allPassed = Object.values(results).every(Boolean);
-    console.log(`\n🎯 Overall Status: ${allPassed ? '✅ ALL TESTS PASSED' : '❌ SOME TESTS FAILED'}`);
-    
-    if (allPassed) {
-      console.log('\n🚀 Gemini integration is working correctly!');
-      console.log('The chat interface should work properly in your application.');
+    if (text && text.trim()) {
+      console.log('✅ Content generation successful!');
+      console.log(`   Response: "${text.trim()}"`);
+      
+      if (text.toLowerCase().includes('gemini') && text.toLowerCase().includes('working')) {
+        console.log('\n🎉 Gemini API is working correctly!');
+      } else {
+        console.log('\n⚠️  Response received but not as expected. This might indicate a configuration issue.');
+      }
     } else {
-      console.log('\n🔧 Issues found. Please resolve the failed tests before proceeding.');
+      console.log('\n⚠️  Content generation returned empty response. This might indicate a configuration issue.');
+      console.log('   Response length:', text ? text.length : 0);
     }
-
-    return results;
-
+    
   } catch (error) {
-    console.error('\n💥 Test failed with error:', error.message);
+    console.log('\n❌ Gemini API test failed:');
+    console.log(`   Error: ${error.message}`);
+    console.log(`   Type: ${error.constructor.name}`);
     
     if (error.message.includes('API_KEY_INVALID')) {
-      console.log('\n🔑 The API key appears to be invalid. Please check:');
-      console.log('1. Get a valid key from https://aistudio.google.com/app/apikey');
-      console.log('2. Ensure it\'s properly set in your .env.local file');
-      console.log('3. Make sure there are no extra spaces or quotes');
+      console.log('\n💡 This looks like an invalid API key error.');
+      console.log('   Please check your API key in the Google AI Studio.');
+    } else if (error.message.includes('QUOTA_EXCEEDED')) {
+      console.log('\n💡 This looks like a quota exceeded error.');
+      console.log('   Please check your Gemini API usage limits.');
+    } else if (error.message.includes('PERMISSION_DENIED')) {
+      console.log('\n💡 This looks like a permission error.');
+      console.log('   Please check if your API key has the correct permissions.');
+    } else if (error.message.includes('UNAVAILABLE')) {
+      console.log('\n💡 This looks like a service unavailable error.');
+      console.log('   Please try again later or check Google AI Studio status.');
     }
     
-    if (error.message.includes('quotaExceeded')) {
-      console.log('\n📊 API quota exceeded. Please check your usage limits.');
-    }
-    
-    if (error.message.includes('PERMISSION_DENIED')) {
-      console.log('\n🚫 Permission denied. Check if your API key has proper permissions.');
-    }
-
-    console.log('\nFull error details:', error);
-    return results;
+    console.log('\n🔧 Troubleshooting steps:');
+    console.log('   1. Verify your API key is correct in Google AI Studio');
+    console.log('   2. Check if you have sufficient quota remaining');
+    console.log('   3. Ensure your API key has the right permissions');
+    console.log('   4. Try regenerating your API key');
   }
 }
 
 // Run the test
-if (require.main === module) {
-  testGeminiIntegration()
-    .then(() => {
-      console.log('\n✨ Test completed.');
-    })
-    .catch(error => {
-      console.error('Test script error:', error);
-      process.exit(1);
-    });
-}
-
-module.exports = { testGeminiIntegration };
+testGeminiConnection().catch(console.error);
