@@ -106,7 +106,7 @@ export function AgentWorkflowLayoutDark({
       // Generate and display results if not already present
       if (generateModuleResults && currentStep.module && !moduleResults[currentStep.module]) {
         const moduleId = currentStep.module;
-        generateModuleResults(moduleId).then(results => {
+        generateModuleResults(moduleId).then((results: any) => {
           setModuleResults(prev => ({ ...prev, [moduleId]: results }));
         });
       }
