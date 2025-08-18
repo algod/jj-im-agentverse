@@ -359,7 +359,7 @@ export function AgentWorkflowLayoutDark({
                       transition={{ delay: 0.1 * index }}
                       className="mt-6"
                     >
-                      {renderModuleVisualization(currentStep.module, viz.data)}
+                      {currentStep.module && renderModuleVisualization(currentStep.module, viz.data)}
                     </motion.div>
                   ))}
                 </motion.div>
