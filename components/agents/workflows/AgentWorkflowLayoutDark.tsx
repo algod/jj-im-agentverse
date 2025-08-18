@@ -135,10 +135,7 @@ export function AgentWorkflowLayoutDark({
       if (currentModule && generateModuleResults) {
         // Pass config to the generateModuleResults if provided
         const generateWithConfig = async () => {
-          if (config) {
-            // Store config in a way that generateModuleResults can access it
-            return generateModuleResults(currentModule, config);
-          }
+          // generateModuleResults only takes one argument
           return generateModuleResults(currentModule);
         };
         
