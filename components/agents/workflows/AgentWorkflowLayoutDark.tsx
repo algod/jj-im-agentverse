@@ -243,51 +243,67 @@ export function AgentWorkflowLayoutDark({
         </AppleCard>
       </motion.div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Panel - Chat Interface */}
+      {/* Main Content Grid - Two Columns */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column - Agent Reasoning & Module Executor */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3 }}
-          className="lg:col-span-1"
+          className="space-y-6"
         >
-          <AppleCard className="h-[600px] flex flex-col">
-            <CardHeader
-              title="Module Assistant"
-              subtitle="Interactive Q&A"
-              icon={MessageSquare}
-              color={currentModuleConfig ? {
-                primary: currentModuleConfig.color.primary,
-                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
-              } : undefined}
-            />
-            <div className="flex-1 overflow-hidden">
-              {currentModuleConfig && (
-                <ModuleChatInterfaceDark
-                  moduleId={currentModuleConfig.id}
-                  moduleName={currentModuleConfig.name}
-                  moduleResults={currentStep?.module ? moduleResults[currentStep.module] : undefined}
-                  workflowContext={{
-                    workflowId: workflow.id,
-                    currentStep: workflow.currentStep,
-                    brandContext
-                  }}
-                  onParameterUpdate={() => {}}
-                />
-              )}
+          {/* Agent Reasoning Panel */}
+          <AppleCard className="h-[350px]">
+            <div className="flex justify-between items-center mb-3">
+              <CardHeader
+                title="Agent Reasoning"
+                icon={Brain}
+                color={{ primary: '#6B46C1', dark: '#9F7AEA' }}
+              />
+              <AppleButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowReasoningPanel(!showReasoningPanel)}
+                icon={showReasoningPanel ? EyeOff : Eye}
+              >
+                {showReasoningPanel ? 'Hide' : 'Show'}
+              </AppleButton>
             </div>
+            {showReasoningPanel && currentStep && (
+              <AgentReasoningPanelDark
+                reasoningSteps={currentStep.reasoning || []}
+                isActive={currentStep.status === 'active'}
+              />
+            )}
+          </AppleCard>
+
+          {/* Module Executor */}
+          <AppleCard className="h-[350px]">
+            <CardHeader
+              title="Module Executor"
+              subtitle="Processing Engine"
+              icon={Play}
+              color={{ primary: '#14B8A6', dark: '#0D9488' }}
+            />
+            {showExecutor && currentStep && (
+              <ModuleExecutorDark
+                moduleData={currentStep.data || {}}
+                isActive={processingModule}
+                executionSteps={[]}
+              />
+            )}
           </AppleCard>
         </motion.div>
 
-        {/* Center Panel - Visualization */}
+        {/* Right Column - Module Output & Chat Interface */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.4 }}
-          className="lg:col-span-1"
+          className="space-y-6"
         >
-          <AppleCard className="h-[600px] flex flex-col">
+          {/* Module Output */}
+          <AppleCard className="h-[350px] flex flex-col">
             <CardHeader
               title="Module Output"
               subtitle={currentModuleConfig?.name || 'Visualization'}
@@ -347,55 +363,33 @@ export function AgentWorkflowLayoutDark({
               )}
             </div>
           </AppleCard>
-        </motion.div>
 
-        {/* Right Panel - Reasoning & Executor */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.5 }}
-          className="lg:col-span-1 space-y-6"
-        >
-          {/* Reasoning Panel */}
-          <AppleCard className="h-[290px]">
-            <div className="flex justify-between items-center mb-3">
-              <CardHeader
-                title="Agent Reasoning"
-                icon={Brain}
-                color={{ primary: '#6B46C1', dark: '#9F7AEA' }}
-              />
-              <AppleButton
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowReasoningPanel(!showReasoningPanel)}
-                icon={showReasoningPanel ? EyeOff : Eye}
-              >
-                {showReasoningPanel ? 'Hide' : 'Show'}
-              </AppleButton>
-            </div>
-            {showReasoningPanel && currentStep && (
-              <AgentReasoningPanelDark
-                reasoningSteps={currentStep.reasoning || []}
-                isActive={currentStep.status === 'active'}
-              />
-            )}
-          </AppleCard>
-
-          {/* Module Executor */}
-          <AppleCard className="h-[290px]">
+          {/* Chat Interface */}
+          <AppleCard className="h-[350px] flex flex-col">
             <CardHeader
-              title="Module Executor"
-              subtitle="Processing Engine"
-              icon={Play}
-              color={{ primary: '#14B8A6', dark: '#0D9488' }}
+              title="Module Assistant"
+              subtitle="Interactive Q&A"
+              icon={MessageSquare}
+              color={currentModuleConfig ? {
+                primary: currentModuleConfig.color.primary,
+                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
+              } : undefined}
             />
-            {showExecutor && currentStep && (
-              <ModuleExecutorDark
-                moduleData={currentStep.data || {}}
-                isActive={processingModule}
-                executionSteps={[]}
-              />
-            )}
+            <div className="flex-1 overflow-hidden">
+              {currentModuleConfig && (
+                <ModuleChatInterfaceDark
+                  moduleId={currentModuleConfig.id}
+                  moduleName={currentModuleConfig.name}
+                  moduleResults={currentStep?.module ? moduleResults[currentStep.module] : undefined}
+                  workflowContext={{
+                    workflowId: workflow.id,
+                    currentStep: workflow.currentStep,
+                    brandContext
+                  }}
+                  onParameterUpdate={() => {}}
+                />
+              )}
+            </div>
           </AppleCard>
         </motion.div>
       </div>
