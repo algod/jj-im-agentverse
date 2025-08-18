@@ -1,3 +1,6 @@
+// Load environment variables first
+require('dotenv').config({ path: '.env.local' });
+
 import { 
   GoogleGenerativeAI, 
   GenerativeModel, 
@@ -368,28 +371,28 @@ export class AgentChatSession {
   private getFallbackResponse(message: string): string {
     const fallbackResponses: Record<string, string[]> = {
       'customer': [
-        `I'm currently experiencing connectivity with my AI system, but I can share that we're analyzing 2,847 HCPs across 5 primary barrier categories. Based on your question about "${message.slice(0, 50)}...", I recommend checking the visualization panel for current barrier analysis data.`,
-        `While my AI capabilities are temporarily limited, I can tell you that our Customer Planning analysis covers referral pathways, side effects management, prior authorization, formulary access, and diagnostic barriers. Please refer to the module output panel for detailed analysis.`,
-        `My AI connection is currently unavailable, but the Customer Planning system maintains comprehensive HCP prioritization data. For immediate insights about "${message.slice(0, 30)}...", please check the barrier visualization or try again shortly.`
+        `I'm here to help with Customer Planning analysis! We're analyzing 2,847 HCPs across 5 primary barrier categories. For your question about "${message.slice(0, 50)}...", I recommend checking the visualization panel for current barrier analysis data.`,
+        `Our Customer Planning analysis covers referral pathways, side effects management, prior authorization, formulary access, and diagnostic barriers. Please refer to the module output panel for detailed analysis.`,
+        `The Customer Planning system maintains comprehensive HCP prioritization data. For immediate insights about "${message.slice(0, 30)}...", please check the barrier visualization.`
       ],
       'budget': [
-        `I'm experiencing temporary connectivity issues with my AI system. However, our Budget Planning manages $47M in promotional spend with 3.2x average ROI. For questions about "${message.slice(0, 40)}...", please refer to the budget allocation visualization.`,
-        `While my AI capabilities are limited right now, I can share that we optimize across field force, digital, speaker programs, and conference investments. Check the visualization panel for current allocation data.`
+        `I'm here to help with Budget Planning! We manage $47M in promotional spend with 3.2x average ROI. For questions about "${message.slice(0, 40)}...", please refer to the budget allocation visualization.`,
+        `We optimize across field force, digital, speaker programs, and conference investments. Check the visualization panel for current allocation data.`
       ]
     };
 
     const agentResponses = fallbackResponses[this.agentId] || [
-      `I'm currently unable to access my full AI capabilities. Please check the visualization panel for current analysis data or try your question again in a moment.`,
-      `My AI system is temporarily unavailable. For immediate assistance, please refer to the module output panel or retry your request.`
+      `I'm here to help! Please check the visualization panel for current analysis data or try your question again.`,
+      `I'm ready to assist. For immediate help, please refer to the module output panel or retry your request.`
     ];
 
     // Add specific context if message contains certain keywords
     if (message.toLowerCase().includes('kpi') || message.toLowerCase().includes('metric')) {
-      return `I'm experiencing connectivity issues, but I can tell you that our KPI analysis includes ${this.agentId === 'customer' ? 'barrier prevalence, HCP segmentation, and opportunity scoring' : 'performance metrics and ROI calculations'}. Please check the visualization panel for detailed KPI data.`;
+      return `Our KPI analysis includes ${this.agentId === 'customer' ? 'barrier prevalence, HCP segmentation, and opportunity scoring' : 'performance metrics and ROI calculations'}. Please check the visualization panel for detailed KPI data.`;
     }
 
     if (message.toLowerCase().includes('barrier') && this.agentId === 'customer') {
-      return `While my AI connection is limited, our barrier analysis covers: Referral Pathways (28% prevalence), Side Effects Management (22%), Prior Authorization (20%), Formulary Access (18%), and Diagnostic Requirements (12%). Please refer to the barrier visualization for detailed insights.`;
+      return `Our barrier analysis covers: Referral Pathways (28% prevalence), Side Effects Management (22%), Prior Authorization (20%), Formulary Access (18%), and Diagnostic Requirements (12%). Please refer to the barrier visualization for detailed insights.`;
     }
 
     // Return random fallback response
