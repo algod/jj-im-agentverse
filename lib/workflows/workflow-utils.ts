@@ -61,7 +61,8 @@ export function getWorkflowProgress(workflow: Workflow): number {
 export function jumpToModule(
   workflow: Workflow, 
   targetStepIndex: number, 
-  autoPopulate: boolean = false
+  autoPopulate: boolean = false,
+  showAsCompleted: boolean = false
 ): Workflow {
   const updatedWorkflow = { ...workflow };
   
@@ -84,11 +85,26 @@ export function jumpToModule(
         updatedWorkflow.steps[i].output = generateMockOutput(updatedWorkflow.steps[i].module);
       }
     }
+    
+    // If showing as completed, also mark the target step as approved with output
+    if (showAsCompleted && updatedWorkflow.steps[targetStepIndex]) {
+      updatedWorkflow.steps[targetStepIndex].status = 'approved';
+      updatedWorkflow.steps[targetStepIndex].data = { 
+        ...updatedWorkflow.steps[targetStepIndex].data,
+        autoPopulated: true,
+        autoPopulatedAt: new Date().toISOString()
+      };
+      updatedWorkflow.steps[targetStepIndex].output = generateMockOutput(updatedWorkflow.steps[targetStepIndex].module);
+    }
   }
   
-  // Set the target step as active or review based on context
+  // Set the current step
   updatedWorkflow.currentStep = targetStepIndex;
-  updatedWorkflow.steps[targetStepIndex].status = autoPopulate ? 'review' : 'active';
+  
+  // Set status based on whether we're showing completed results
+  if (!showAsCompleted) {
+    updatedWorkflow.steps[targetStepIndex].status = autoPopulate ? 'review' : 'active';
+  }
   
   return updatedWorkflow;
 }

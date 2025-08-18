@@ -8,6 +8,7 @@ import {
   Info, Database, Shield
 } from 'lucide-react';
 import { zsColors } from '@/lib/design-system/zs-colors';
+import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 
 interface Module {
   id: string;
@@ -102,11 +103,11 @@ export function CustomerPlanningModules() {
                 </h4>
                 <div className="space-y-2">
                   {[
-                    { name: 'Specialty Referral Challenges', percent: '28%', affected: '798 HCPs', likelihood: 0.72 },
-                    { name: 'Complex Side Effect Management', percent: '22%', affected: '626 HCPs', likelihood: 0.65 },
-                    { name: 'Prior Auth & Coverage', percent: '20%', affected: '569 HCPs', likelihood: 0.58 },
-                    { name: 'Formulary Access Limitations', percent: '18%', affected: '512 HCPs', likelihood: 0.51 },
-                    { name: 'Diagnostic Test Adoption', percent: '12%', affected: '342 HCPs', likelihood: 0.34 }
+                    { name: PHARMA_BARRIERS[0].name, percent: '28%', affected: '798 HCPs', likelihood: 0.72 }, // B001: Referral Pathways
+                    { name: PHARMA_BARRIERS[1].name, percent: '22%', affected: '626 HCPs', likelihood: 0.65 }, // B002: Side Effects
+                    { name: PHARMA_BARRIERS[2].name, percent: '20%', affected: '569 HCPs', likelihood: 0.58 }, // B003: Prior Auth
+                    { name: PHARMA_BARRIERS[3].name, percent: '18%', affected: '512 HCPs', likelihood: 0.51 }, // B004: Formulary
+                    { name: PHARMA_BARRIERS[4].name, percent: '12%', affected: '342 HCPs', likelihood: 0.34 }  // B005: Diagnostic
                   ].map((barrier, i) => (
                     <div key={i} className="space-y-1">
                       <div className="flex items-center justify-between">

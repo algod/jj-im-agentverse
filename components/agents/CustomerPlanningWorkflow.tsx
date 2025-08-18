@@ -6,6 +6,7 @@ import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './
 import { customerPriorityWorkflow } from '@/lib/workflows/customer-priority-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
+import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 import {
   BarChart, Bar, LineChart, Line, PieChart as RePieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -81,11 +82,11 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
       persona: {
         total_hcps: 2847,
         barriers_identified: [
-          { barrier: 'Referral Pathways', count: 796, percentage: 28 },
-          { barrier: 'Side Effects', count: 626, percentage: 22 },
-          { barrier: 'Insurance', count: 569, percentage: 20 },
-          { barrier: 'Formulary', count: 512, percentage: 18 },
-          { barrier: 'Diagnostic', count: 341, percentage: 12 }
+          { barrier: PHARMA_BARRIERS[0].name, count: 796, percentage: 28 }, // B001: Referral Pathways
+          { barrier: PHARMA_BARRIERS[1].name, count: 626, percentage: 22 }, // B002: Side Effects
+          { barrier: PHARMA_BARRIERS[2].name, count: 569, percentage: 20 }, // B003: Prior Auth
+          { barrier: PHARMA_BARRIERS[3].name, count: 512, percentage: 18 }, // B004: Formulary
+          { barrier: PHARMA_BARRIERS[4].name, count: 341, percentage: 12 }  // B005: Diagnostic
         ],
         confidence: 89
       },

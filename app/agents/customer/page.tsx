@@ -53,13 +53,9 @@ function CustomerPlanningAgentContent() {
       
       const targetStep = moduleStepMap[targetModule] || 1;
       
-      // Use the jumpToModule utility for cleaner code
-      updated = jumpToModule(updated, targetStep, true);
-      
-      // If specifically in results view mode, ensure review status
-      if (viewMode === 'results' && updated.steps[targetStep]) {
-        updated.steps[targetStep].status = 'review';
-      }
+      // Use the jumpToModule utility with showAsCompleted flag for output views
+      const showAsCompleted = viewMode === 'results';
+      updated = jumpToModule(updated, targetStep, true, showAsCompleted);
     } else {
       // Normal workflow start - skip initialization and go to persona
       updated.currentStep = 1;

@@ -69,6 +69,7 @@ export function AgentWorkflowLayoutDark({
   const progress = getWorkflowProgress(workflow);
 
   useEffect(() => {
+    // Handle active status - start processing
     if (currentStep?.status === 'active' && currentStep.module && !processingModule) {
       if (processingTimerRef.current) {
         clearTimeout(processingTimerRef.current);
@@ -92,6 +93,20 @@ export function AgentWorkflowLayoutDark({
         onWorkflowUpdate(updatedWorkflow);
         setProcessingModule(false);
       }, 5000);
+    }
+    
+    // Handle approved status - show completed results immediately
+    if (currentStep?.status === 'approved' && currentStep.module && currentStep.data?.autoPopulated) {
+      setActiveModule(currentStep.module);
+      setShowExecutor(false);
+      setProcessingModule(false);
+      
+      // Generate and display results if not already present
+      if (generateModuleResults && currentStep.module && !moduleResults[currentStep.module]) {
+        const moduleId = currentStep.module;
+        const results = generateModuleResults(moduleId);
+        setModuleResults(prev => ({ ...prev, [moduleId]: results }));
+      }
     }
   }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
 
@@ -304,6 +319,25 @@ export function AgentWorkflowLayoutDark({
                     Re-run Module
                   </AppleButton>
                 </div>
+              )}
+              {currentStep?.status === 'approved' && currentStep?.data?.autoPopulated && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-4 p-4 rounded-lg" 
+                  style={{ 
+                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05))',
+                    border: '1px solid rgba(16, 185, 129, 0.2)'
+                  }}
+                >
+                  <div className="flex items-center gap-2 text-green-500">
+                    <CheckCircle size={20} />
+                    <span className="font-medium">Module Completed - Viewing Results</span>
+                  </div>
+                  <p className="text-sm mt-1" style={{ color: appleTheme.colors.text.muted }}>
+                    This module has been completed with auto-populated results for quick review
+                  </p>
+                </motion.div>
               )}
             </div>
           </AppleCard>
