@@ -156,6 +156,19 @@ export const agentMappings: AgentMapping[] = [
           'Quarterly budget breakdown'
         ],
         queryParams: { module: 'quarterly', section: 'planning' }
+      },
+      {
+        id: 'attribution-analysis',
+        name: 'Attribution Analysis',
+        description: 'Impact attribution and contribution analysis',
+        keywords: ['attribution', 'impact', 'contribution', 'effectiveness', 'measurement'],
+        examples: [
+          'Show attribution analysis',
+          'Channel impact attribution',
+          'Marketing contribution analysis',
+          'Attribution model results'
+        ],
+        queryParams: { module: 'attribution', section: 'analysis' }
       }
     ]
   },
@@ -205,6 +218,32 @@ export const agentMappings: AgentMapping[] = [
           'Communication strategy mapping'
         ],
         queryParams: { module: 'message', section: 'mapping' }
+      },
+      {
+        id: 'content-strategy',
+        name: 'Content Strategy',
+        description: 'Strategic content planning and roadmap',
+        keywords: ['strategy', 'roadmap', 'planning', 'framework', 'objectives', 'goals'],
+        examples: [
+          'Define content strategy',
+          'Content roadmap planning',
+          'Strategic framework development',
+          'Content objectives alignment'
+        ],
+        queryParams: { module: 'strategy', section: 'planning' }
+      },
+      {
+        id: 'timeline-planning',
+        name: 'Timeline Planning',
+        description: 'Content development and approval timeline',
+        keywords: ['timeline', 'schedule', 'deadline', 'milestone', 'calendar', 'timing'],
+        examples: [
+          'Create content timeline',
+          'Development schedule planning',
+          'Approval milestone tracking',
+          'Content calendar overview'
+        ],
+        queryParams: { module: 'timeline', section: 'planning' }
       }
     ]
   },
@@ -241,6 +280,45 @@ export const agentMappings: AgentMapping[] = [
           'Generate derivatives from blueprint'
         ],
         queryParams: { module: 'variant', section: 'generation' }
+      },
+      {
+        id: 'quality-assurance',
+        name: 'Quality Assurance',
+        description: 'Content quality checks and validation',
+        keywords: ['quality', 'qa', 'validation', 'check', 'verification', 'testing'],
+        examples: [
+          'Run quality assurance checks',
+          'Content quality validation',
+          'QA testing results',
+          'Quality verification status'
+        ],
+        queryParams: { module: 'qa', section: 'validation' }
+      },
+      {
+        id: 'personalization-engine',
+        name: 'Personalization Engine',
+        description: 'Dynamic content personalization',
+        keywords: ['personalization', 'dynamic', 'customization', 'targeting', 'tailoring'],
+        examples: [
+          'Personalize content for segments',
+          'Dynamic content generation',
+          'Targeted messaging creation',
+          'Personalization engine results'
+        ],
+        queryParams: { module: 'personalization', section: 'engine' }
+      },
+      {
+        id: 'distribution-planning',
+        name: 'Distribution Planning',
+        description: 'Content distribution and deployment strategy',
+        keywords: ['distribution', 'deployment', 'rollout', 'dissemination', 'delivery'],
+        examples: [
+          'Plan content distribution',
+          'Distribution strategy overview',
+          'Deployment timeline',
+          'Content rollout planning'
+        ],
+        queryParams: { module: 'distribution', section: 'planning' }
       }
     ]
   },
@@ -303,6 +381,19 @@ export const agentMappings: AgentMapping[] = [
           'PromoMats synchronization'
         ],
         queryParams: { module: 'veeva', section: 'integration' }
+      },
+      {
+        id: 'human-review-queue',
+        name: 'Human Review Queue',
+        description: 'Manual review and approval workflow',
+        keywords: ['human', 'manual', 'review', 'queue', 'approval', 'judgment'],
+        examples: [
+          'Show human review queue',
+          'Assets requiring manual review',
+          'Human approval workflow',
+          'Manual review status'
+        ],
+        queryParams: { module: 'human-review', section: 'queue' }
       }
     ]
   },

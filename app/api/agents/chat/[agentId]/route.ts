@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AgentChatSession, checkRateLimit, withRetry } from '@/lib/ai/gemini-client';
 import { getAgentSystemPrompt, AGENT_CONTEXTS } from '@/lib/ai/system-prompts';
+import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 
 // Agent endpoint for intelligent Q&A with streaming support
 export async function POST(
@@ -51,12 +52,20 @@ export async function POST(
     }
 
     // Get agent-specific system prompt
-    const systemPrompt = getAgentSystemPrompt(agentId);
+    let systemPrompt = getAgentSystemPrompt(agentId);
+    
+    // Enhance system prompt with module-specific context
+    if (contextData?.moduleId && agentId === 'customer') {
+      const moduleEnhancements = getModuleContextEnhancement(contextData);
+      systemPrompt += `\n\n${moduleEnhancements}`;
+    }
     
     // Create enhanced prompt with context
     let enhancedMessage = message;
     if (contextData) {
-      enhancedMessage = `Context from visualization panel: ${JSON.stringify(contextData)}\n\nUser question: ${message}`;
+      // Format context data more intelligently
+      const formattedContext = formatContextForPrompt(contextData);
+      enhancedMessage = `${formattedContext}\n\nUser question: ${message}`;
     }
 
     // Initialize agent chat session
@@ -161,6 +170,72 @@ export async function GET(
     model: 'gemini-2.0-flash-exp',
     timestamp: new Date().toISOString()
   });
+}
+
+// Helper function to format context data for the prompt
+function formatContextForPrompt(contextData: any): string {
+  let formattedContext = '';
+  
+  if (contextData.moduleId) {
+    formattedContext += `Current Module: ${contextData.moduleName || contextData.moduleId}\n`;
+  }
+  
+  if (contextData.moduleResults) {
+    if (contextData.moduleId === 'persona' && contextData.moduleResults.barriers_identified) {
+      formattedContext += `\nCurrent Barrier Analysis:\n`;
+      contextData.moduleResults.barriers_identified.forEach((barrier: any) => {
+        formattedContext += `- ${barrier.barrier}: ${barrier.percentage}% (${barrier.count} HCPs)\n`;
+      });
+      formattedContext += `Total HCPs Analyzed: ${contextData.moduleResults.total_hcps || 2847}\n`;
+      formattedContext += `Analysis Confidence: ${contextData.moduleResults.confidence || 89}%\n`;
+    }
+  }
+  
+  return formattedContext || 'Context from current analysis';
+}
+
+// Helper function to get module-specific context enhancements
+function getModuleContextEnhancement(contextData: any): string {
+  if (contextData.moduleId === 'persona') {
+    return `
+CURRENT MODULE CONTEXT - Persona Analysis:
+You are currently helping with the Persona Analysis module which focuses on barrier detection and analysis.
+
+BARRIER DEFINITIONS AND KPI MAPPINGS:
+${PHARMA_BARRIERS.map(barrier => `
+${barrier.id} - ${barrier.name}:
+- Description: ${barrier.description}
+- KPIs: ${barrier.kpiMapping.join(', ')}
+- Severity: ${barrier.severity}
+- Recommended Actions: ${barrier.recommendedActions.slice(0, 2).join(', ')}
+`).join('')}
+
+KEY INSIGHTS:
+- Multi-barrier analysis: Average 2.3 barriers per HCP
+- Field feedback is weighted 2x higher than algorithmic inference
+- Current analysis covers 2,847 HCPs
+- Barrier prevalence varies by specialty and territory
+
+When answering questions:
+1. Reference specific barrier names and their KPIs
+2. Use the actual data from the current analysis when available
+3. Explain the multi-barrier nature of HCP challenges
+4. Mention field feedback weighting when discussing confidence scores`;
+  }
+  
+  if (contextData.moduleId === 'performance') {
+    return `
+CURRENT MODULE CONTEXT - Performance Metrics:
+You are helping with historical performance analysis including market share, growth rates, and prescription volumes.`;
+  }
+  
+  if (contextData.moduleId === 'potential') {
+    return `
+CURRENT MODULE CONTEXT - Potential Prediction:
+You are assisting with ML-based opportunity forecasting for depth and breadth expansion.`;
+  }
+  
+  return '';
 }
 
 // Fallback responses for graceful degradation

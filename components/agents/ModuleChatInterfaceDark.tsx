@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Loader2, Sparkles } from 'lucide-react';
 import { appleTheme } from '@/components/design-system/AppleTheme';
 import { AppleButton } from '@/components/design-system/AppleButton';
+import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 
 interface Message {
   id: string;
@@ -16,13 +17,17 @@ interface Message {
 interface ModuleChatInterfaceDarkProps {
   moduleId: string;
   moduleName: string;
+  moduleResults?: any; // Current module visualization data
+  workflowContext?: any; // Overall workflow context
   onParameterUpdate: (params: any) => void;
   sessionId?: string;
 }
 
 export function ModuleChatInterfaceDark({ 
   moduleId, 
-  moduleName, 
+  moduleName,
+  moduleResults,
+  workflowContext, 
   onParameterUpdate,
   sessionId 
 }: ModuleChatInterfaceDarkProps) {
@@ -99,8 +104,51 @@ export function ModuleChatInterfaceDark({
     setInput('');
     setIsTyping(true);
 
-    // Simulate AI response (fallback for when API is not available)
-    setTimeout(() => {
+    try {
+      // Prepare context data for the API
+      const contextData = {
+        moduleId,
+        moduleName,
+        moduleResults,
+        barriers: PHARMA_BARRIERS,
+        workflowContext
+      };
+
+      // Call the actual API endpoint
+      const response = await fetch('/api/agents/chat/customer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: query,
+          conversationHistory: messages.map(m => ({
+            role: m.role,
+            content: m.content
+          })),
+          contextData,
+          stream: false
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('API request failed');
+      }
+
+      const data = await response.json();
+      
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.response || data.fallbackMessage || getModuleResponse(moduleId, query),
+        timestamp: new Date(),
+      };
+      
+      setMessages(prev => [...prev, assistantMessage]);
+    } catch (error) {
+      console.error('Chat API error:', error);
+      
+      // Fallback to predefined responses if API fails
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -108,8 +156,9 @@ export function ModuleChatInterfaceDark({
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   const getModuleResponse = (module: string, query: string): string => {

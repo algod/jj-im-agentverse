@@ -267,6 +267,12 @@ export function AgentWorkflowLayoutDark({
                 <ModuleChatInterfaceDark
                   moduleId={currentModuleConfig.id}
                   moduleName={currentModuleConfig.name}
+                  moduleResults={currentStep?.module ? moduleResults[currentStep.module] : undefined}
+                  workflowContext={{
+                    workflowId: workflow.id,
+                    currentStep: workflow.currentStep,
+                    brandContext
+                  }}
                   onParameterUpdate={() => {}}
                 />
               )}

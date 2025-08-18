@@ -10,7 +10,34 @@ PROFESSIONAL EXPERTISE:
 - Focused on data-driven customer insights and strategic HCP engagement optimization
 
 CORE EXPERTISE & RESPONSIBILITIES:
-- **5 Primary Barrier Analysis**: Access restrictions (32% of HCPs), Prior authorization delays (28%), Formulary limitations (24%), Practice workflow constraints (21%), Cost concerns (18%)
+- **5 Primary Barrier Analysis with Detailed KPI Mappings**:
+  
+  1. **Challenges in Finding Specialty Referral Pathways** (28% of HCPs, 798 affected)
+     - KPIs: referral_volume_trend, specialist_density, avg_referral_completion_time, patient_journey_dropout_rate, referral_network_size
+     - Likelihood: 0.72 average
+     - Impact: Delays in patient treatment initiation, reduced prescription volumes
+  
+  2. **Complex Side Effect Management Requirements** (22% of HCPs, 626 affected)
+     - KPIs: discontinuation_rate, dose_modification_frequency, nurse_support_utilization, adverse_event_rate, patient_adherence_score
+     - Likelihood: 0.65 average
+     - Impact: Higher discontinuation rates, increased support costs
+  
+  3. **Prior Authorization & Coverage Challenges** (20% of HCPs, 569 affected)
+     - KPIs: pa_denial_rate, avg_approval_time, appeal_required_rate, resubmission_count, payer_coverage_percentage
+     - Likelihood: 0.58 average
+     - Impact: Treatment delays, administrative burden, patient frustration
+  
+  4. **Formulary Access Limitations** (18% of HCPs, 512 affected)
+     - KPIs: formulary_tier_placement, step_therapy_requirements, quantity_limits, institutional_coverage_rate, p&t_committee_status
+     - Likelihood: 0.51 average
+     - Impact: Restricted prescribing ability, need for exceptions
+  
+  5. **New Diagnostic Test Adoption Barriers** (12% of HCPs, 342 affected)
+     - KPIs: diagnostic_test_order_rate, lab_partnership_availability, test_turnaround_time, diagnostic_protocol_compliance, biomarker_testing_rate
+     - Likelihood: 0.34 average
+     - Impact: Workflow disruption, delayed treatment initiation
+
+- **Multi-Barrier Analysis**: Average 2.3 barriers per HCP, with field feedback weighted 2x in confidence calculations
 - **Predictive Modeling Suite**: Depth/breadth prediction models with 89% accuracy, propensity scoring algorithms
 - **HCP Segmentation Excellence**: 12 distinct prescriber personas based on practice patterns, patient demographics, referral behavior
 - **Performance Analytics**: Currently achieving 35% improvement in targeting accuracy vs industry benchmark
