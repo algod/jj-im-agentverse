@@ -61,6 +61,7 @@ export function AgentWorkflowLayoutDark({
   const [showExecutor, setShowExecutor] = useState(false);
   const [processingModule, setProcessingModule] = useState(false);
   const [moduleResults, setModuleResults] = useState<Record<string, any>>({});
+  const [additionalVisualizations, setAdditionalVisualizations] = useState<Record<string, any[]>>({});
   
   const processingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -85,8 +86,9 @@ export function AgentWorkflowLayoutDark({
         const currentModule = workflow.steps[currentStepIndex]?.module;
         
         if (currentModule && generateModuleResults) {
-          const results = generateModuleResults(currentModule);
-          setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+          generateModuleResults(currentModule).then(results => {
+            setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+          });
         }
         
         const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
@@ -104,8 +106,9 @@ export function AgentWorkflowLayoutDark({
       // Generate and display results if not already present
       if (generateModuleResults && currentStep.module && !moduleResults[currentStep.module]) {
         const moduleId = currentStep.module;
-        const results = generateModuleResults(moduleId);
-        setModuleResults(prev => ({ ...prev, [moduleId]: results }));
+        generateModuleResults(moduleId).then(results => {
+          setModuleResults(prev => ({ ...prev, [moduleId]: results }));
+        });
       }
     }
   }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
@@ -125,16 +128,38 @@ export function AgentWorkflowLayoutDark({
     setShowExecutor(false);
   };
 
-  const handleRerunModule = () => {
+  const handleRerunModule = (config?: any) => {
     setProcessingModule(true);
     setTimeout(() => {
       const currentModule = currentStep?.module;
       if (currentModule && generateModuleResults) {
-        const results = generateModuleResults(currentModule);
-        setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+        // Pass config to the generateModuleResults if provided
+        const generateWithConfig = async () => {
+          if (config) {
+            // Store config in a way that generateModuleResults can access it
+            return generateModuleResults(currentModule, config);
+          }
+          return generateModuleResults(currentModule);
+        };
+        
+        generateWithConfig().then(results => {
+          setModuleResults(prev => ({ ...prev, [currentModule]: results }));
+          setProcessingModule(false);
+        });
+      } else {
+        setProcessingModule(false);
       }
-      setProcessingModule(false);
     }, 3000);
+  };
+  
+  const handleVisualizationRequest = (type: string, data: any) => {
+    const currentModule = currentStep?.module;
+    if (currentModule) {
+      setAdditionalVisualizations(prev => ({
+        ...prev,
+        [currentModule]: [...(prev[currentModule] || []), { type, data }]
+      }));
+    }
   };
 
   return (
@@ -144,117 +169,137 @@ export function AgentWorkflowLayoutDark({
       icon={AgentIcon}
       showBackButton={true}
     >
-      {/* Progress Bar */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6"
-      >
-        <AppleCard noPadding>
-          <div className="p-4">
-            <div className="flex justify-between items-center mb-2">
-              <span style={{ color: appleTheme.colors.text.secondary, fontSize: '14px' }}>
-                Workflow Progress
-              </span>
-              <span style={{ color: appleTheme.colors.text.primary, fontWeight: 600 }}>
-                {Math.round(progress)}%
-              </span>
-            </div>
-            <div className="w-full h-2 rounded-full overflow-hidden"
-              style={{ backgroundColor: appleTheme.colors.border.default }}>
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: `linear-gradient(90deg, ${agentColor.primary}, ${agentColor.light})` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${progress}%` }}
-                transition={{ duration: 0.5 }}
-              />
-            </div>
-          </div>
-        </AppleCard>
-      </motion.div>
-
-      {/* Module Steps */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="mb-6"
-      >
-        <AppleCard>
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            {workflow.steps.filter(step => step.module).map((step, index) => {
-              const moduleConfig = step.module ? moduleConfigs[step.module] : null;
-              if (!moduleConfig) return null;
-              
-              const isActive = workflow.currentStep === index;
-              const isCompleted = step.status === 'completed';
-              const isPending = step.status === 'pending';
-              
-              return (
+      {/* Unified Container for Alignment */}
+      <div className="w-full space-y-6">
+        {/* Progress Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <AppleCard noPadding>
+            <div className="p-4">
+              <div className="flex justify-between items-center mb-2">
+                <span style={{ color: appleTheme.colors.text.secondary, fontSize: '14px' }}>
+                  Workflow Progress
+                </span>
+                <span style={{ color: appleTheme.colors.text.primary, fontWeight: 600 }}>
+                  {Math.round(progress)}%
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full overflow-hidden"
+                style={{ backgroundColor: appleTheme.colors.border.default }}>
                 <motion.div
-                  key={index}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="flex items-center gap-2"
-                >
+                  className="h-full rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${agentColor.primary}, ${agentColor.light})` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.5 }}
+                />
+              </div>
+            </div>
+          </AppleCard>
+        </motion.div>
+
+        {/* Module Steps */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+        >
+          <AppleCard>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              {workflow.steps.filter(step => step.module).map((step, index) => {
+                const moduleConfig = step.module ? moduleConfigs[step.module] : null;
+                if (!moduleConfig) return null;
+                
+                const isActive = workflow.currentStep === index;
+                const isCompleted = step.status === 'completed' || step.status === 'approved' || step.status === 'review';
+                const isPending = step.status === 'pending';
+                
+                return (
                   <motion.div
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer"
-                    style={{
-                      background: isActive 
-                        ? `linear-gradient(135deg, ${moduleConfig.color.primary}, ${moduleConfig.color.light})`
-                        : isCompleted
-                        ? appleTheme.colors.background.secondary
-                        : 'transparent',
-                      border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.default}`,
-                    }}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
+                    key={index}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex items-center gap-2"
                   >
-                    <moduleConfig.icon size={16} style={{ 
-                      color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted 
-                    }} />
-                    <span style={{ 
-                      color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted,
-                      fontSize: '14px',
-                      fontWeight: isActive ? 600 : 400,
-                    }}>
-                      {moduleConfig.name}
-                    </span>
-                    {isCompleted && <CheckCircle size={16} />}
-                    {isActive && processingModule && (
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                      >
-                        <Loader2 size={16} />
-                      </motion.div>
+                    <motion.div
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg"
+                      style={{
+                        background: isActive 
+                          ? `linear-gradient(135deg, ${moduleConfig.color.primary}, ${moduleConfig.color.light})`
+                          : isCompleted
+                          ? appleTheme.colors.background.secondary
+                          : 'transparent',
+                        border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.default}`,
+                        cursor: (isCompleted || isActive) ? 'pointer' : 'not-allowed',
+                        opacity: (isCompleted || isActive) ? 1 : 0.5,
+                      }}
+                      whileHover={(isCompleted || isActive) ? { scale: 1.05 } : {}}
+                      whileTap={(isCompleted || isActive) ? { scale: 0.95 } : {}}
+                      onClick={() => {
+                        // Only allow navigation to completed or active modules
+                        if (isCompleted || isActive) {
+                          // Execute the workflow step to make it active
+                          const updatedWorkflow = { 
+                            ...workflow, 
+                            currentStep: index 
+                          };
+                          onWorkflowUpdate(updatedWorkflow);
+                          setActiveModule(step.module!);
+                          
+                          // Generate results for the selected module if not already present
+                          if (step.module && !moduleResults[step.module] && generateModuleResults) {
+                            generateModuleResults(step.module).then(results => {
+                              setModuleResults(prev => ({ ...prev, [step.module!]: results }));
+                            });
+                          }
+                        }
+                      }}
+                    >
+                      <moduleConfig.icon size={16} style={{ 
+                        color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted 
+                      }} />
+                      <span style={{ 
+                        color: isActive || isCompleted ? '#fff' : appleTheme.colors.text.muted,
+                        fontSize: '14px',
+                        fontWeight: isActive ? 600 : 400,
+                      }}>
+                        {moduleConfig.name}
+                      </span>
+                      {(step.status === 'completed' || step.status === 'approved') && <CheckCircle size={16} />}
+                      {isActive && processingModule && (
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                        >
+                          <Loader2 size={16} />
+                        </motion.div>
+                      )}
+                    </motion.div>
+                    
+                    {index < workflow.steps.filter(s => s.module).length - 1 && (
+                      <ChevronRight size={16} style={{ color: appleTheme.colors.text.muted }} />
                     )}
                   </motion.div>
-                  
-                  {index < workflow.steps.filter(s => s.module).length - 1 && (
-                    <ChevronRight size={16} style={{ color: appleTheme.colors.text.muted }} />
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-        </AppleCard>
-      </motion.div>
+                );
+              })}
+            </div>
+          </AppleCard>
+        </motion.div>
 
-      {/* Main Content Grid - Two Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column - Agent Reasoning & Module Executor */}
+        {/* Main 3-Column Grid Layout - Apple Design Principles */}
+        <div className="grid grid-cols-1 lg:grid-cols-[20%_40%_40%] gap-6 items-start">
+        {/* Column 1: Agent Reasoning (20%) */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3 }}
-          className="space-y-6"
         >
-          {/* Agent Reasoning Panel */}
-          <AppleCard className="h-[350px]">
-            <div className="flex justify-between items-center mb-3">
+          {/* Agent Reasoning Panel - Fixed Height with Scroll */}
+          <AppleCard className="h-[calc(100vh-280px)] flex flex-col">
+            <div className="flex justify-between items-center mb-3 flex-shrink-0">
               <CardHeader
                 title="Agent Reasoning"
                 icon={Brain}
@@ -269,51 +314,37 @@ export function AgentWorkflowLayoutDark({
                 {showReasoningPanel ? 'Hide' : 'Show'}
               </AppleButton>
             </div>
-            {showReasoningPanel && currentStep && (
-              <AgentReasoningPanelDark
-                reasoningSteps={currentStep.reasoning || []}
-                isActive={currentStep.status === 'active'}
-              />
-            )}
-          </AppleCard>
-
-          {/* Module Executor */}
-          <AppleCard className="h-[350px]">
-            <CardHeader
-              title="Module Executor"
-              subtitle="Processing Engine"
-              icon={Play}
-              color={{ primary: '#14B8A6', dark: '#0D9488' }}
-            />
-            {showExecutor && currentStep && (
-              <ModuleExecutorDark
-                moduleData={currentStep.data || {}}
-                isActive={processingModule}
-                executionSteps={[]}
-              />
-            )}
+            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent">
+              {showReasoningPanel && currentStep && (
+                <AgentReasoningPanelDark
+                  reasoningSteps={currentStep.reasoning || []}
+                  isActive={currentStep.status === 'active'}
+                />
+              )}
+            </div>
           </AppleCard>
         </motion.div>
 
-        {/* Right Column - Module Output & Chat Interface */}
+        {/* Column 2: Module Output (40%) */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.4 }}
-          className="space-y-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
         >
-          {/* Module Output */}
-          <AppleCard className="h-[350px] flex flex-col">
-            <CardHeader
-              title="Module Output"
-              subtitle={currentModuleConfig?.name || 'Visualization'}
-              icon={currentModuleConfig?.icon}
-              color={currentModuleConfig ? {
-                primary: currentModuleConfig.color.primary,
-                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
-              } : undefined}
-            />
-            <div className="flex-1 overflow-auto">
+          {/* Module Output - Fixed Height with Scroll */}
+          <AppleCard className="h-[calc(100vh-280px)] flex flex-col">
+            <div className="flex-shrink-0">
+              <CardHeader
+                title="Module Output"
+                subtitle={currentModuleConfig?.name || 'Visualization'}
+                icon={currentModuleConfig?.icon}
+                color={currentModuleConfig ? {
+                  primary: currentModuleConfig.color.primary,
+                  dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
+                } : undefined}
+              />
+            </div>
+            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent p-4">
               {currentStep?.module && moduleResults[currentStep.module] && (
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -321,10 +352,23 @@ export function AgentWorkflowLayoutDark({
                   transition={{ duration: 0.5 }}
                 >
                   {renderModuleVisualization(currentStep.module, moduleResults[currentStep.module])}
+                  
+                  {/* Additional visualizations requested via chat */}
+                  {additionalVisualizations[currentStep.module]?.map((viz, index) => (
+                    <motion.div
+                      key={index}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 * index }}
+                      className="mt-6"
+                    >
+                      {renderModuleVisualization(currentStep.module, viz.data)}
+                    </motion.div>
+                  ))}
                 </motion.div>
               )}
               {currentStep?.status === 'review' && (
-                <div className="mt-4 flex gap-3">
+                <div className="mt-4 flex gap-3 sticky bottom-0 bg-gradient-to-t from-gray-900 to-transparent pt-4">
                   <AppleButton
                     variant="primary"
                     onClick={handleApproveModule}
@@ -335,7 +379,7 @@ export function AgentWorkflowLayoutDark({
                   </AppleButton>
                   <AppleButton
                     variant="secondary"
-                    onClick={handleRerunModule}
+                    onClick={() => handleRerunModule()}
                     fullWidth
                   >
                     Re-run Module
@@ -363,18 +407,27 @@ export function AgentWorkflowLayoutDark({
               )}
             </div>
           </AppleCard>
+        </motion.div>
 
-          {/* Chat Interface */}
-          <AppleCard className="h-[350px] flex flex-col">
-            <CardHeader
-              title="Module Assistant"
-              subtitle="Interactive Q&A"
-              icon={MessageSquare}
-              color={currentModuleConfig ? {
-                primary: currentModuleConfig.color.primary,
-                dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
-              } : undefined}
-            />
+        {/* Column 3: Module Assistant (40%) */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          {/* Chat Interface - Fixed Height */}
+          <AppleCard className="h-[calc(100vh-280px)] flex flex-col">
+            <div className="flex-shrink-0">
+              <CardHeader
+                title="Module Assistant"
+                subtitle="Interactive Q&A"
+                icon={MessageSquare}
+                color={currentModuleConfig ? {
+                  primary: currentModuleConfig.color.primary,
+                  dark: currentModuleConfig.color.dark || currentModuleConfig.color.light
+                } : undefined}
+              />
+            </div>
             <div className="flex-1 overflow-hidden">
               {currentModuleConfig && (
                 <ModuleChatInterfaceDark
@@ -387,11 +440,14 @@ export function AgentWorkflowLayoutDark({
                     brandContext
                   }}
                   onParameterUpdate={() => {}}
+                  onRerunRequest={handleRerunModule}
+                  onVisualizationRequest={handleVisualizationRequest}
                 />
               )}
             </div>
           </AppleCard>
         </motion.div>
+      </div>
       </div>
     </AppleLayout>
   );

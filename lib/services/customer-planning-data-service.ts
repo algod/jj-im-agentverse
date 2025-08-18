@@ -68,31 +68,46 @@ export class CustomerPlanningDataService {
     return hcps;
   }
 
-  // Real-time barrier analysis
+  // Real-time barrier analysis with multi-barrier support
   async getBarrierAnalysis(params?: {
     territory?: string;
     specialty?: string;
     minScore?: number;
   }) {
+    // This query counts HCP-barrier associations, not unique HCPs
+    // Each HCP can appear multiple times if they have multiple barriers
     const query = `
-      WITH barrier_analysis AS (
+      WITH barrier_instances AS (
+        -- Extract all barrier scores above threshold for each HCP
         SELECT 
+          pa.hcp_id,
           b.code,
           b.name,
           b.description,
           b.severity,
-          COUNT(DISTINCT pa.hcp_id) as affected_hcps,
-          AVG((pa.barrier_scores->b.code)::float) as avg_score,
-          STDDEV((pa.barrier_scores->b.code)::float) as score_variance,
-          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY (pa.barrier_scores->b.code)::float) as median_score,
-          SUM(CASE WHEN pa.primary_barrier_id = b.id THEN 1 ELSE 0 END) as primary_count
-        FROM barriers b
-        CROSS JOIN persona_analysis pa
+          (pa.barrier_scores->b.code)::float as score,
+          pa.primary_barrier_id = b.id as is_primary
+        FROM persona_analysis pa
+        CROSS JOIN barriers b
         ${params?.territory || params?.specialty ? 'JOIN hcp h ON h.id = pa.hcp_id' : ''}
         WHERE (pa.barrier_scores->b.code)::float > ${params?.minScore || 0.3}
         ${params?.territory ? `AND h.territory = '${params.territory}'` : ''}
         ${params?.specialty ? `AND h.specialty = '${params.specialty}'` : ''}
-        GROUP BY b.code, b.name, b.description, b.severity
+      ),
+      barrier_analysis AS (
+        SELECT 
+          code,
+          name,
+          description,
+          severity,
+          COUNT(*) as barrier_instances, -- Total HCP-barrier associations
+          COUNT(DISTINCT hcp_id) as unique_hcps, -- Unique HCPs affected
+          AVG(score) as avg_score,
+          STDDEV(score) as score_variance,
+          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY score) as median_score,
+          SUM(CASE WHEN is_primary THEN 1 ELSE 0 END) as primary_count
+        FROM barrier_instances
+        GROUP BY code, name, description, severity
       ),
       opportunity_impact AS (
         SELECT 
@@ -102,17 +117,28 @@ export class CustomerPlanningDataService {
         FROM persona_analysis pa
         JOIN potential_prediction pp ON pp.hcp_id = pa.hcp_id
         GROUP BY pa.primary_barrier_id
+      ),
+      hcp_stats AS (
+        SELECT 
+          COUNT(DISTINCT hcp_id) as total_hcps,
+          COUNT(*) as total_barrier_instances,
+          COUNT(*)::float / COUNT(DISTINCT hcp_id) as avg_barriers_per_hcp
+        FROM barrier_instances
       )
       SELECT 
         ba.*,
         COALESCE(oi.total_opportunity, 0) / 1000000.0 as opportunity_millions,
         COALESCE(oi.avg_confidence, 0) as model_confidence,
-        ROUND((ba.affected_hcps::float / (SELECT COUNT(*) FROM hcp)) * 100, 1) as percentage_affected
+        ROUND((ba.unique_hcps::float / (SELECT COUNT(*) FROM hcp)) * 100, 1) as percentage_affected,
+        hs.total_hcps,
+        hs.total_barrier_instances,
+        hs.avg_barriers_per_hcp
       FROM barrier_analysis ba
+      CROSS JOIN hcp_stats hs
       LEFT JOIN opportunity_impact oi ON oi.primary_barrier_id = (
         SELECT id FROM barriers WHERE code = ba.code LIMIT 1
       )
-      ORDER BY ba.affected_hcps DESC
+      ORDER BY ba.barrier_instances DESC
     `;
 
     const result = await prisma.$queryRawUnsafe(query);
@@ -273,6 +299,60 @@ export class CustomerPlanningDataService {
       totalHCPs: await prisma.hCP.count(),
       totalOpportunity: await this.getTotalOpportunity()
     };
+  }
+
+  // Get barrier co-occurrence patterns
+  async getBarrierCoOccurrence(params?: {
+    minCount?: number;
+    topN?: number;
+  }) {
+    const query = `
+      WITH barrier_pairs AS (
+        -- Find all pairs of barriers for each HCP
+        SELECT 
+          bi1.hcp_id,
+          bi1.code as barrier1_code,
+          bi1.name as barrier1_name,
+          bi2.code as barrier2_code,
+          bi2.name as barrier2_name
+        FROM (
+          SELECT 
+            pa.hcp_id,
+            b.code,
+            b.name
+          FROM persona_analysis pa
+          CROSS JOIN barriers b
+          WHERE (pa.barrier_scores->b.code)::float > 0.3
+        ) bi1
+        JOIN (
+          SELECT 
+            pa.hcp_id,
+            b.code,
+            b.name
+          FROM persona_analysis pa
+          CROSS JOIN barriers b
+          WHERE (pa.barrier_scores->b.code)::float > 0.3
+        ) bi2 ON bi1.hcp_id = bi2.hcp_id AND bi1.code < bi2.code
+      ),
+      co_occurrence AS (
+        SELECT 
+          barrier1_code,
+          barrier1_name,
+          barrier2_code,
+          barrier2_name,
+          COUNT(DISTINCT hcp_id) as hcp_count,
+          ROUND(COUNT(DISTINCT hcp_id)::float / (SELECT COUNT(*) FROM hcp) * 100, 1) as percentage
+        FROM barrier_pairs
+        GROUP BY barrier1_code, barrier1_name, barrier2_code, barrier2_name
+        HAVING COUNT(DISTINCT hcp_id) >= ${params?.minCount || 50}
+        ORDER BY hcp_count DESC
+        LIMIT ${params?.topN || 10}
+      )
+      SELECT * FROM co_occurrence
+    `;
+
+    const result = await prisma.$queryRawUnsafe(query);
+    return result;
   }
 
   // Get preference patterns

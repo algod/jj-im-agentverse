@@ -5,7 +5,8 @@ import {
   Engagement,
   HCPBarrierProfile,
   FieldFeedback,
-  PHARMA_BARRIERS 
+  PHARMA_BARRIERS,
+  CustomBarrier
 } from '@/lib/types/pharma';
 
 // KPI data structure for barrier inference
@@ -49,6 +50,21 @@ interface KPIData {
 
 export class BarrierInferenceEngine {
   private fieldFeedbackWeight = 2.0; // Field feedback is weighted 2x higher
+  private customBarriers: CustomBarrier[] = []; // Store custom barriers for the session
+  
+  /**
+   * Add custom barriers to the analysis
+   */
+  public addCustomBarriers(barriers: CustomBarrier[]): void {
+    this.customBarriers = [...this.customBarriers, ...barriers];
+  }
+  
+  /**
+   * Clear custom barriers
+   */
+  public clearCustomBarriers(): void {
+    this.customBarriers = [];
+  }
   
   /**
    * Analyzes HCP data to infer barriers with likelihood scores
@@ -64,8 +80,8 @@ export class BarrierInferenceEngine {
     // Generate KPI data from available sources
     const kpiData = this.generateKPIData(hcp, prescribingData, patientMix, engagements);
     
-    // Infer each barrier independently
-    const barriers = await Promise.all([
+    // Infer standard barriers
+    const standardBarriers = await Promise.all([
       this.inferReferralPathwayBarrier(kpiData, fieldFeedback),
       this.inferSideEffectBarrier(kpiData, fieldFeedback),
       this.inferPriorAuthBarrier(kpiData, fieldFeedback),
@@ -73,31 +89,49 @@ export class BarrierInferenceEngine {
       this.inferDiagnosticBarrier(kpiData, fieldFeedback)
     ]);
     
+    // Infer custom barriers if any
+    const customBarrierResults = await Promise.all(
+      this.customBarriers.map(barrier => 
+        this.inferCustomBarrier(barrier, kpiData, hcp, prescribingData, engagements)
+      )
+    );
+    
+    // Combine all barriers
+    const barriers = [...standardBarriers, ...customBarrierResults];
+    
     // Sort barriers by likelihood × impact
     const sortedBarriers = barriers.sort((a, b) => 
       (b.likelihood * b.impact) - (a.likelihood * a.impact)
     );
     
+    // Return top 3 barriers with significant likelihood (>0.3) 
+    // This ensures each HCP has multiple barriers
+    const topBarriers = sortedBarriers
+      .filter(b => b.likelihood > 0.3) // Lower threshold to capture more barriers
+      .slice(0, 3); // Keep top 3 barriers per HCP
+    
+    // If no barriers meet threshold, at least include the top barrier
+    const finalBarriers = topBarriers.length > 0 ? topBarriers : sortedBarriers.slice(0, 1);
+    
     // Identify primary and secondary barriers
-    const primaryBarrier = sortedBarriers[0]?.barrierId || '';
-    const secondaryBarriers = sortedBarriers
+    const primaryBarrier = finalBarriers[0]?.barrierId || '';
+    const secondaryBarriers = finalBarriers
       .slice(1)
-      .filter(b => b.likelihood > 0.5)
       .map(b => b.barrierId);
     
-    const significantBarrierCount = sortedBarriers.filter(b => b.likelihood > 0.5).length;
-    const totalOpportunity = sortedBarriers.reduce((sum, b) => sum + (b.impact * b.likelihood), 0);
+    const significantBarrierCount = finalBarriers.length;
+    const totalOpportunity = finalBarriers.reduce((sum, b) => sum + (b.impact * b.likelihood), 0);
     
     return {
       hcpId: hcp.id,
       hcpName: hcp.name,
       analysisDate: new Date(),
-      barriers: sortedBarriers,
+      barriers: finalBarriers, // Return only the significant barriers (top 3 with likelihood > 0.3)
       primaryBarrier,
       secondaryBarriers,
       barrierCount: significantBarrierCount,
       totalOpportunityIfResolved: totalOpportunity,
-      recommendedInterventions: this.generateInterventions(sortedBarriers)
+      recommendedInterventions: this.generateInterventions(finalBarriers)
     };
   }
   
@@ -516,6 +550,164 @@ export class BarrierInferenceEngine {
     // In production, this would query actual geographic data
     const urbanTerritories = ['Northeast', 'West Coast', 'Central'];
     return urbanTerritories.includes(territory) ? 3.5 : 1.2;
+  }
+  
+  /**
+   * Infer custom barrier based on user-defined KPIs
+   */
+  private async inferCustomBarrier(
+    barrier: CustomBarrier,
+    kpiData: KPIData,
+    hcp: HCP,
+    prescribingData: PrescribingData[],
+    engagements: Engagement[]
+  ) {
+    let likelihood = 0;
+    const dataPoints: string[] = [];
+    
+    // If custom KPI mappings are provided, use them
+    if (barrier.kpiMapping && Array.isArray(barrier.kpiMapping) && barrier.kpiMapping.length > 0) {
+      for (const kpiMap of barrier.kpiMapping) {
+        // Check if kpiMap is an object (not a string)
+        if (typeof kpiMap === 'object' && 'kpiName' in kpiMap) {
+          let kpiValue = 0;
+          
+          // Map common KPI patterns for custom barriers
+          switch (kpiMap.kpiName.toLowerCase()) {
+          case 'years_with_current_treatment':
+            // Calculate based on prescription consistency
+            const consistentMonths = this.calculateTreatmentConsistency(prescribingData);
+            kpiValue = consistentMonths / 12;
+            break;
+            
+          case 'switching_rate':
+            // Calculate treatment switching patterns
+            kpiValue = this.calculateSwitchingRate(prescribingData);
+            break;
+            
+          case 'conference_attendance':
+            // Check engagement history for conferences
+            const conferenceEngagements = engagements.filter(e => 
+              e.channel === 'Conference' || e.channel === 'Speaker Program'
+            );
+            kpiValue = conferenceEngagements.length / 12; // per year
+            break;
+            
+          case 'new_drug_adoption':
+            // Look at prescription growth for newer products
+            const recentRx = prescribingData.slice(-6);
+            const growthRate = this.calculateTrend(recentRx.map(p => p.newRx));
+            kpiValue = Math.max(0, growthRate);
+            break;
+            
+          case 'clinical_trial_participation':
+            // Check for academic medical center and research activity
+            kpiValue = hcp.practice.type === 'Academic Medical Center' ? 0.7 : 0.2;
+            break;
+            
+          default:
+            // For unknown KPIs, use random values for demo
+            kpiValue = Math.random();
+        }
+        
+          // Apply thresholds and weights
+          let contribution = 0;
+          if (kpiValue >= kpiMap.thresholds.high) {
+            contribution = kpiMap.weight;
+            dataPoints.push(`${kpiMap.kpiName}: High (${kpiValue.toFixed(2)})`);
+          } else if (kpiValue >= kpiMap.thresholds.medium) {
+            contribution = kpiMap.weight * 0.6;
+            dataPoints.push(`${kpiMap.kpiName}: Medium (${kpiValue.toFixed(2)})`);
+          } else if (kpiValue >= kpiMap.thresholds.low) {
+            contribution = kpiMap.weight * 0.3;
+            dataPoints.push(`${kpiMap.kpiName}: Low (${kpiValue.toFixed(2)})`);
+          }
+          
+          likelihood += contribution;
+        }
+      }
+    } else {
+      // Use default logic for common custom barriers
+      if (barrier.name.toLowerCase().includes('persistency') || 
+          barrier.name.toLowerCase().includes('conservative')) {
+        // Infer persistency/conservative behavior
+        const rxTrend = this.calculateTrend(prescribingData.map(p => p.totalRx));
+        const lowAdoption = rxTrend < 0.1;
+        const lowEngagement = engagements.filter(e => e.response === 'Positive').length < 3;
+        
+        if (lowAdoption) {
+          likelihood += 0.4;
+          dataPoints.push('Low adoption of new treatments');
+        }
+        if (lowEngagement) {
+          likelihood += 0.3;
+          dataPoints.push('Limited positive engagement history');
+        }
+        // Check for years in practice if available
+        // Note: yearsInPractice field not available in current HCP model
+        // if (hcp.yearsInPractice && hcp.yearsInPractice > 20) {
+        //   likelihood += 0.2;
+        //   dataPoints.push('Long tenure in practice');
+        // }
+      } else {
+        // Generic custom barrier inference
+        likelihood = 0.3 + Math.random() * 0.4;
+        dataPoints.push('Custom barrier detected based on patterns');
+      }
+    }
+    
+    // Calculate confidence
+    const confidence = this.calculateConfidence(dataPoints.length, false);
+    
+    return {
+      barrierId: barrier.id,
+      name: barrier.name,
+      likelihood: Math.min(likelihood, 1.0),
+      confidence,
+      dataPoints,
+      fieldConfirmed: false,
+      impact: likelihood > 0.5 ? 0.2 : 0.1, // Default impact for custom barriers
+      trend: 'stable' as const
+    };
+  }
+  
+  /**
+   * Calculate treatment consistency over time
+   */
+  private calculateTreatmentConsistency(prescribingData: PrescribingData[]): number {
+    if (prescribingData.length < 2) return 0;
+    
+    let consistentMonths = 0;
+    for (let i = 1; i < prescribingData.length; i++) {
+      const prevRx = prescribingData[i - 1].totalRx;
+      const currRx = prescribingData[i].totalRx;
+      const changeRate = Math.abs((currRx - prevRx) / (prevRx || 1));
+      
+      if (changeRate < 0.2) { // Less than 20% change
+        consistentMonths++;
+      }
+    }
+    
+    return consistentMonths;
+  }
+  
+  /**
+   * Calculate switching rate between treatments
+   */
+  private calculateSwitchingRate(prescribingData: PrescribingData[]): number {
+    if (prescribingData.length < 6) return 0;
+    
+    let switches = 0;
+    for (let i = 1; i < prescribingData.length; i++) {
+      const prevRatio = prescribingData[i - 1].newRx / (prescribingData[i - 1].totalRx || 1);
+      const currRatio = prescribingData[i].newRx / (prescribingData[i].totalRx || 1);
+      
+      if (Math.abs(currRatio - prevRatio) > 0.3) {
+        switches++;
+      }
+    }
+    
+    return switches / prescribingData.length;
   }
   
   /**

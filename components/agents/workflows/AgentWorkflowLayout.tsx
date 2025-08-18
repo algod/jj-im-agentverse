@@ -137,7 +137,8 @@ export function AgentWorkflowLayout({
 
   return (
     <div className="min-h-screen p-6" style={{ backgroundColor: '#F5F5F5' }}>
-      <div className="space-y-6">
+      {/* Single Unified Container for ALL Content */}
+      <div className="w-full space-y-6">
         {/* Back to Flow Button */}
         <Link href="/" className="inline-flex items-center gap-2 text-sm hover:opacity-80 transition-opacity"
           style={{ color: zsColors.neutral.gray }}>
@@ -194,182 +195,184 @@ export function AgentWorkflowLayout({
             </div>
           </div>
         </div>
+        {/* Module Progress Bar */}
+        <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
+          <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
+            Module Progress
+          </h3>
+          
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {workflow.steps.filter(step => step.module).map((step, index, filteredSteps) => {
+              const config = moduleConfigs[step.module!];
+              if (!config) return null;
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Module Progress and Reasoning - 5 columns */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* Module Progress */}
-            <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
-              <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
-                Module Progress
-              </h3>
-              
-              <div className="space-y-3">
-                {workflow.steps.filter(step => step.module).map((step, index) => {
-                  const config = moduleConfigs[step.module!];
-                  if (!config) return null;
+              const Icon = config.icon;
+              const isActive = step.status === 'active' || step.status === 'review';
+              const isCompleted = step.status === 'approved' || step.status === 'completed';
 
-                  const Icon = config.icon;
-                  const isActive = step.status === 'active' || step.status === 'review';
-                  const isCompleted = step.status === 'approved' || step.status === 'completed';
-
-                  return (
-                    <div key={index}>
-                      <div className="flex items-center gap-3">
-                        <div className="relative">
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
-                            isActive ? 'animate-pulse' : ''
-                          }`}
-                            style={{ 
-                              background: isCompleted
-                                ? zsColors.secondary.green
-                                : isActive
-                                ? `linear-gradient(135deg, ${config.color.primary}, ${config.color.light})`
-                                : zsColors.neutral.lightGray
-                            }}>
-                            {isCompleted ? (
-                              <CheckCircle className="w-5 h-5 text-white" />
-                            ) : (
-                              <Icon className="w-5 h-5" style={{ 
-                                color: isActive ? 'white' : zsColors.neutral.gray 
-                              }} />
-                            )}
-                          </div>
-                          
-                          {isActive && step.status === 'active' && (
-                            <motion.div
-                              className="absolute inset-0 rounded-lg"
-                              style={{ border: `2px solid ${config.color.primary}` }}
-                              animate={{ scale: [1, 1.2, 1] }}
-                              transition={{ duration: 2, repeat: Infinity }}
-                            />
-                          )}
-                        </div>
-                        
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <h4 className="font-medium text-sm" style={{ color: zsColors.neutral.charcoal }}>
-                              {config.name}
-                            </h4>
-                            {step.status === 'review' && (
-                              <span className="text-xs px-2 py-1 rounded-full flex items-center gap-1"
-                                style={{ 
-                                  backgroundColor: `${zsColors.secondary.orange}20`,
-                                  color: zsColors.secondary.orange
-                                }}>
-                                <MessageSquare size={12} />
-                                Review Required
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
-                            {config.description}
-                          </p>
-                          <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>
-                            {step.status === 'approved' && 'Completed & Approved'}
-                            {step.status === 'active' && 'Processing...'}
-                            {step.status === 'review' && 'Ready for your review'}
-                            {step.status === 'pending' && 'Waiting'}
-                          </p>
-                        </div>
+              return (
+                <div key={index} className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
+                        isActive ? 'animate-pulse' : ''
+                      }`}
+                        style={{ 
+                          background: isCompleted
+                            ? zsColors.secondary.green
+                            : isActive
+                            ? `linear-gradient(135deg, ${config.color.primary}, ${config.color.light})`
+                            : zsColors.neutral.lightGray
+                        }}>
+                        {isCompleted ? (
+                          <CheckCircle className="w-5 h-5 text-white" />
+                        ) : (
+                          <Icon className="w-5 h-5" style={{ 
+                            color: isActive ? 'white' : zsColors.neutral.gray 
+                          }} />
+                        )}
                       </div>
+                      
+                      {isActive && step.status === 'active' && (
+                        <motion.div
+                          className="absolute inset-0 rounded-lg"
+                          style={{ border: `2px solid ${config.color.primary}` }}
+                          animate={{ scale: [1, 1.2, 1] }}
+                          transition={{ duration: 2, repeat: Infinity }}
+                        />
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Agent Reasoning Panel - Always show for layout consistency */}
-            {currentModuleConfig ? (
-              <AgentReasoningPanel
-                agentName={`${currentModuleConfig.name} Agent Reasoning`}
-                agentColor={currentModuleConfig.color}
-                reasoningSteps={currentStep?.reasoning || ['Initializing module...', 'Preparing analysis...']}
-                isActive={processingModule}
-                showConfidence={true}
-                expandable={true}
-              />
-            ) : (
-              <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
-                <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
-                  Agent Reasoning
-                </h3>
-                <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
-                  Reasoning will appear here when a module is processing...
-                </p>
-              </div>
-            )}
-            
-            {/* Module Executor */}
-            {(showExecutor || currentStep?.status === 'review') && currentStep?.data && currentModuleConfig && (
-              <ModuleExecutor
-                moduleId={currentModuleConfig.id}
-                moduleName={currentModuleConfig.name}
-                moduleColor={currentModuleConfig.color}
-                tools={currentStep.data.tools || []}
-                metrics={currentStep.data.metrics || []}
-                onComplete={(results) => {
-                  console.log('Module completed with results:', results);
-                }}
-                isActive={processingModule}
-              />
-            )}
-          </div>
-
-          {/* Right: Module Visualization and Chat - 7 columns */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Module Visualization - Always visible for layout consistency */}
-            <div className="rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
-              {activeModule && moduleResults[activeModule] ? (
-                <>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
-                      {currentModuleConfig?.name} Results
-                    </h3>
-                    {processingModule ? (
-                      <Loader2 className="animate-spin" size={18} style={{ color: zsColors.primary.blue }} />
-                    ) : (
-                      <CheckCircle size={18} style={{ color: zsColors.secondary.green }} />
-                    )}
+                    
+                    <div>
+                      <h4 className="font-medium text-xs" style={{ color: zsColors.neutral.charcoal }}>
+                        {config.name}
+                      </h4>
+                      <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        {step.status === 'approved' && 'Completed'}
+                        {step.status === 'active' && 'Processing'}
+                        {step.status === 'review' && 'Review'}
+                        {step.status === 'pending' && 'Waiting'}
+                      </p>
+                    </div>
                   </div>
                   
-                  {renderModuleVisualization(activeModule, moduleResults[activeModule])}
-
-                  {currentStep?.status === 'review' && (
-                    <motion.button
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.5 }}
-                      onClick={() => handleApproveModule()}
-                      className="mt-4 w-full py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg"
-                      style={{ 
-                        background: `linear-gradient(135deg, ${zsColors.secondary.green}, ${zsColors.secondary.teal})` 
-                      }}
-                    >
-                      Approve & Continue
-                    </motion.button>
+                  {index < filteredSteps.length - 1 && (
+                    <div className="w-8 h-0.5 bg-gray-300"></div>
                   )}
-                </>
-              ) : (
-                <>
-                  <div className="text-center py-8">
-                    <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-                      style={{ backgroundColor: `${agentColor.primary}20` }}>
-                      <AgentIcon className="w-8 h-8" style={{ color: agentColor.primary }} />
-                    </div>
-                    <h3 className="text-lg font-bold mb-2" style={{ color: zsColors.neutral.charcoal }}>
-                      {currentModuleConfig ? `${currentModuleConfig.name} Results` : `${agentName} Ready`}
-                    </h3>
-                    <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
-                      {processingModule ? 'Processing module...' : 'The workflow will begin processing modules automatically.'}
-                    </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Main 3-Column Grid Layout - Apple Design Principles */}
+        <div className="grid grid-cols-1 lg:grid-cols-[20%_40%_40%] gap-6 items-start">
+          {/* Column 1: Agent Reasoning (20%) */}
+          <div className="h-[calc(100vh-320px)]">
+            <div className="rounded-xl h-full flex flex-col" style={{ backgroundColor: zsColors.neutral.white }}>
+              {currentModuleConfig ? (
+                <div className="h-full flex flex-col">
+                  <div className="flex-shrink-0">
+                    <AgentReasoningPanel
+                      agentName={`${currentModuleConfig.name} Agent Reasoning`}
+                      agentColor={currentModuleConfig.color}
+                      reasoningSteps={currentStep?.reasoning || ['Initializing module...', 'Preparing analysis...']}
+                      isActive={processingModule}
+                      showConfidence={true}
+                      expandable={true}
+                    />
                   </div>
-                </>
+                  
+                  {/* Module Executor - Scrollable if overflow */}
+                  {(showExecutor || currentStep?.status === 'review') && currentStep?.data && currentModuleConfig && (
+                    <div className="flex-1 overflow-y-auto mt-4">
+                      <ModuleExecutor
+                        moduleId={currentModuleConfig.id}
+                        moduleName={currentModuleConfig.name}
+                        moduleColor={currentModuleConfig.color}
+                        tools={currentStep.data.tools || []}
+                        metrics={currentStep.data.metrics || []}
+                        onComplete={(results) => {
+                          console.log('Module completed with results:', results);
+                        }}
+                        isActive={processingModule}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-6 h-full">
+                  <h3 className="text-lg font-bold mb-4" style={{ color: zsColors.neutral.charcoal }}>
+                    Agent Reasoning
+                  </h3>
+                  <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                    Reasoning will appear here when a module is processing...
+                  </p>
+                </div>
               )}
             </div>
+          </div>
 
-            {/* Chat Interface - Always visible for layout consistency */}
-            <div className="h-[500px] rounded-xl p-6" style={{ backgroundColor: zsColors.neutral.white }}>
+          {/* Column 2: Module Output (40%) */}
+          <div className="h-[calc(100vh-320px)]">
+            <div className="rounded-xl h-full flex flex-col" style={{ backgroundColor: zsColors.neutral.white }}>
+              <div className="flex-1 overflow-y-auto p-6">
+                {activeModule && moduleResults[activeModule] ? (
+                  <>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold" style={{ color: zsColors.neutral.charcoal }}>
+                        {currentModuleConfig?.name} Results
+                      </h3>
+                      {processingModule ? (
+                        <Loader2 className="animate-spin" size={18} style={{ color: zsColors.primary.blue }} />
+                      ) : (
+                        <CheckCircle size={18} style={{ color: zsColors.secondary.green }} />
+                      )}
+                    </div>
+                    
+                    {/* Add key to force re-render when results change */}
+                    <div key={`module-viz-${activeModule}-${JSON.stringify(moduleResults[activeModule]).substring(0, 50)}`}>
+                      {renderModuleVisualization(activeModule, moduleResults[activeModule])}
+                    </div>
+
+                    {currentStep?.status === 'review' && (
+                      <motion.button
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.5 }}
+                        onClick={() => handleApproveModule()}
+                        className="mt-4 w-full py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg sticky bottom-4"
+                        style={{ 
+                          background: `linear-gradient(135deg, ${zsColors.secondary.green}, ${zsColors.secondary.teal})` 
+                        }}
+                      >
+                        Approve & Continue
+                      </motion.button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="text-center py-8">
+                      <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
+                        style={{ backgroundColor: `${agentColor.primary}20` }}>
+                        <AgentIcon className="w-8 h-8" style={{ color: agentColor.primary }} />
+                      </div>
+                      <h3 className="text-lg font-bold mb-2" style={{ color: zsColors.neutral.charcoal }}>
+                        {currentModuleConfig ? `${currentModuleConfig.name} Results` : `${agentName} Ready`}
+                      </h3>
+                      <p className="text-sm" style={{ color: zsColors.neutral.gray }}>
+                        {processingModule ? 'Processing module...' : 'The workflow will begin processing modules automatically.'}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Column 3: Module Assistant (40%) */}
+          <div className="h-[calc(100vh-320px)]">
+            <div className="rounded-xl h-full flex flex-col p-6" style={{ backgroundColor: zsColors.neutral.white }}>
               {currentStep?.status === 'review' && currentModuleConfig ? (
                 <ModuleChatInterface
                   moduleId={currentModuleConfig.id}
@@ -378,6 +381,19 @@ export function AgentWorkflowLayout({
                   moduleResults={moduleResults[currentModuleConfig.id]}
                   onApprove={handleApproveModule}
                   onAdjust={(adjustments) => handleApproveModule(adjustments)}
+                  onModuleUpdate={(updatedResults) => {
+                    console.log('Module update received:', currentModuleConfig.id, updatedResults);
+                    // Update module results with new data
+                    setModuleResults(prev => {
+                      const updated = {
+                        ...prev,
+                        [currentModuleConfig.id]: updatedResults
+                      };
+                      console.log('Updated moduleResults:', updated);
+                      return updated;
+                    });
+                  }}
+                  sessionId={workflow.id} // Use workflow ID as session ID
                   initialMessage={`The ${currentModuleConfig.name} analysis is complete. You can review the results, ask questions, or request adjustments before approving.`}
                 />
               ) : (

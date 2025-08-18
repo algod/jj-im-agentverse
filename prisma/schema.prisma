@@ -98,10 +98,14 @@ model PotentialPrediction {
   id                 String   @id @default(cuid())
   hcpId              String
   hcp                HCP      @relation(fields: [hcpId], references: [id])
-  depthOpportunity   Float
-  breadthOpportunity Float
+  depthOpportunity   Json     // Contains score, potentialRevenue, confidence, keyDrivers, timeToRealization
+  breadthOpportunity Json     // Contains score, potentialRevenue, confidence, keyDrivers, timeToRealization
   totalOpportunity   Float
   modelConfidence    Float
+  modelVersion       String?
+  configuration      Json?    // Model configuration used for prediction
+  riskFactors        String[]
+  recommendedActions String[]
   predictionDate     DateTime @default(now())
   sessionId          String?
   

@@ -994,7 +994,7 @@ export function StandardAgentViewLight(props: AgentViewProps) {
                                       Module 2: Performance Metrics
                                     </h4>
                                     <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
-                                      KPI selection and historical analysis
+                                      Lagging indicators analysis (historical data only)
                                     </p>
                                   </div>
                                 </div>

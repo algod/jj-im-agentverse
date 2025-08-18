@@ -379,11 +379,11 @@ export function StandaloneAgentReasoning({
   const getReasoningSteps = () => {
     const steps: Record<string, string[]> = {
       persona: [
-        'Accessing comprehensive HCP database with 2,847 records',
-        'Analyzing prescribing patterns to identify barrier signals',
-        'Running probabilistic barrier detection models',
-        'Mapping each HCP to primary and secondary barriers',
-        'Calculating barrier prevalence and severity scores'
+        'Accessing comprehensive HCP database (2,847 HCPs)',
+        'Analyzing prescribing patterns and KPIs for barrier signals',
+        'Running probabilistic barrier inference models',
+        'Defining barrier based customer persona',
+        'Developing outputs and summarizing results'
       ],
       performance: [
         'Selecting KPIs based on brand strategic objectives',

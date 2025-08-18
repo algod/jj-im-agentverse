@@ -10,15 +10,11 @@ import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 // Helper function to format markdown-style responses
 function formatMarkdownResponse(text: string): string {
   return text
-    // Bold text
+    // Bold text - preserve as-is
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    // Bullet points
-    .replace(/^• /gm, '<span style="margin-left: 20px;">• </span>')
     // Line breaks for better formatting
     .replace(/\n/g, '<br/>')
-    // Numbers with commas (already in response)
-    // Preserve emojis and special characters
-    ;
+    // Don't add extra formatting - let the AI's formatting come through
 }
 
 interface Message {
@@ -34,6 +30,8 @@ interface ModuleChatInterfaceDarkProps {
   moduleResults?: any; // Current module visualization data
   workflowContext?: any; // Overall workflow context
   onParameterUpdate: (params: any) => void;
+  onRerunRequest?: (config: any) => void; // Callback for module re-run
+  onVisualizationRequest?: (type: string, data: any) => void; // Callback for new visualizations
   sessionId?: string;
 }
 
@@ -43,13 +41,15 @@ export function ModuleChatInterfaceDark({
   moduleResults,
   workflowContext, 
   onParameterUpdate,
+  onRerunRequest,
+  onVisualizationRequest,
   sessionId 
 }: ModuleChatInterfaceDarkProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
       role: 'assistant',
-      content: `Hello! I'm here to help you with the ${moduleName} module. I can analyze real data, answer questions, and adjust parameters based on your needs.`,
+      content: `Ready to analyze ${moduleName} data. Ask about barriers, ROI, or strategic recommendations.`,
       timestamp: new Date(),
     }
   ]);
@@ -75,29 +75,29 @@ export function ModuleChatInterfaceDark({
   const getModuleQuestions = (module: string): string[] => {
     const questions: Record<string, string[]> = {
       persona: [
-        "What percentage of HCPs face formulary barriers?",
-        "Show barrier correlation with prescription volume",
-        "Which specialties have highest side effects challenges?"
+        "What's the ROI on removing formulary barriers?",
+        "Which HCPs drive 80% of revenue?",
+        "Show top 3 barrier combinations"
       ],
       performance: [
-        "Which HCPs showed biggest growth last quarter?",
-        "What's driving decline in Territory T-15?",
-        "Identify at-risk HCPs"
+        "Which KPIs are driving the segmentation?",
+        "Add adherence score to the analysis",
+        "Remove patient retention from KPIs"
       ],
       potential: [
-        "Break down $45M opportunity by territory",
-        "Which HCPs have hidden potential?",
-        "Show depth vs breadth opportunities"
+        "Break down $45M opportunity",
+        "What's the quick win strategy?",
+        "ROI timeline for expansion"
       ],
       preference: [
-        "What's optimal channel mix for oncology?",
-        "How many touches for high-value targets?",
-        "Show channel saturation analysis"
+        "Optimal spend per HCP segment?",
+        "Which channels are saturated?",
+        "Cost per conversion by channel"
       ],
       microsegmentation: [
-        "Compare ROI across strategies",
-        "How many HCPs move between segments?",
-        "Create custom segment for growth markets"
+        "Compare Growth vs Efficiency ROI",
+        "Which strategy maximizes Q1?",
+        "Custom segment for oncology"
       ]
     };
     return questions[module] || questions.persona;
@@ -153,6 +153,16 @@ export function ModuleChatInterfaceDark({
 
       const data = await response.json();
       
+      // Check if re-analysis is required
+      if (data.requiresReanalysis && onRerunRequest) {
+        onRerunRequest(data.configChanges || {});
+      }
+      
+      // Check if new visualization is requested
+      if (data.visualizationType && onVisualizationRequest) {
+        onVisualizationRequest(data.visualizationType, data.visualizationData);
+      }
+      
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -207,19 +217,19 @@ export function ModuleChatInterfaceDark({
   const getModuleResponse = (module: string, query: string): string => {
     const responses: Record<string, string[]> = {
       persona: [
-        "I've analyzed the barrier distribution across your HCP population. The most prevalent barrier is formulary restrictions affecting 38% of HCPs.",
-        "Based on the current data, I recommend focusing on HCPs with referral pathway barriers as they show the highest conversion potential.",
-        "The persona analysis has identified 5 distinct behavioral patterns. Would you like to adjust the clustering parameters?",
+        "**Formulary barriers** affect **64%** of HCPs (1,823 total). Focus on **Champions segment** - they have highest ROI potential at **3.2x**.",
+        "**892 HCPs** show multiple barriers. Prioritize those with formulary + referral combinations for **45% conversion uplift**.",
+        "Top opportunity: **423 HCPs** in growth markets. Barrier removal could unlock **$45M** in revenue.",
       ],
       performance: [
-        "Historical performance shows a 23% increase in prescriptions over the past quarter.",
-        "The top quintile of HCPs accounts for 67% of total prescription volume.",
-        "I've identified 142 HCPs showing declining trends that may need intervention.",
+        "**Q3 growth: +23%** driven by top quintile (**423 HCPs**). Territory T-15 shows highest momentum.",
+        "**Critical insight:** 67% of volume from 20% of HCPs. Reallocation could improve efficiency by **32%**.",
+        "**142 at-risk HCPs** identified. Immediate intervention recommended for **$12M revenue protection**.",
       ],
       potential: [
-        "The predictive model shows 423 HCPs with high growth potential.",
-        "Depth opportunity analysis reveals $28M in untapped potential.",
-        "Breadth expansion could add 312 new prescribers in the next quarter.",
+        "**$45M total opportunity** identified. Depth: **$28M**, Breadth: **$17M**. Focus on depth for faster ROI.",
+        "ML model shows **423 high-potential HCPs** with **89% confidence**. Expected conversion: **Q2 2025**.",
+        "Territory expansion could add **312 new prescribers**. Investment required: **$2.3M**, ROI: **3.8x**.",
       ],
     };
 

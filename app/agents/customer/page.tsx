@@ -15,7 +15,12 @@ import { motion } from 'framer-motion';
 function CustomerPlanningAgentContent() {
   const searchParams = useSearchParams();
   const [workflowMode, setWorkflowMode] = useState(true); // Changed to true by default
-  const [activeWorkflow, setActiveWorkflow] = useState(customerPriorityWorkflow);
+  // Generate a unique session ID for this workflow instance
+  const [sessionId] = useState(() => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+  const [activeWorkflow, setActiveWorkflow] = useState(() => ({
+    ...customerPriorityWorkflow,
+    id: sessionId // Add session ID to workflow
+  }));
   const [brandContext] = useState({
     therapeutic_area: 'Oncology',
     brand_name: 'BrandX',
@@ -33,7 +38,7 @@ function CustomerPlanningAgentContent() {
   
   // Start workflow automatically with deep linking support
   useEffect(() => {
-    let updated = { ...customerPriorityWorkflow };
+    let updated = { ...customerPriorityWorkflow, id: sessionId }; // Ensure session ID is preserved
     
     // If deep linking to a specific module with auto-populate
     if (targetModule && autoPopulate) {
@@ -63,7 +68,7 @@ function CustomerPlanningAgentContent() {
     }
     
     setActiveWorkflow(updated);
-  }, [targetModule, viewMode, autoPopulate]);
+  }, [targetModule, viewMode, autoPopulate, sessionId]);
 
   const handleWorkflowComplete = () => {
     // Prepare changes for preview when workflow completes

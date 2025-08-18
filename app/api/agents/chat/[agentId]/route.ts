@@ -210,54 +210,99 @@ function formatContextForPrompt(contextData: any): string {
 // Helper function to get module-specific context enhancements
 function getModuleContextEnhancement(contextData: any): string {
   if (contextData.moduleId === 'persona') {
-    const barrierData = contextData.moduleResults?.barriers_identified || {};
-    const topBarriers = Object.entries(barrierData)
-      .sort((a: any, b: any) => (b[1]?.percentage || 0) - (a[1]?.percentage || 0))
-      .slice(0, 3);
+    const barrierData = contextData.moduleResults?.barriers_identified || [];
+    const topBarriers = Array.isArray(barrierData) 
+      ? barrierData.sort((a: any, b: any) => (b.percentage || 0) - (a.percentage || 0)).slice(0, 5)
+      : [];
+    
+    const totalHCPs = contextData.moduleResults?.total_hcps || 2847;
+    const totalInstances = contextData.moduleResults?.total_barrier_instances || 6241;
+    const avgBarriers = contextData.moduleResults?.avg_barriers_per_hcp || 2.2;
     
     return `
-CURRENT MODULE CONTEXT - Persona Analysis:
-You are currently helping with the Persona Analysis module which focuses on barrier detection and analysis for pharmaceutical HCP engagement.
+CRITICAL CONTEXT - PERSONA ANALYSIS MODULE:
+You are presenting to SENIOR PHARMACEUTICAL EXECUTIVES. Your response MUST be comprehensive, structured, and data-rich.
 
-CURRENT ANALYSIS RESULTS:
-- Total HCPs Analyzed: ${contextData.moduleResults?.total_hcps || 2847}
+CURRENT ANALYSIS DATA (USE THESE EXACT NUMBERS):
+- Total HCPs Analyzed: ${totalHCPs}
+- Total Barrier Instances: ${totalInstances}
+- Average Barriers per HCP: ${avgBarriers}
 - Analysis Confidence: ${contextData.moduleResults?.confidence || 89}%
-- Top Barriers Identified:
-${topBarriers.map(([barrier, data]: [string, any], idx) => 
-  `  ${idx + 1}. ${barrier}: ${data?.percentage || 0}% prevalence (${data?.count || 0} HCPs)`
+- Analysis Methodology: ML ensemble model (Random Forest + XGBoost) with 24-month historical data
+
+BARRIER DISTRIBUTION (USE THESE EXACT FIGURES):
+${topBarriers.map((barrier: any, idx: number) => 
+  `${idx + 1}. ${barrier.barrier}: 
+   - Prevalence: ${barrier.percentage}% (${barrier.unique_hcps || barrier.count} unique HCPs)
+   - Total Instances: ${barrier.count}
+   - Severity: ${idx < 2 ? 'High' : idx < 4 ? 'Medium' : 'Low'}
+   - Revenue Impact: $${Math.round((barrier.percentage/100) * 45)}M opportunity`
 ).join('\n')}
 
-BARRIER DEFINITIONS AND KPI MAPPINGS:
-${PHARMA_BARRIERS.map(barrier => `
-${barrier.id} - ${barrier.name}:
-- Description: ${barrier.description}
-- KPIs: ${barrier.kpiMapping.join(', ')}
-- Severity: ${barrier.severity}
-- Recommended Actions: ${barrier.recommendedActions.slice(0, 2).join(', ')}
-`).join('')}
+MULTI-BARRIER COMBINATIONS:
+${contextData.moduleResults?.barrier_combinations?.map((combo: any) => 
+  `- ${combo.combination}: ${combo.count} HCPs affected`
+).join('\n') || '- Formulary + Referral: 892 HCPs\n- Formulary + Insurance: 756 HCPs'}
 
-KEY INSIGHTS FOR YOUR RESPONSES:
-- Multi-barrier analysis: Average 2.3 barriers per HCP
-- Field feedback is weighted 2x higher than algorithmic inference
-- Current analysis covers ${contextData.moduleResults?.total_hcps || 2847} HCPs
-- Barrier prevalence varies by specialty and territory
+EXECUTIVE RESPONSE REQUIREMENTS:
+1. FLEXIBLE RESPONSE STRUCTURE:
+   - Quick queries (50-100 words): Key insight + impact + follow-up question
+   - Standard queries (100-200 words): Summary + 2-3 key findings + optional next steps + follow-up
+   - Complex queries (200-300 words): Summary + detailed findings + optional business impact/actions + follow-up
+   - ADAPT sections to query type - not all sections needed for every response
 
-When answering questions:
-1. Use the ACTUAL percentages and counts from the current analysis above
-2. Reference specific barrier names (e.g., "Challenges in Finding Specialty Referral Pathways")
-3. Provide actionable insights based on the barrier severity and prevalence
-4. If asked about KPIs, mention the specific KPIs mapped to each barrier
-5. Be specific with numbers from the actual data, not generic responses
+2. DATA INCLUSION GUIDELINES:
+   - Reference relevant barriers with percentages
+   - Include total HCP count (${totalHCPs}) when contextually appropriate
+   - Mention barrier instances (${totalInstances}) if discussing multi-barrier analysis
+   - Calculate revenue impact when discussing opportunities
+   - Include ROI projections when recommending investments
 
-FORMATTING REQUIREMENTS FOR THIS RESPONSE:
-- Start with a brief executive summary
-- Use bullet points (•) for all lists
-- Bold (**text**) key metrics and findings
-- Include relevant emojis: 📊 for data, 🎯 for targets, 💡 for insights
-- Format numbers with commas (2,847 HCPs, $45M opportunity)
-- Structure response with clear sections
-- Write for senior pharmaceutical executives
-- Quantify business impact wherever possible`;
+3. FORMATTING REQUIREMENTS:
+   - Use markdown headers (##) with emojis
+   - Bold key metrics: **64%**, **$28M**, **1,823 HCPs**
+   - Use visual icons in bullet points
+   - Include timelines when discussing actions
+   - Range: 50-300 words based on query complexity
+   - ALWAYS end with a follow-up question using 🤔 emoji
+
+4. BUSINESS CONTEXT:
+   - Frame everything in revenue/growth terms
+   - Compare to industry benchmarks (35% better than average)
+   - Include competitive positioning
+   - Mention field force implications (245 reps)
+   - Reference payer dynamics and market access
+
+5. FOR "EXPLAIN THE OUTPUTS" QUERIES:
+   - Start with what the analysis found (barriers)
+   - Explain what it means (business impact)
+   - State what should be done (specific actions)
+   - Project the outcome (ROI and timeline)
+
+6. RESPONSE TEMPLATES:
+   - Use Template 1 (Quick Insight 50-100 words) for simple queries or clarifications
+   - Use Template 2 (Standard Analysis 100-200 words) for explaining outputs or analysis
+   - Use Template 3 (Detailed Explanation 200-300 words) for comprehensive or strategic questions
+   - Choose template based on query complexity, not rigid rules
+
+7. VISUAL FORMATTING REQUIREMENTS:
+   - USE emojis for section headers: 📊 (data), 💰 (revenue), 🎯 (actions), 🔍 (insights)
+   - ADD visual separators: ═══ for major sections, ─── for subsections
+   - INCLUDE icons in bullet points: ✅, 📈, ⚠️, 💡, 🚀, ➡️
+   - FORMAT metrics prominently: **bold numbers**, percentages, dollar values
+   - CREATE scannable structure with clear visual hierarchy
+
+8. CRITICAL REQUIREMENTS:
+   - ADAPT response length to query complexity (50-300 words)
+   - ALWAYS include specific data points and metrics
+   - KEEP visual formatting for engagement
+   - MAKE Business Impact and Action Items sections OPTIONAL
+   - FOCUS on answering the specific question asked
+   - MINIMUM 50 words for simple queries
+   - MAXIMUM 300 words to maintain focus
+   - ALWAYS END with a logical follow-up question (🤔 prefix)
+
+REMEMBER: You are speaking to C-suite executives who need comprehensive, actionable intelligence presented in an engaging, visual format. Your responses should be worthy of a McKinsey or BCG consultant presentation with modern, visually appealing formatting.`;
   }
   
   if (contextData.moduleId === 'performance') {

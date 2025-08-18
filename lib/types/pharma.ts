@@ -39,6 +39,61 @@ export interface Barrier {
   contentThemes: string[];
 }
 
+// Custom barrier interface for dynamic barriers
+export interface CustomBarrier extends Omit<Barrier, 'kpiMapping'> {
+  isCustom: boolean;
+  kpiMapping: string[] | {
+    kpiName: string;
+    weight: number;
+    thresholds: {
+      high: number;
+      medium: number;
+      low: number;
+    };
+  }[];
+  inferenceLogic?: string; // Description of how to infer this barrier
+}
+
+// Module rerun request for dynamic modifications
+export interface ModuleRerunRequest {
+  moduleId: string;
+  sessionId: string;
+  modifications: {
+    // Persona module modifications
+    addBarriers?: CustomBarrier[];
+    removeBarriers?: string[];
+    adjustWeights?: Record<string, number>;
+    filters?: {
+      territory?: string;
+      specialty?: string;
+      tier?: string;
+    };
+    thresholds?: {
+      minBarrierScore?: number;
+      minConfidence?: number;
+    };
+    // Potential prediction module modifications
+    depthWeight?: number; // 0-1, weight for depth vs breadth
+    breadthWeight?: number; // 0-1, weight for breadth vs depth
+    modelType?: 'random_forest' | 'xgboost' | 'ensemble';
+    confidenceThreshold?: number; // Minimum confidence for predictions
+    featureWeights?: {
+      barrierImpact?: number;
+      performanceHistory?: number;
+      territoryFactors?: number;
+    };
+    features?: {
+      useBarrierProfile?: boolean;
+      usePerformanceHistory?: boolean;
+      useEngagementData?: boolean;
+      useTerritoryFactors?: boolean;
+      useCompetitiveIntel?: boolean;
+    };
+  };
+  preserveState: boolean;
+  reasoning?: string; // Why the user wants this modification
+}
+
 export const PHARMA_BARRIERS: Barrier[] = [
   {
     id: 'B001',

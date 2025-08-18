@@ -49,10 +49,10 @@ export const customerPriorityWorkflow: Workflow = {
       module: 'persona',
       reasoning: [
         'Accessing comprehensive HCP database (2,847 HCPs)',
-        'Analyzing prescribing patterns for barrier signals',
-        'Running probabilistic barrier detection models',
-        'Mapping HCPs to 5 primary barriers',
-        'Calculating barrier prevalence and severity scores'
+        'Analyzing prescribing patterns and KPIs for barrier signals',
+        'Running probabilistic barrier inference models',
+        'Defining barrier based customer persona',
+        'Developing outputs and summarizing results'
       ],
       data: {
         tools: ['Barrier Detection ML Model', 'Pattern Recognition Engine', 'HCP Behavioral Analytics'],
@@ -61,19 +61,20 @@ export const customerPriorityWorkflow: Workflow = {
     },
     {
       agent: 'customer',
-      action: 'Performance Metrics - Historical Analysis',
+      action: 'Performance Metrics - Lagging Indicators Analysis',
       status: 'pending',
       module: 'performance',
       reasoning: [
-        'Selecting KPIs based on brand objectives',
-        'Processing 24 months of historical data',
-        'Calculating market share and growth metrics',
-        'Segmenting HCPs by performance quintiles',
-        'Identifying performance trends and patterns'
+        'Selecting lagging KPIs based on historical performance',
+        'Processing 24 months of actual historical data',
+        'Analyzing historical brand and market sales',
+        'Calculating Customer Engagement Index (CEI)',
+        'Evaluating claims and referral patterns',
+        'Segmenting HCPs by historical performance'
       ],
       data: {
-        tools: ['KPI Calculator', 'Trend Analysis Engine', 'Competitive Intelligence'],
-        metrics: ['Market Share', 'Growth Rate', 'Prescription Volume', 'Patient Retention']
+        tools: ['Historical Data Analyzer', 'CEI Calculator', 'Claims Analysis Engine'],
+        metrics: ['Historical Brand Sales', 'Historical Market Sales', 'CEI Score', 'Claims Initiated', 'Referrals Initiated']
       }
     },
     {

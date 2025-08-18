@@ -4,6 +4,9 @@ import { CustomerPlanningAgent } from '@/lib/agents/customer-planning/agent';
 import { PrismaClient } from '@prisma/client';
 import { AgentContext } from '@/lib/agents/enhanced-base-agent';
 import { v4 as uuidv4 } from 'uuid';
+import { centralDataService } from '@/lib/services/central-data-service';
+import { PerformanceMetricsEngine } from '@/lib/agents/customer-planning/performance-metrics-engine';
+import { PotentialPredictionEngine } from '@/lib/agents/customer-planning/potential-prediction-engine';
 
 const prisma = new PrismaClient();
 
@@ -83,11 +86,10 @@ export async function POST(req: NextRequest) {
                 outputData: analysis,
                 reasoningTrace: analysis.thinking || [
                   'Accessing comprehensive HCP database (2,847 HCPs)',
-                  'Analyzing prescribing patterns for barrier signals',
-                  'Running probabilistic barrier detection models',
-                  'Mapping HCPs to 5 primary barriers',
-                  'Calculating barrier prevalence and severity scores',
-                  'Finding correlations and generating insights',
+                  'Analyzing prescribing patterns and KPIs for barrier signals',
+                  'Running probabilistic barrier inference models',
+                  'Defining barrier based customer persona',
+                  'Developing outputs and summarizing results',
                 ],
                 toolsUsed: ['runBarrierAnalysis', 'findCorrelations', 'generateInsights'],
                 executionTimeMs: Date.now() - startTime,
@@ -149,8 +151,53 @@ export async function POST(req: NextRequest) {
           },
           
           potential: async () => {
-            // Execute potential module with ML predictions
-            const opportunities = await agent.executeModule('potential', moduleParams, context);
+            // Execute potential module with real ML predictions using PotentialPredictionEngine
+            const predictionEngine = PotentialPredictionEngine.getInstance();
+            
+            // Get configuration from parameters
+            const config = moduleParams?.config || {};
+            
+            // Run the analysis
+            const analysis = await predictionEngine.analyzePotential(config);
+            
+            // Store predictions in central data service
+            await centralDataService.storePotentialPredictions(
+              analysis.predictions.map(p => ({
+                hcpId: p.hcpId,
+                depthOpportunity: p.depthOpportunity,
+                breadthOpportunity: p.breadthOpportunity,
+                totalOpportunity: p.totalOpportunity,
+                modelVersion: 'v1.0',
+                configuration: analysis.configuration,
+                riskFactors: p.riskFactors,
+                recommendedActions: p.recommendedActions
+              }))
+            );
+            
+            // Format results for module execution storage
+            const opportunities = {
+              totalOpportunity: analysis.totalOpportunity,
+              averageConfidence: analysis.avgConfidence,
+              modelAccuracy: analysis.modelMetrics.accuracy,
+              segmentBreakdown: analysis.segments.map(s => ({
+                name: s.name,
+                hcpCount: s.hcpCount,
+                avgDepthScore: s.avgDepthScore,
+                avgBreadthScore: s.avgBreadthScore,
+                totalOpportunity: s.totalOpportunity
+              })),
+              topOpportunities: analysis.predictions
+                .sort((a, b) => b.totalOpportunity - a.totalOpportunity)
+                .slice(0, 10)
+                .map(p => ({
+                  hcpId: p.hcpId,
+                  hcpName: p.hcpName,
+                  totalOpportunity: p.totalOpportunity,
+                  depthScore: p.depthOpportunity.score,
+                  breadthScore: p.breadthOpportunity.score
+                })),
+              insights: analysis.insights
+            };
             
             await prisma.moduleExecution.create({
               data: {
@@ -159,14 +206,16 @@ export async function POST(req: NextRequest) {
                 inputParams: moduleParams || {},
                 outputData: opportunities,
                 reasoningTrace: [
-                  'Configuring breadth and depth prediction models',
-                  'Feature engineering from historical data',
-                  'Training ensemble models (Random Forest + XGBoost)',
-                  'Calculating opportunity scores per HCP',
-                  'Validating predictions against holdout set',
+                  'Loading HCP data from central data service (2,847 HCPs)',
+                  'Extracting ML features from barrier profiles and performance history',
+                  'Running ensemble prediction models (Random Forest + XGBoost)',
+                  'Calculating depth opportunity (increased Rx per patient)',
+                  'Calculating breadth opportunity (new patient acquisition)',
+                  'Generating opportunity segments and insights',
+                  'Storing predictions in central data service for downstream modules'
                 ],
-                toolsUsed: ['calculateOpportunities'],
-                executionTimeMs: 3000,
+                toolsUsed: ['PotentialPredictionEngine', 'centralDataService', 'MLFeatureExtractor'],
+                executionTimeMs: Date.now() - startTime,
                 status: 'completed',
               },
             });
