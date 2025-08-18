@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { genAI } from '@/lib/ai/gemini-client';
+import { getGeminiClient } from '@/lib/ai/gemini-client';
 
 // Health check endpoint for Gemini API status
 export async function GET(request: NextRequest) {
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check 2: Client Initialization
+    const genAI = getGeminiClient();
     healthStatus.checks.clientInitialized = !!genAI;
     if (!healthStatus.checks.clientInitialized) {
       healthStatus.suggestions.push('Gemini client failed to initialize - check API key');

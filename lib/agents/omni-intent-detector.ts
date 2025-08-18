@@ -1,4 +1,4 @@
-import { geminiFlash } from '@/lib/gemini';
+import { getGeminiFlash } from '@/lib/gemini';
 import { agentMappings, AgentMapping, AgentModule } from './agent-module-mappings';
 
 export interface IntentDetectionResult {
@@ -49,6 +49,7 @@ Return ONLY valid JSON. Be specific about modules when the query clearly indicat
 
 export async function detectIntentWithAI(query: string): Promise<IntentDetectionResult> {
   try {
+    const geminiFlash = getGeminiFlash();
     if (!geminiFlash) {
       throw new Error('Gemini API not configured. Please check your API key.');
     }

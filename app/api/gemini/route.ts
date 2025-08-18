@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { geminiPro } from '@/lib/gemini';
+import { getGeminiPro } from '@/lib/gemini';
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Prompt is required' }, { status: 400 });
     }
 
+    const geminiPro = getGeminiPro();
     if (!geminiPro) {
       return NextResponse.json({ 
         error: 'Gemini API not configured. Please check your API key.' 

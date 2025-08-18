@@ -1,4 +1,4 @@
-import { geminiPro } from '@/lib/gemini';
+import { getGeminiPro } from '@/lib/gemini';
 
 export interface AgentConfig {
   name: string;
@@ -22,6 +22,7 @@ export abstract class BaseAgent {
   }
 
   protected async executePrompt(userPrompt: string): Promise<string> {
+    const geminiPro = getGeminiPro();
     if (!geminiPro) {
       throw new Error('Gemini API not configured. Please check your API key.');
     }

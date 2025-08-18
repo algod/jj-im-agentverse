@@ -73,8 +73,8 @@ export function getGeminiClient(): GoogleGenerativeAI | null {
   }
 }
 
-// For backward compatibility - but this will now be dynamic
-export const genAI = getGeminiClient();
+// Note: Use getGeminiClient() function instead of cached export
+// All clients are now dynamic and will check for API key on each use
 
 // Dynamic model creation function
 export function getGeminiProModel(temperature: number = 0.7) {
@@ -115,8 +115,7 @@ export function getGeminiProModel(temperature: number = 0.7) {
   });
 }
 
-// For backward compatibility
-export const geminiProModel = getGeminiProModel();
+// Note: Use getGeminiProModel() function instead of cached export
 
 export interface AgentChatMessage {
   role: 'user' | 'model';
@@ -569,14 +568,13 @@ export function validateAgentMessage(agentId: string, message: string): {
   return validation;
 }
 
-// Legacy compatibility exports
-export const geminiPro = geminiProModel;
-export const geminiProWithTools = geminiProModel;
+// Note: Legacy exports removed - use getGeminiClient() and getGeminiProModel() functions instead
 
 export async function streamGeminiResponse(prompt: string) {
-  if (!geminiProModel) {
+  const model = getGeminiProModel();
+  if (!model) {
     throw new Error('Gemini model not available. Please check your API key configuration.');
   }
-  const result = await geminiProModel.generateContentStream(prompt);
+  const result = await model.generateContentStream(prompt);
   return result.stream;
 }
