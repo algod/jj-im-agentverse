@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { getGeminiClient } from '@/lib/ai/gemini-client';
 
 // Debug endpoint to test Gemini API configuration
 export async function GET(request: NextRequest) {
@@ -53,16 +54,17 @@ export async function GET(request: NextRequest) {
       debugInfo.details.apiKeyPrefix = apiKey.substring(0, 8) + '...';
     }
 
-    // Step 3: Test Gemini client initialization
+    // Step 3: Test Gemini client initialization using shared logic
     if (debugInfo.checks.apiKeyValid) {
       try {
-        const genAI = new GoogleGenerativeAI(apiKey!);
-        debugInfo.checks.geminiClientInit = true;
-        
-        // Step 4: Test model creation
-        try {
-          const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
-          debugInfo.checks.modelCreation = true;
+        const genAI = getGeminiClient();
+        if (genAI) {
+          debugInfo.checks.geminiClientInit = true;
+          
+          // Step 4: Test model creation
+          try {
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+            debugInfo.checks.modelCreation = true;
           
           // Step 5: Test basic prompt
           try {
@@ -88,6 +90,9 @@ export async function GET(request: NextRequest) {
             name: modelError.name,
             message: modelError.message
           };
+        }
+        } else {
+          debugInfo.errors.push('Client initialization returned null - API key issues detected');
         }
       } catch (clientError: any) {
         debugInfo.errors.push(`Client initialization failed: ${clientError.message}`);

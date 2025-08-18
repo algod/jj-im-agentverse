@@ -39,57 +39,84 @@ const getApiKey = (): string => {
   return apiKey;
 };
 
-const API_KEY = getApiKey();
+// Dynamic client initialization - no module-level caching
+let cachedClient: GoogleGenerativeAI | null = null;
+let cacheTimestamp: number = 0;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-// Initialize with error handling
-const initializeGenAI = () => {
-  if (!API_KEY) {
-    console.warn('[Gemini] Client initialized without API key - using fallback mode');
+export function getGeminiClient(): GoogleGenerativeAI | null {
+  const now = Date.now();
+  
+  // Check if we have a valid cached client
+  if (cachedClient && (now - cacheTimestamp) < CACHE_DURATION) {
+    return cachedClient;
+  }
+  
+  // Get fresh API key (don't cache this)
+  const apiKey = getApiKey();
+  
+  if (!apiKey) {
+    console.warn('[Gemini] No valid API key available - using fallback mode');
+    cachedClient = null;
     return null;
   }
+  
   try {
-    const client = new GoogleGenerativeAI(API_KEY);
-    console.log('[Gemini] ✅ GoogleGenerativeAI client created successfully');
-    return client;
+    cachedClient = new GoogleGenerativeAI(apiKey);
+    cacheTimestamp = now;
+    console.log('[Gemini] ✅ Fresh GoogleGenerativeAI client created successfully');
+    return cachedClient;
   } catch (error) {
-    console.error('[Gemini] ❌ Failed to initialize Gemini client:', error);
+    console.error('[Gemini] ❌ Failed to create Gemini client:', error);
+    cachedClient = null;
     return null;
   }
-};
+}
 
-export const genAI = initializeGenAI();
+// For backward compatibility - but this will now be dynamic
+export const genAI = getGeminiClient();
 
-// Enhanced Gemini 2.5 Pro client configuration optimized for pharmaceutical intelligence
-export const geminiProModel = genAI?.getGenerativeModel({ 
-  model: 'gemini-2.5-pro', // Gemini 2.5 Pro with advanced reasoning capabilities
-  generationConfig: {
-    temperature: 0.7, // Balanced for reasoning and creativity
-    topK: 40,
-    topP: 0.95,
-    maxOutputTokens: 65536, // Leverage Gemini 2.5 Flash's higher output limit
-    candidateCount: 1,
-    stopSequences: [],
-    responseMimeType: "text/plain",
-  },
-  safetySettings: [
-    {
-      category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-      threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+// Dynamic model creation function
+export function getGeminiProModel(temperature: number = 0.7) {
+  const client = getGeminiClient();
+  if (!client) {
+    return null;
+  }
+  
+  return client.getGenerativeModel({ 
+    model: 'gemini-2.5-pro', // Gemini 2.5 Pro with advanced reasoning capabilities
+    generationConfig: {
+      temperature, // Balanced for reasoning and creativity
+      topK: 40,
+      topP: 0.95,
+      maxOutputTokens: 65536, // Leverage Gemini 2.5 Pro's higher output limit
+      candidateCount: 1,
+      stopSequences: [],
+      responseMimeType: "text/plain",
     },
-    {
-      category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-      threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-    },
-    {
-      category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-      threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-    },
-    {
-      category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-      threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-    },
-  ],
-});
+    safetySettings: [
+      {
+        category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+        threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+        threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+      },
+      {
+        category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+        threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
+      },
+    ],
+  });
+}
+
+// For backward compatibility
+export const geminiProModel = getGeminiProModel();
 
 export interface AgentChatMessage {
   role: 'user' | 'model';
@@ -127,15 +154,16 @@ export class AgentChatSession {
     const agentConfig = getAgentConfig(config.agentId);
     const temperature = config.temperature || agentConfig.temperature;
     
-    // Create model instance optimized for pharmaceutical intelligence
-    if (!genAI) {
+    // Create model instance with dynamic client initialization
+    const client = getGeminiClient();
+    if (!client) {
       this.modelAvailable = false;
-      console.error(`[Gemini][${this.agentId}] Client not initialized - API key missing or invalid`);
+      console.error(`[Gemini][${this.agentId}] Client not available - API key missing or invalid`);
       console.warn(`[Gemini][${this.agentId}] Chat session will use fallback responses`);
       this.model = null;
     } else {
       try {
-        this.model = genAI.getGenerativeModel({ 
+        this.model = client.getGenerativeModel({ 
           model: 'gemini-2.5-pro',
           generationConfig: {
             temperature,
@@ -148,7 +176,7 @@ export class AgentChatSession {
           systemInstruction: this.systemPrompt,
         });
         this.modelAvailable = true;
-        console.log(`[Gemini][${this.agentId}] Model initialized successfully`);
+        console.log(`[Gemini][${this.agentId}] Model initialized successfully with fresh client`);
       } catch (error) {
         this.modelAvailable = false;
         this.model = null;
