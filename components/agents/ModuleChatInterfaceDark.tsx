@@ -7,6 +7,20 @@ import { appleTheme } from '@/components/design-system/AppleTheme';
 import { AppleButton } from '@/components/design-system/AppleButton';
 import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 
+// Helper function to format markdown-style responses
+function formatMarkdownResponse(text: string): string {
+  return text
+    // Bold text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Bullet points
+    .replace(/^• /gm, '<span style="margin-left: 20px;">• </span>')
+    // Line breaks for better formatting
+    .replace(/\n/g, '<br/>')
+    // Numbers with commas (already in response)
+    // Preserve emojis and special characters
+    ;
+}
+
 interface Message {
   id: string;
   role: 'user' | 'assistant';
@@ -122,10 +136,12 @@ export function ModuleChatInterfaceDark({
         },
         body: JSON.stringify({
           message: query,
-          conversationHistory: messages.map(m => ({
-            role: m.role,
-            content: m.content
-          })),
+          conversationHistory: messages
+            .filter(m => m.id !== '1') // Filter out the initial welcome message
+            .map(m => ({
+              role: m.role === 'assistant' ? 'model' : m.role,
+              parts: [{ text: m.content }]
+            })),
           contextData,
           stream: false
         }),
@@ -273,13 +289,26 @@ export function ModuleChatInterfaceDark({
                   border: message.role === 'assistant' ? `1px solid ${appleTheme.colors.border.default}` : 'none',
                 }}
               >
-                <p style={{ 
-                  color: message.role === 'user' ? '#fff' : appleTheme.colors.text.primary,
-                  fontSize: '13px',
-                  lineHeight: '1.5',
-                }}>
-                  {message.content}
-                </p>
+                {message.role === 'assistant' ? (
+                  <div 
+                    style={{ 
+                      color: appleTheme.colors.text.primary,
+                      fontSize: '13px',
+                      lineHeight: '1.6',
+                    }}
+                    dangerouslySetInnerHTML={{ 
+                      __html: formatMarkdownResponse(message.content) 
+                    }}
+                  />
+                ) : (
+                  <p style={{ 
+                    color: '#fff',
+                    fontSize: '13px',
+                    lineHeight: '1.5',
+                  }}>
+                    {message.content}
+                  </p>
+                )}
                 <p style={{ 
                   color: message.role === 'user' ? 'rgba(255,255,255,0.7)' : appleTheme.colors.text.muted,
                   fontSize: '10px',

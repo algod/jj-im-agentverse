@@ -253,22 +253,33 @@ export class AgentChatSession {
     }
     
     try {
-      this.chatSession = this.model.startChat({
-        history: this.conversationHistory,
+      // Ensure conversation history starts with user message for Gemini
+      const validHistory = this.conversationHistory.filter((msg, index) => {
+        // Keep only if it's a user message or if there's already a user message before it
+        if (index === 0) return msg.role === 'user';
+        return true;
       });
-      console.log(`[Gemini][${this.agentId}] Chat session initialized`);
+      
+      this.chatSession = this.model.startChat({
+        history: validHistory,
+      });
+      console.log(`[Gemini][${this.agentId}] Chat session initialized with ${validHistory.length} messages`);
     } catch (error) {
       console.error(`[Gemini][${this.agentId}] Failed to initialize chat session:`, error);
       this.modelAvailable = false; // Mark as unavailable
+      this.chatSession = null;
     }
   }
 
   async sendMessage(message: string): Promise<string> {
     // Check if model is available first
     if (!this.modelAvailable) {
-      console.warn(`[Gemini][${this.agentId}] Model unavailable, returning fallback response`);
+      console.warn(`[Gemini][${this.agentId}] ⚠️ Model unavailable, using fallback response (check API key)`);
+      console.log(`[Gemini][${this.agentId}] Message: "${message.substring(0, 50)}..."`);
       return this.getFallbackResponse(message);
     }
+    
+    console.log(`[Gemini][${this.agentId}] ✅ Using Gemini 2.5 Pro for response`);
 
     if (!this.chatSession) {
       await this.initializeChat();

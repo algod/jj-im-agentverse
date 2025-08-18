@@ -69,6 +69,7 @@ export async function POST(
     }
 
     // Initialize agent chat session
+    console.log(`[API][${agentId}] Initializing chat session with Gemini...`);
     const chatSession = new AgentChatSession({
       systemPrompt,
       agentId,
@@ -82,7 +83,10 @@ export async function POST(
       const stream = new ReadableStream({
         async start(controller) {
           try {
+            console.log(`[API][${agentId}] Starting streaming response...`);
+            let chunkCount = 0;
             for await (const chunk of chatSession.sendMessageStream(enhancedMessage)) {
+              chunkCount++;
               const data = JSON.stringify({ 
                 chunk, 
                 agentId,
@@ -90,6 +94,7 @@ export async function POST(
               }) + '\n';
               controller.enqueue(encoder.encode(data));
             }
+            console.log(`[API][${agentId}] Streaming complete, sent ${chunkCount} chunks`);
           } catch (error) {
             console.error(`Streaming error for agent ${agentId}:`, error);
             const errorData = JSON.stringify({ 
@@ -183,9 +188,17 @@ function formatContextForPrompt(contextData: any): string {
   if (contextData.moduleResults) {
     if (contextData.moduleId === 'persona' && contextData.moduleResults.barriers_identified) {
       formattedContext += `\nCurrent Barrier Analysis:\n`;
-      contextData.moduleResults.barriers_identified.forEach((barrier: any) => {
-        formattedContext += `- ${barrier.barrier}: ${barrier.percentage}% (${barrier.count} HCPs)\n`;
-      });
+      // Handle both array and object formats
+      if (Array.isArray(contextData.moduleResults.barriers_identified)) {
+        contextData.moduleResults.barriers_identified.forEach((barrier: any) => {
+          formattedContext += `- ${barrier.barrier}: ${barrier.percentage}% (${barrier.count} HCPs)\n`;
+        });
+      } else {
+        // Handle object format
+        Object.entries(contextData.moduleResults.barriers_identified).forEach(([name, data]: [string, any]) => {
+          formattedContext += `- ${name}: ${data.percentage}% (${data.count} HCPs)\n`;
+        });
+      }
       formattedContext += `Total HCPs Analyzed: ${contextData.moduleResults.total_hcps || 2847}\n`;
       formattedContext += `Analysis Confidence: ${contextData.moduleResults.confidence || 89}%\n`;
     }
@@ -197,9 +210,22 @@ function formatContextForPrompt(contextData: any): string {
 // Helper function to get module-specific context enhancements
 function getModuleContextEnhancement(contextData: any): string {
   if (contextData.moduleId === 'persona') {
+    const barrierData = contextData.moduleResults?.barriers_identified || {};
+    const topBarriers = Object.entries(barrierData)
+      .sort((a: any, b: any) => (b[1]?.percentage || 0) - (a[1]?.percentage || 0))
+      .slice(0, 3);
+    
     return `
 CURRENT MODULE CONTEXT - Persona Analysis:
-You are currently helping with the Persona Analysis module which focuses on barrier detection and analysis.
+You are currently helping with the Persona Analysis module which focuses on barrier detection and analysis for pharmaceutical HCP engagement.
+
+CURRENT ANALYSIS RESULTS:
+- Total HCPs Analyzed: ${contextData.moduleResults?.total_hcps || 2847}
+- Analysis Confidence: ${contextData.moduleResults?.confidence || 89}%
+- Top Barriers Identified:
+${topBarriers.map(([barrier, data]: [string, any], idx) => 
+  `  ${idx + 1}. ${barrier}: ${data?.percentage || 0}% prevalence (${data?.count || 0} HCPs)`
+).join('\n')}
 
 BARRIER DEFINITIONS AND KPI MAPPINGS:
 ${PHARMA_BARRIERS.map(barrier => `
@@ -210,17 +236,28 @@ ${barrier.id} - ${barrier.name}:
 - Recommended Actions: ${barrier.recommendedActions.slice(0, 2).join(', ')}
 `).join('')}
 
-KEY INSIGHTS:
+KEY INSIGHTS FOR YOUR RESPONSES:
 - Multi-barrier analysis: Average 2.3 barriers per HCP
 - Field feedback is weighted 2x higher than algorithmic inference
-- Current analysis covers 2,847 HCPs
+- Current analysis covers ${contextData.moduleResults?.total_hcps || 2847} HCPs
 - Barrier prevalence varies by specialty and territory
 
 When answering questions:
-1. Reference specific barrier names and their KPIs
-2. Use the actual data from the current analysis when available
-3. Explain the multi-barrier nature of HCP challenges
-4. Mention field feedback weighting when discussing confidence scores`;
+1. Use the ACTUAL percentages and counts from the current analysis above
+2. Reference specific barrier names (e.g., "Challenges in Finding Specialty Referral Pathways")
+3. Provide actionable insights based on the barrier severity and prevalence
+4. If asked about KPIs, mention the specific KPIs mapped to each barrier
+5. Be specific with numbers from the actual data, not generic responses
+
+FORMATTING REQUIREMENTS FOR THIS RESPONSE:
+- Start with a brief executive summary
+- Use bullet points (•) for all lists
+- Bold (**text**) key metrics and findings
+- Include relevant emojis: 📊 for data, 🎯 for targets, 💡 for insights
+- Format numbers with commas (2,847 HCPs, $45M opportunity)
+- Structure response with clear sections
+- Write for senior pharmaceutical executives
+- Quantify business impact wherever possible`;
   }
   
   if (contextData.moduleId === 'performance') {
