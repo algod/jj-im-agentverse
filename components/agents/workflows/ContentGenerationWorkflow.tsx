@@ -70,7 +70,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
   console.log('[ContentGenerationWorkflow] Current step:', currentWorkflow.currentStep);
   console.log('[ContentGenerationWorkflow] Current step data:', currentWorkflow.steps[currentWorkflow.currentStep]);
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       blueprint: {
         requirements_analyzed: 47,
@@ -184,7 +184,8 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const COLORS = ['#6366F1', '#8B5CF6', '#EC4899', '#10B981', '#F59E0B'];

@@ -65,7 +65,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       reception: {
         data_received: {
@@ -195,7 +195,8 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EF4444'];

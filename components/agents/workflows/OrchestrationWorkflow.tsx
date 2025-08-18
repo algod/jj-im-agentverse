@@ -66,7 +66,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       journey: {
         templates: [
@@ -174,7 +174,8 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const renderModuleVisualization = (moduleId: string, results: any) => {

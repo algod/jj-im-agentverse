@@ -66,7 +66,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       context: {
         territory_overview: {
@@ -263,7 +263,8 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const COLORS = ['#002B5C', '#10B981', '#8B5CF6', '#F59E0B', '#3B82F6'];

@@ -65,7 +65,7 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       standards: {
         criteria_defined: 15,
@@ -195,7 +195,8 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const COLORS = ['#10B981', '#F59E0B', '#EF4444'];

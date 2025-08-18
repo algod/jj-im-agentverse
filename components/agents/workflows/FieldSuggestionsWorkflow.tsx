@@ -66,7 +66,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
 
-  const generateModuleResults = (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       detection: {
         triggers_configured: 7,
@@ -250,7 +250,8 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
       }
     };
 
-    return results[moduleId];
+    // Return a Promise to match the expected async behavior
+    return Promise.resolve(results[moduleId]);
   };
 
   const COLORS = ['#3B82F6', '#8B5CF6', '#F59E0B', '#10B981', '#EF4444'];
