@@ -3,7 +3,7 @@
 
 import { 
   HCP, 
-  EngagementHistory,
+  Engagement,
   HCPBarrierProfile,
   PHARMA_BARRIERS
 } from '@/lib/types/pharma';
@@ -162,14 +162,57 @@ export class PreferenceMappingEngine {
     const analysisConfig = { ...this.defaultConfig, ...config };
     
     // Get HCP data
-    const hcpList = hcpIds 
+    const masterHcpList = hcpIds 
       ? await centralDataService.getHCPsByIds(hcpIds)
       : await centralDataService.getMasterHCPList();
     
+    // Convert HCPMasterRecord to HCP format for compatibility
+    const hcpList: HCP[] = masterHcpList.map(master => ({
+      id: master.id,
+      name: master.name,
+      npi: master.npi,
+      specialty: master.specialty,
+      territory: master.territory,
+      region: master.region,
+      tier: (master.tier as 'A' | 'B' | 'C' | 'D') || 'B',
+      segment: master.segment || '',
+      degree: 'MD',
+      address: {
+        street: '123 Medical Center Dr',
+        city: 'Healthcare City',
+        state: 'HC',
+        zip: '12345'
+      },
+      practice: {
+        name: `${master.name} Practice`,
+        type: 'Private Practice' as const,
+        size: 'Medium' as const
+      },
+      decile: 5
+    }));
+    
     // Get barrier profiles from Module 1
-    const barrierProfiles = await centralDataService.getBarrierProfiles(
+    const barrierProfileRecords = await centralDataService.getBarrierProfiles(
       hcpList.map(h => h.id)
     );
+    
+    // Convert BarrierProfileRecord to HCPBarrierProfile
+    const barrierProfiles: HCPBarrierProfile[] = barrierProfileRecords.map((record, index) => ({
+      hcpId: record.hcpId,
+      hcpName: hcpList[index]?.name || 'Unknown HCP',
+      analysisDate: record.analysisDate,
+      barriers: record.barriers.map(b => ({
+        ...b,
+        name: PHARMA_BARRIERS.find(pb => pb.id === b.barrierId)?.name || b.barrierId,
+        dataPoints: [],
+        fieldConfirmed: false
+      })),
+      primaryBarrier: record.primaryBarrier,
+      secondaryBarriers: record.secondaryBarriers,
+      barrierCount: record.barrierCount,
+      totalOpportunityIfResolved: 0, // Default value
+      recommendedInterventions: [] // Default value
+    }));
     
     // Get engagement history for each HCP
     const engagementPromises = hcpList.map(hcp => 
@@ -493,7 +536,7 @@ export class PreferenceMappingEngine {
     
     for (const barrier of barrierProfile.barriers) {
       const effectiveness = channelBarrierMap[channel]?.[barrier.barrierId] || 50;
-      const weight = barrier.severity / 5; // Normalize severity to 0-1
+      const weight = barrier.impact; // Use impact as weight (already 0-1)
       totalAlignment += effectiveness * weight;
       totalWeight += weight;
     }
@@ -606,7 +649,7 @@ export class PreferenceMappingEngine {
     
     // Barrier-specific recommendations
     if (barrierProfile && barrierProfile.primaryBarrier) {
-      const barrier = PHARMA_BARRIERS[barrierProfile.primaryBarrier];
+      const barrier = PHARMA_BARRIERS.find(b => b.id === barrierProfile.primaryBarrier);
       if (barrier) {
         recommendations.push(`Address ${barrier.name} through targeted engagement`);
       }

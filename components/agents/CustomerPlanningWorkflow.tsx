@@ -570,46 +570,6 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
               </div>
             )}
 
-            {/* Top/Bottom Performers */}
-            <div>
-              <h4 className="text-sm font-medium mb-2" style={{ color: '#ffffff' }}>
-                Performance Leaders & Laggards
-              </h4>
-              <div className="space-y-2">
-                {/* Top Performers */}
-                <div className="p-2 rounded" style={{ backgroundColor: `${moduleConfigs.performance.color.primary}20` }}>
-                  <p className="text-xs font-medium mb-1" style={{ color: moduleConfigs.performance.color.primary }}>
-                    Top 3 Performers
-                  </p>
-                  {results.segments[0]?.topHCPs?.slice(0, 3).map((hcp: any, idx: number) => (
-                    <div key={idx} className="flex justify-between items-center py-1">
-                      <span className="text-xs" style={{ color: '#D1D5DB' }}>
-                        {idx + 1}. {hcp.name}
-                      </span>
-                      <span className="text-xs font-medium" style={{ color: moduleConfigs.performance.color.primary }}>
-                        {Math.round(hcp.score)}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                {/* Bottom Performers */}
-                <div className="p-2 rounded" style={{ backgroundColor: 'rgba(55, 65, 81, 0.3)' }}>
-                  <p className="text-xs font-medium mb-1" style={{ color: '#9CA3AF' }}>
-                    Bottom 3 Performers
-                  </p>
-                  {results.segments[results.segments.length - 1]?.topHCPs?.slice(0, 3).map((hcp: any, idx: number) => (
-                    <div key={idx} className="flex justify-between items-center py-1">
-                      <span className="text-xs" style={{ color: '#D1D5DB' }}>
-                        {idx + 1}. {hcp.name}
-                      </span>
-                      <span className="text-xs font-medium" style={{ color: '#9CA3AF' }}>
-                        {Math.round(hcp.score)}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
 
             {/* Insights */}
             {results.insights && (

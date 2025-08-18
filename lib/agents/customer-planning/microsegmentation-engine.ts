@@ -235,9 +235,34 @@ export class MicrosegmentationEngine {
     analysisConfig = { ...analysisConfig, ...config };
     
     // Get HCP data
-    const hcpList = hcpIds 
+    const masterHcpList = hcpIds 
       ? await centralDataService.getHCPsByIds(hcpIds)
       : await centralDataService.getMasterHCPList();
+    
+    // Convert HCPMasterRecord to HCP format for compatibility
+    const hcpList: HCP[] = masterHcpList.map(master => ({
+      id: master.id,
+      name: master.name,
+      npi: master.npi,
+      specialty: master.specialty,
+      territory: master.territory,
+      region: master.region,
+      tier: (master.tier as 'A' | 'B' | 'C' | 'D') || 'B', // Cast to proper type with fallback
+      segment: master.segment || '',
+      degree: 'MD', // Default value
+      address: {
+        street: '123 Medical Center Dr',
+        city: 'Healthcare City',
+        state: 'HC',
+        zip: '12345'
+      },
+      practice: {
+        name: `${master.name} Practice`,
+        type: 'Private Practice' as const, // Use as const for literal type
+        size: 'Medium' as const // Use as const for literal type
+      },
+      decile: 5 // Default middle decile
+    }));
     
     // Get 4P data from all modules
     const fourPData = await this.collectFourPData(hcpList);
@@ -305,9 +330,29 @@ export class MicrosegmentationEngine {
    * Collect 4P data from all modules
    */
   private async collectFourPData(hcpList: HCP[]): Promise<any> {
-    // Get Persona data (Module 1)
-    const barrierEngine = BarrierInferenceEngine.getInstance();
-    const barrierAnalysis = await barrierEngine.analyzeBarriers();
+    // Get Persona data (Module 1) - Collect barrier data for all HCPs
+    const barrierEngine = new BarrierInferenceEngine();
+    
+    // Create mock data for barrier analysis (in real implementation, this would come from data service)
+    const mockPrescribingData: any[] = [];
+    const mockPatientMix: any = {
+      hcpId: '',
+      totalPatients: 100,
+      newPatients: 20,
+      continuingPatients: 80,
+      switchedPatients: 5,
+      lostPatients: 3
+    };
+    const mockEngagements: any[] = [];
+    
+    const barrierAnalysis = await Promise.all(
+      hcpList.map(hcp => barrierEngine.inferBarriers(
+        hcp, 
+        mockPrescribingData, 
+        { ...mockPatientMix, hcpId: hcp.id },
+        mockEngagements
+      ))
+    );
     
     // Get Performance data (Module 2)
     const performanceEngine = PerformanceMetricsEngine.getInstance();
@@ -322,7 +367,7 @@ export class MicrosegmentationEngine {
     const preferenceAnalysis = await preferenceEngine.analyzePreferences();
     
     return {
-      barriers: barrierAnalysis.hcpProfiles,
+      barriers: barrierAnalysis, // barrierAnalysis is already an array of HCPBarrierProfile
       performance: performanceAnalysis,
       potential: potentialAnalysis.predictions,
       preferences: preferenceAnalysis.profiles
