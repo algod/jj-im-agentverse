@@ -10,7 +10,7 @@ import { centralDataService } from '@/lib/services/central-data-service';
 import { BarrierInferenceEngine } from './barrier-inference-engine';
 import { PerformanceMetricsEngine, PerformanceSegment } from './performance-metrics-engine';
 import { PotentialPredictionEngine, HCPOpportunityPrediction } from './potential-prediction-engine';
-import { PreferenceMappingEngine, HCPPreferenceProfile } from './preference-mapping-engine';
+import { PreferenceMappingEngine, EnhancedPreferenceProfile } from './preference-mapping-engine';
 
 // Configuration interfaces
 export interface MicrosegmentationConfiguration {

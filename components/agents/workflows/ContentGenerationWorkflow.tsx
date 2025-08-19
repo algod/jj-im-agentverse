@@ -205,7 +205,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 {results.segment_coverage.map((item: any) => (
                   <div key={item.segment} className="flex items-center justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>
                       {item.segment}
                     </span>
                     <div className="flex items-center gap-3">
@@ -252,19 +252,19 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 <p className="text-xl font-bold" style={{ color: moduleConfigs.blueprint.color.primary }}>
                   {results.quality_targets.mlr_score}%
                 </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>MLR Target</p>
+                <p className="text-xs" style={{ color: '#6B7280' }}>MLR Target</p>
               </div>
               <div className="text-center p-2 rounded" style={{ backgroundColor: `${moduleConfigs.blueprint.color.primary}10` }}>
                 <p className="text-xl font-bold" style={{ color: moduleConfigs.blueprint.color.primary }}>
                   {results.quality_targets.compliance_rate}%
                 </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Compliance</p>
+                <p className="text-xs" style={{ color: '#6B7280' }}>Compliance</p>
               </div>
               <div className="text-center p-2 rounded" style={{ backgroundColor: `${moduleConfigs.blueprint.color.primary}10` }}>
                 <p className="text-xl font-bold" style={{ color: moduleConfigs.blueprint.color.primary }}>
                   {results.quality_targets.engagement_score}%
                 </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Engagement</p>
+                <p className="text-xs" style={{ color: '#6B7280' }}>Engagement</p>
               </div>
             </div>
           </div>
@@ -296,7 +296,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
               <div className="space-y-2">
                 {results.content_types.map((item: any) => (
                   <div key={item.type} className="flex items-center justify-between">
-                    <span className="text-sm" style={{ color: zsColors.neutral.gray }}>{item.type}</span>
+                    <span className="text-sm" style={{ color: '#6B7280' }}>{item.type}</span>
                     <div className="flex items-center gap-2">
                       <div className="w-24 h-2 bg-gray-100 rounded-full">
                         <motion.div
@@ -361,7 +361,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 {results.segment_adaptation.map((item: any) => (
                   <div key={item.segment} className="p-2 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div className="flex justify-between items-center">
-                      <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{item.segment}</span>
+                      <span className="text-xs" style={{ color: '#6B7280' }}>{item.segment}</span>
                       <span className="text-sm font-bold" style={{ color: moduleConfigs.variants.color.primary }}>
                         {item.variants}
                       </span>
@@ -377,19 +377,19 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                   <p className="text-lg font-bold" style={{ color: moduleConfigs.variants.color.primary }}>
                     {results.optimization_metrics.readability}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Readability</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Readability</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold" style={{ color: moduleConfigs.variants.color.primary }}>
                     {results.optimization_metrics.engagement_potential}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Engagement</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Engagement</p>
                 </div>
                 <div>
                   <p className="text-lg font-bold" style={{ color: moduleConfigs.variants.color.primary }}>
                     {results.optimization_metrics.channel_fit}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Channel Fit</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Channel Fit</p>
                 </div>
               </div>
             </div>
@@ -450,7 +450,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                   }}>
                     {value}%
                   </p>
-                  <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                  <p className="text-xs capitalize" style={{ color: '#6B7280' }}>
                     {key}
                   </p>
                 </div>
@@ -470,7 +470,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 {results.documentation_status.map((item: any) => (
                   <div key={item.type} className="flex items-center justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>
                       {item.type}
                     </span>
                     <div className="flex items-center gap-2">

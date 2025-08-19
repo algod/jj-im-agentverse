@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, TrendingUp, Target, Heart, Layers, Users, Info } from 'lucide-react';
+import { User, TrendingUp, Target, Heart, Layers, Users } from 'lucide-react';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayoutDark';
 import { customerPriorityWorkflow } from '@/lib/workflows/customer-priority-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -9,7 +9,6 @@ import { motion } from 'framer-motion';
 import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 import { PerformanceMetricsEngine } from '@/lib/agents/customer-planning/performance-metrics-engine';
 import { PotentialPredictionEngine } from '@/lib/agents/customer-planning/potential-prediction-engine';
-import { PreferenceMappingEngine } from '@/lib/agents/customer-planning/preference-mapping-engine';
 import { MicrosegmentationEngine } from '@/lib/agents/customer-planning/microsegmentation-engine';
 import {
   BarChart, Bar, LineChart, Line, PieChart as RePieChart, Pie, Cell,
@@ -71,21 +70,42 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
   const [internalWorkflow, setInternalWorkflow] = useState(workflow || customerPriorityWorkflow);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
-  const [showAutoPopulateNotification, setShowAutoPopulateNotification] = useState(false);
-  
-  // Check if workflow was auto-populated
-  React.useEffect(() => {
-    if (currentWorkflow.steps.some((step: any) => step.data?.autoPopulated)) {
-      setShowAutoPopulateNotification(true);
-      setTimeout(() => setShowAutoPopulateNotification(false), 5000);
-    }
-  }, [currentWorkflow]);
+  // Removed auto-populate notification
 
   const [performanceAnalysis, setPerformanceAnalysis] = useState<any>(null);
   const [selectedKPIs, setSelectedKPIs] = useState<string[]>(['historical_rx_volume', 'historical_market_sales', 'cei_score']);
   const [performanceData, setPerformanceData] = useState<any>(null);
   const [potentialAnalysis, setPotentialAnalysis] = useState<any>(null);
   const [potentialData, setPotentialData] = useState<any>(null);
+  
+  // Preference configuration state for rerun capability
+  const [preferenceConfig, setPreferenceConfig] = useState<any>({
+    analysisMethod: 'hybrid',
+    channelWeights: {
+      field: 0.25,
+      email: 0.20,
+      virtual: 0.15,
+      web: 0.15,
+      digital: 0.15,
+      conference: 0.10
+    },
+    contentWeights: {
+      clinicalData: 0.30,
+      caseStudies: 0.25,
+      guidelines: 0.20,
+      patientResources: 0.15,
+      peerInsights: 0.10
+    },
+    engagementFactors: {
+      recencyWeight: 0.35,
+      frequencyWeight: 0.25,
+      responseRateWeight: 0.25,
+      barrierAlignmentWeight: 0.15
+    },
+    minEngagementThreshold: 3,
+    lookbackMonths: 12
+  });
+  const [preferenceResults, setPreferenceResults] = useState<any>(null);
 
   // Load performance data when needed
   useEffect(() => {
@@ -165,26 +185,105 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
   }, []);
 
   const generateModuleResults = async (moduleId: string) => {
-    // Load preference data
+    // Load preference data with comprehensive analysis
     if (moduleId === 'preference') {
       try {
-        const engine = PreferenceMappingEngine.getInstance();
-        const analysis = await engine.analyzePreferences();
+        // Call API instead of using engine directly
+        const response = await fetch('/api/agents/customer-planning/preference', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            config: preferenceConfig,
+            hcpIds: undefined // Will analyze all HCPs
+          }),
+        });
         
-        // Format for display
+        if (!response.ok) {
+          throw new Error('Failed to analyze preferences');
+        }
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+          throw new Error(result.error || 'Analysis failed');
+        }
+        
+        const analysis = result.data;
+        
+        // Format for comprehensive display with new structure
         return {
-          channels: analysis.profiles[0]?.channelPreferences.map(cp => ({
-            channel: cp.channel,
-            score: cp.score
-          })) || [],
-          content_types: analysis.profiles[0]?.contentPreferences.map(cp => cp.contentType) || [],
-          optimal_frequency: `${analysis.optimalMix.frequency} touches/month`,
-          segments: analysis.segments,
+          // Channel effectiveness with pharma-specific channels
+          channel_effectiveness: analysis.channelEffectiveness,
+          
+          // Content effectiveness with consumption metrics
+          content_effectiveness: analysis.contentEffectiveness,
+          
+          // Frequency distribution across segments
+          frequency_distribution: analysis.frequencyDistribution,
+          
+          // Collaborative filtering insights
+          collaborative_insights: analysis.collaborativeInsights,
+          
+          // Optimal mix strategy
+          optimal_mix: analysis.optimalMix,
+          
+          // Preference-based segments
+          segments: analysis.segments.map((seg: any) => ({
+            name: seg.name,
+            description: seg.description,
+            hcpCount: seg.hcpCount,
+            avgEngagementScore: seg.avgEngagementScore,
+            dominantChannels: seg.dominantChannels,
+            dominantContent: seg.dominantContent,
+            characteristics: seg.characteristics,
+            frequencyProfile: seg.frequencyProfile
+          })),
+          
+          // Sample HCP profiles for detailed view
+          sampleProfiles: (analysis.sampleProfiles || []).map((p: any) => ({
+            hcpId: p.hcpId,
+            hcpName: p.hcpName,
+            topChannel: p.topChannel,
+            topContent: p.topContent,
+            frequency: p.frequency,
+            similarHCPs: p.similarHCPs || []
+          })),
+          
+          // Key insights
           insights: analysis.insights,
-          confidence: Math.round(analysis.analysisConfidence * 100)
+          
+          // Analysis metadata
+          confidence: analysis.confidence || 75,
+          configuration: analysis.configuration,
+          totalHCPs: analysis.totalHCPs || 2847
         };
       } catch (error) {
         console.error('Error loading preference data:', error);
+        // Return fallback data if engine fails
+        return {
+          channels: [
+            { channel: 'Field', score: 85, hcpCoverage: 45, barrierCoverage: {} },
+            { channel: 'Email', score: 65, hcpCoverage: 68, barrierCoverage: {} },
+            { channel: 'Virtual', score: 55, hcpCoverage: 42, barrierCoverage: {} },
+            { channel: 'Web', score: 40, hcpCoverage: 35, barrierCoverage: {} }
+          ],
+          content_preferences: [
+            { contentType: 'Clinical Data', affinityScore: 78, engagementRate: 0.68, bestForBarriers: ['B002', 'B005'] },
+            { contentType: 'Case Studies', affinityScore: 72, engagementRate: 0.62, bestForBarriers: [] },
+            { contentType: 'Guidelines', affinityScore: 65, engagementRate: 0.55, bestForBarriers: ['B001', 'B004'] },
+            { contentType: 'Patient Resources', affinityScore: 58, engagementRate: 0.48, bestForBarriers: ['B003'] }
+          ],
+          optimal_frequency: 2.3,
+          optimal_channel_mix: { Field: 40, Email: 25, Virtual: 15, Web: 10, Digital: 10 },
+          optimal_sequencing: ['Field', 'Email', 'Field', 'Virtual'],
+          segments: [],
+          sampleProfiles: [],
+          insights: ['Unable to load full analysis - showing sample data'],
+          confidence: 50,
+          totalHCPs: 2847
+        };
       }
     }
     
@@ -319,16 +418,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         scatter_data: generateScatterData(),
         confidence: 91
       },
-      preference: {
-        channels: [
-          { channel: 'Field', score: 85 },
-          { channel: 'Email', score: 65 },
-          { channel: 'Virtual', score: 55 },
-          { channel: 'Web', score: 40 }
-        ],
-        content_types: ['Clinical Data', 'Case Studies', 'Guidelines', 'Patient Resources'],
-        optimal_frequency: '2.3 touches/month'
-      },
+      preference: null, // Will be loaded dynamically from PreferenceMappingEngine
       microsegmentation: {
         segments_created: 5,
         options: [
@@ -348,6 +438,117 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     };
 
     return results[moduleId];
+  };
+
+  // Handle preference configuration updates from chat interface
+  const handlePreferenceConfigUpdate = async (configType: string, data?: any) => {
+    let newConfig = { ...preferenceConfig };
+    
+    switch (configType) {
+      case 'digital_focus':
+        newConfig.channelWeights = {
+          ...newConfig.channelWeights,
+          digital: 0.25,
+          web: 0.20,
+          email: 0.25,
+          field: 0.15,
+          virtual: 0.10,
+          conference: 0.05
+        };
+        break;
+        
+      case 'field_priority':
+        newConfig.channelWeights = {
+          ...newConfig.channelWeights,
+          field: 0.40,
+          email: 0.20,
+          virtual: 0.15,
+          web: 0.10,
+          digital: 0.10,
+          conference: 0.05
+        };
+        break;
+        
+      case 'barrier_optimized':
+        newConfig.engagementFactors = {
+          ...newConfig.engagementFactors,
+          barrierAlignmentWeight: 0.40,
+          recencyWeight: 0.25,
+          frequencyWeight: 0.20,
+          responseRateWeight: 0.15
+        };
+        break;
+        
+      case 'custom':
+        if (data) {
+          newConfig = { ...newConfig, ...data };
+        }
+        break;
+        
+      default:
+        break;
+    }
+    
+    // Update configuration
+    setPreferenceConfig(newConfig);
+    
+    // Rerun analysis with new configuration via API
+    try {
+      const response = await fetch('/api/agents/customer-planning/preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: newConfig, hcpIds: undefined })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to analyze preferences');
+      }
+      
+      const result = await response.json();
+      const analysis = result.data;
+      
+      // Transform API response back to expected format
+      const transformedAnalysis = {
+        channelEffectiveness: analysis.channel_effectiveness,
+        contentEffectiveness: analysis.content_effectiveness,
+        frequencyDistribution: analysis.frequency_distribution,
+        collaborativeInsights: analysis.collaborative_insights,
+        optimalMix: analysis.optimal_mix,
+        segments: analysis.segments,
+        profiles: analysis.sampleProfiles?.map((p: any) => ({
+          hcpId: p.hcpId,
+          hcpName: p.hcpName,
+          channelPreferences: [p.topChannel],
+          contentPreferences: [p.topContent],
+          frequencyPreference: p.frequency,
+          similarHCPs: p.similarHCPs
+        })) || [],
+        insights: analysis.insights,
+        analysisConfidence: (analysis.confidence || 0) / 100,
+        configuration: analysis.configuration
+      };
+      
+      // Store results
+      setPreferenceResults(transformedAnalysis);
+      
+      // Return updated results for display
+      return {
+        channels: transformedAnalysis.channelEffectiveness,
+        content_preferences: transformedAnalysis.contentEffectiveness,
+        optimal_frequency: transformedAnalysis.optimalMix.frequency,
+        optimal_channel_mix: transformedAnalysis.optimalMix.channels,
+        optimal_sequencing: transformedAnalysis.optimalMix.sequencing,
+        segments: transformedAnalysis.segments,
+        insights: transformedAnalysis.insights,
+        confidence: analysis.confidence || 85,
+        configuration: newConfig,
+        totalHCPs: analysis.totalHCPs || 0
+      };
+    } catch (error) {
+      console.error('Failed to update preference configuration:', error);
+      // toast.error('Failed to update preference configuration');
+      return null;
+    }
   };
 
   const generateScatterData = () => {
@@ -372,7 +573,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Multi-Barrier Distribution Analysis
               </h4>
               
@@ -425,7 +626,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
             {/* Barrier Combinations */}
             {results.barrier_combinations && (
               <div>
-                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                   Top Barrier Combinations
                 </h4>
                 <div className="space-y-2">
@@ -446,7 +647,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
 
             <div className="text-center p-4 rounded-lg" 
               style={{ backgroundColor: `${moduleConfigs.persona.color.primary}10` }}>
-              <p className="text-sm" style={{ color: zsColors.neutral.darkGray }}>
+              <p className="text-sm" style={{ color: '#E5E7EB' }}>
                 Analysis Confidence: {results.confidence}%
               </p>
             </div>
@@ -624,7 +825,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
           <div className="space-y-6">
             {/* Opportunity Breakdown */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 ML-Based Opportunity Prediction
               </h4>
               <div className="flex items-center gap-6">
@@ -673,7 +874,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
 
             {/* Model Performance Metrics */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Prediction Model Performance
               </h4>
               <div className="grid grid-cols-3 gap-4">
@@ -701,7 +902,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
             {/* Opportunity Segments */}
             {results.segments && (
               <div>
-                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                   Opportunity Segments
                 </h4>
                 <div className="space-y-2">
@@ -727,7 +928,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
 
             {/* Enhanced Scatter Plot */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Depth vs Breadth Opportunity Matrix
               </h4>
               <ResponsiveContainer width="100%" height={180}>
@@ -770,7 +971,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
             {/* Key Insights */}
             {results.insights && (
               <div className="p-3 rounded-lg" style={{ backgroundColor: `${moduleConfigs.potential.color.primary}10` }}>
-                <h4 className="text-xs font-medium mb-2" style={{ color: zsColors.neutral.darkGray }}>
+                <h4 className="text-xs font-medium mb-2" style={{ color: '#E5E7EB' }}>
                   Key Insights
                 </h4>
                 {results.insights.slice(0, 3).map((insight: string, idx: number) => (
@@ -784,59 +985,322 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         );
 
       case 'preference':
+        if (!results) return null;
+        
         return (
           <div className="space-y-6">
+            {/* Channel Preference Distribution Table */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Channel Preferences
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                Channel Affinity Distribution Across HCP Base
               </h4>
-              <div className="space-y-3">
-                {results.channels.map((item: any) => (
-                  <div key={item.channel} className="flex items-center gap-3">
-                    <span className="text-xs w-16" style={{ color: zsColors.neutral.gray }}>
-                      {item.channel}
-                    </span>
-                    <div className="flex-1 h-2 bg-gray-100 rounded-full">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${item.score}%` }}
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: moduleConfigs.preference.color.primary }}
-                      />
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                      <th className="text-left p-2 font-medium" style={{ color: '#212121' }}>
+                        Channel
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Low Affinity<br />
+                        <span className="text-xs font-normal">(&lt;40%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Medium Affinity<br />
+                        <span className="text-xs font-normal">(40-70%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        High Affinity<br />
+                        <span className="text-xs font-normal">(&gt;70%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Overall Score
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.channel_effectiveness?.slice(0, 6).map((item: any, index: number) => (
+                      <tr key={item.channel} 
+                        style={{ backgroundColor: index % 2 === 0 ? '#FFFFFF' : zsColors.neutral.offWhite }}>
+                        <td className="p-2 font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                          {item.channel}
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#F44336' }}>
+                              {item.distribution?.low?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({item.distribution?.low?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#FF9800' }}>
+                              {item.distribution?.medium?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({item.distribution?.medium?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#4CAF50' }}>
+                              {item.distribution?.high?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({item.distribution?.high?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex items-center justify-center gap-1">
+                            <div className="w-12 h-2 bg-gray-200 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"
+                                style={{ width: `${item.avgScore}%` }}
+                              />
+                            </div>
+                            <span className="font-bold" style={{ color: moduleConfigs.preference.color.primary }}>
+                              {item.avgScore}%
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Content Category Distribution Table */}
+            <div>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                Content Affinity Distribution Across HCP Base
+              </h4>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                      <th className="text-left p-2 font-medium" style={{ color: '#212121' }}>
+                        Content Type
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Low Affinity<br />
+                        <span className="text-xs font-normal">(&lt;40%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Medium Affinity<br />
+                        <span className="text-xs font-normal">(40-70%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        High Affinity<br />
+                        <span className="text-xs font-normal">(&gt;70%)</span>
+                      </th>
+                      <th className="text-center p-2 font-medium" style={{ color: '#212121' }}>
+                        Overall Score
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.content_effectiveness?.slice(0, 8).map((content: any, index: number) => (
+                      <tr key={content.category} 
+                        style={{ backgroundColor: index % 2 === 0 ? '#FFFFFF' : zsColors.neutral.offWhite }}>
+                        <td className="p-2 font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                          {content.category}
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#F44336' }}>
+                              {content.distribution?.low?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({content.distribution?.low?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#FF9800' }}>
+                              {content.distribution?.medium?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({content.distribution?.medium?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex flex-col items-center">
+                            <span className="font-bold" style={{ color: '#4CAF50' }}>
+                              {content.distribution?.high?.count || 0}
+                            </span>
+                            <span className="text-xs" style={{ color: '#212121' }}>
+                              ({content.distribution?.high?.percentage || 0}%)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-center p-2">
+                          <div className="flex items-center justify-center gap-1">
+                            <div className="w-12 h-2 bg-gray-200 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-gradient-to-r from-green-500 to-green-600 rounded-full"
+                                style={{ width: `${content.avgAffinity}%` }}
+                              />
+                            </div>
+                            <span className="font-bold" style={{ color: moduleConfigs.preference.color.primary }}>
+                              {content.avgAffinity}%
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Frequency Distribution */}
+            {results.frequency_distribution && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                  Engagement Frequency Segments
+                </h4>
+                <ResponsiveContainer width="100%" height={120}>
+                  <BarChart data={results.frequency_distribution}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+                    <XAxis dataKey="segment" tick={{ fontSize: 10, fill: zsColors.neutral.gray }} />
+                    <YAxis tick={{ fontSize: 10, fill: zsColors.neutral.gray }} />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#fff', border: '1px solid #e0e0e0', borderRadius: '4px' }}
+                      labelStyle={{ color: zsColors.neutral.darkGray, fontSize: 11 }}
+                      formatter={(value: any, name: any) => {
+                        if (name === 'hcpCount') return [`${value} HCPs`, 'Count'];
+                        if (name === 'percentage') return [`${value}%`, 'Percentage'];
+                        return [value, name];
+                      }}
+                    />
+                    <Bar dataKey="hcpCount" fill={moduleConfigs.preference.color.primary}>
+                      {results.frequency_distribution.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={
+                          entry.segment === 'High Touch' ? '#0075BE' :
+                          entry.segment === 'Medium Touch' ? '#00A3E0' :
+                          entry.segment === 'Low Touch' ? '#FF9800' :
+                          '#F44336'
+                        } />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+
+            {/* Collaborative Filtering Insights */}
+            {results.collaborative_insights && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-lg text-center" 
+                  style={{ backgroundColor: `${moduleConfigs.preference.color.primary}10` }}>
+                  <p className="text-xl font-bold" style={{ color: moduleConfigs.preference.color.primary }}>
+                    {results.collaborative_insights.clustersIdentified}
+                  </p>
+                  <p className="text-xs" style={{ color: '#212121' }}>
+                    HCP Clusters
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg text-center" 
+                  style={{ backgroundColor: `${moduleConfigs.preference.color.light}10` }}>
+                  <p className="text-xl font-bold" style={{ color: moduleConfigs.preference.color.dark }}>
+                    {results.collaborative_insights.sparseDataHCPsEnriched}
+                  </p>
+                  <p className="text-xs" style={{ color: '#212121' }}>
+                    HCPs Enriched
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Optimal Mix Strategy */}
+            <div className="p-3 rounded-lg" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+              <h4 className="text-xs font-medium mb-2" style={{ color: '#E5E7EB' }}>
+                Recommended Omnichannel Mix
+              </h4>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <p className="text-xs" style={{ color: '#212121' }}>Frequency:</p>
+                  <p className="text-sm font-bold" style={{ color: moduleConfigs.preference.color.primary }}>
+                    {results.optimal_mix?.frequency || 2.3} touches/month
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs" style={{ color: '#212121' }}>Top Sequence:</p>
+                  <p className="text-xs" style={{ color: zsColors.neutral.charcoal }}>
+                    {results.optimal_mix?.sequencing?.slice(0, 3).join(' → ') || 'Field Call → E-Detail → HQ Email'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Preference Segments */}
+            {results.segments && results.segments.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                  Preference-Based Segments
+                </h4>
+                <ResponsiveContainer width="100%" height={150}>
+                  <RePieChart>
+                    <Pie
+                      data={results.segments.map((seg: any) => ({
+                        name: seg.name,
+                        value: seg.hcpCount,
+                        score: seg.avgEngagementScore
+                      }))}
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={60}
+                      fill="#8884d8"
+                      dataKey="value"
+                      label={({name, value}) => `${name}: ${value}`}
+                    >
+                      {results.segments.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value: any, name: any, props: any) => 
+                      [`${value} HCPs`, `Engagement: ${props.payload.score}%`]
+                    } />
+                  </RePieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+
+
+            {/* Key Insights */}
+            {results.insights && results.insights.length > 0 && (
+              <div className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                <h5 className="text-xs font-medium mb-2" style={{ color: '#E5E7EB' }}>
+                  Key Insights
+                </h5>
+                <div className="space-y-1">
+                  {results.insights.slice(0, 3).map((insight: string, idx: number) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      <div className="w-1 h-1 rounded-full mt-1" 
+                        style={{ backgroundColor: moduleConfigs.preference.color.primary }} />
+                      <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        {insight}
+                      </p>
                     </div>
-                    <span className="text-xs font-medium" style={{ color: zsColors.neutral.darkGray }}>
-                      {item.score}%
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="p-4 rounded-lg text-center" 
-              style={{ backgroundColor: `${moduleConfigs.preference.color.primary}10` }}>
-              <p className="text-lg font-bold" style={{ color: moduleConfigs.preference.color.primary }}>
-                {results.optimal_frequency}
+            {/* Confidence Score */}
+            <div className="text-center p-2 rounded" 
+              style={{ backgroundColor: `${moduleConfigs.preference.color.primary}20` }}>
+              <p className="text-xs" style={{ color: '#E5E7EB' }}>
+                Analysis Confidence: {results.confidence || 75}% | {results.totalHCPs || 2847} HCPs Analyzed
               </p>
-              <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
-                Optimal Engagement Frequency
-              </p>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Preferred Content Types
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {results.content_types.map((type: string) => (
-                  <span key={type} className="px-2 py-1 text-xs rounded"
-                    style={{ 
-                      backgroundColor: zsColors.neutral.offWhite,
-                      color: zsColors.neutral.darkGray 
-                    }}>
-                    {type}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         );
@@ -845,7 +1309,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Prioritization Options
               </h4>
               <div className="space-y-3">
@@ -880,7 +1344,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Final Segment Distribution
               </h4>
               <ResponsiveContainer width="100%" height={150}>
@@ -909,26 +1373,6 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
 
   return (
     <>
-      {/* Auto-populate notification */}
-      {showAutoPopulateNotification && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          className="fixed top-4 right-4 z-50 max-w-md"
-        >
-          <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-lg shadow-lg flex items-start gap-3">
-            <Info className="w-5 h-5 mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="font-semibold">Quick Results View</p>
-              <p className="text-sm opacity-90">
-                Showing pre-computed results for immediate review. Previous modules have been auto-populated with representative data.
-              </p>
-            </div>
-          </div>
-        </motion.div>
-      )}
-      
       <AgentWorkflowLayout
         workflow={currentWorkflow}
         onWorkflowUpdate={updateWorkflow}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZAIDYN FieldScribe AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'brand-primary': '#F7F8FA', // Main page background (very light grey)
+              'brand-secondary': '#FFFFFF', // Card/component background (white)
+              'brand-accent': '#E87722', // Zaidyn Orange
+              'brand-accent-hover': '#D46A1E', // Darker Orange
+              'brand-border': '#E5E7EB', // Light border
+              'brand-text-primary': '#1A1D2D', // Zaidyn Dark Blue/Black
+              'brand-text-secondary': '#6B7280', // Zaidyn Grey (slightly darker for accessibility)
+            },
+          },
+        },
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.1.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.1.0/",
+    "react/": "https://esm.sh/react@^19.1.0/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.8.0",
+    "recharts": "https://esm.sh/recharts@^3.1.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

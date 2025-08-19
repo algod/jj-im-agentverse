@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
 import {
   BarChart, Bar, LineChart, Line, PieChart as RePieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  RadialBarChart, RadialBar, AreaChart, Area, Sankey
+  RadialBarChart, RadialBar, AreaChart, Area
 } from 'recharts';
 
 const moduleConfigs: Record<string, ModuleConfig> = {
@@ -218,7 +218,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                     <p className="text-2xl font-bold" style={{ color: moduleConfigs.reception.color.primary }}>
                       {value.toLocaleString()}
                     </p>
-                    <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                    <p className="text-xs capitalize" style={{ color: '#6B7280' }}>
                       {key.replace('_', ' ')}
                     </p>
                   </div>
@@ -251,19 +251,19 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                   <p className="text-xl font-bold" style={{ color: '#10B981' }}>
                     {results.data_quality.complete}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Complete</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Complete</p>
                 </div>
                 <div className="text-center">
                   <p className="text-xl font-bold" style={{ color: '#F59E0B' }}>
                     {results.data_quality.partial}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Partial</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Partial</p>
                 </div>
                 <div className="text-center">
                   <p className="text-xl font-bold" style={{ color: '#EF4444' }}>
                     {results.data_quality.invalid}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Invalid</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Invalid</p>
                 </div>
               </div>
             </div>
@@ -285,7 +285,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                       <span className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
                         {item.vendor}
                       </span>
-                      <span className="text-xs ml-2" style={{ color: zsColors.neutral.gray }}>
+                      <span className="text-xs ml-2" style={{ color: '#6B7280' }}>
                         {item.format}
                       </span>
                     </div>
@@ -377,7 +377,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                   <div key={item.issue} className="flex justify-between items-center p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div>
-                      <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{item.issue}</span>
+                      <span className="text-xs" style={{ color: '#6B7280' }}>{item.issue}</span>
                       <span className={`ml-2 px-1.5 py-0.5 text-xs rounded ${
                         item.severity === 'Critical' ? 'bg-red-100 text-red-700' :
                         item.severity === 'Major' ? 'bg-orange-100 text-orange-700' :
@@ -400,7 +400,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 {Object.entries(results.pre_flight_status).map(([key, value]: [string, any]) => (
                   <div key={key} className="flex items-center justify-between p-2 rounded"
                     style={{ backgroundColor: '#10B98120' }}>
-                    <span className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                    <span className="text-xs capitalize" style={{ color: '#6B7280' }}>
                       {key.replace('_', ' ')}
                     </span>
                     <span className="text-xs font-medium text-green-700">✓ {value}</span>
@@ -553,7 +553,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
                 {results.vendor_health.map((item: any) => (
                   <div key={item.vendor} className="flex items-center justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>
                       {item.vendor}
                     </span>
                     <div className="flex items-center gap-2">

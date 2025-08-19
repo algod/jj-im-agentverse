@@ -3,92 +3,64 @@ import { Workflow, WorkflowStep } from './engagement-planning-workflow';
 export const contentPlanningWorkflow: Workflow = {
   id: 'content-planning',
   name: 'Content Planning Workflow',
-  description: 'Assess content inventory and identify gaps for new content development',
-  trigger: 'What content gaps exist in our current library?',
+  description: 'Advanced content intelligence with tagging, analytics, and strategic planning',
+  trigger: 'Analyze our content library and provide strategic recommendations',
   steps: [
     {
       agent: 'content-planning',
-      action: 'Inventory Analysis',
+      action: 'Content Tagging & Extraction',
       status: 'pending',
-      module: 'inventory',
+      module: 'tagging',
       reasoning: [
-        'Accessing current content asset library',
-        'Cataloging assets by type and channel',
-        'Analyzing content age and usage metrics',
-        'Identifying outdated or underperforming assets',
-        'Creating comprehensive inventory report'
+        'Scanning content library for all creative assets',
+        'Extracting component-level metadata from each asset',
+        'Detecting visual elements (images, charts, logos, faces)',
+        'Analyzing text components (CTAs, key messages, subject lines)',
+        'Tagging content purpose and engagement level',
+        'Categorizing assets by therapeutic indication and audience',
+        'Building comprehensive metadata repository'
       ],
       data: {
-        tools: ['Content Library Scanner', 'Asset Metadata Analyzer', 'Usage Tracker'],
-        metrics: ['Total Assets', 'Asset Age', 'Usage Frequency', 'Performance Score']
+        tools: ['AI Vision Analyzer', 'NLP Content Extractor', 'Component Detection Engine', 'Metadata Tagger', 'Face & Emotion Detector'],
+        metrics: ['Components Detected', 'Tag Accuracy', 'Content Categories', 'Engagement Levels', 'CTA Placement']
       }
     },
     {
       agent: 'content-planning',
-      action: 'Microsegment Mapping',
+      action: 'Content Analytics',
       status: 'pending',
-      module: 'mapping',
+      module: 'analytics',
       reasoning: [
-        'Mapping content to customer microsegments',
-        'Linking assets to barrier types',
-        'Analyzing message theme coverage',
-        'Identifying communication objectives',
-        'Creating content-segment matrix'
+        'Analyzing content distribution by channel and category',
+        'Evaluating content diversity and coverage',
+        'Mapping persona-based content preferences',
+        'Identifying engagement drivers through feature analysis',
+        'Calculating preference scores for each microsegment',
+        'Analyzing historical engagement patterns',
+        'Determining content effectiveness by component'
       ],
       data: {
-        tools: ['Segment Mapper', 'Message Theme Analyzer', 'Barrier Content Linker'],
-        metrics: ['Segment Coverage', 'Theme Distribution', 'Barrier Alignment', 'Gap Score']
+        tools: ['Inventory Analyzer', 'Persona Preference Engine', 'Engagement Driver Analysis', 'Feature Importance Calculator', 'Diversity Scorer'],
+        metrics: ['Channel Distribution', 'Category Coverage', 'Persona Preferences', 'Feature Importance', 'Engagement Drivers']
       }
     },
     {
       agent: 'content-planning',
-      action: 'Gap Assessment',
+      action: 'Content Action Planning',
       status: 'pending',
-      module: 'gaps',
+      module: 'planning',
       reasoning: [
-        'Identifying content gaps by message theme',
-        'Analyzing channel-specific gaps',
-        'Evaluating microsegment coverage',
-        'Prioritizing gap severity',
-        'Generating gap heat map'
+        'Identifying critical content gaps by persona and category',
+        'Prioritizing new content development needs',
+        'Recommending assets for retirement or refresh',
+        'Creating quarterly content development roadmap',
+        'Planning MLR review and approval timeline',
+        'Optimizing content mix for maximum engagement',
+        'Generating actionable recommendations with ROI estimates'
       ],
       data: {
-        tools: ['Gap Analysis Engine', 'Coverage Calculator', 'Priority Scorer'],
-        metrics: ['Gap Count', 'Severity Score', 'Coverage %', 'Priority Rank']
-      }
-    },
-    {
-      agent: 'content-planning',
-      action: 'Quality Review',
-      status: 'pending',
-      module: 'quality',
-      reasoning: [
-        'Evaluating content quality scores',
-        'Checking MLR compliance readiness',
-        'Assessing engagement metrics',
-        'Identifying refresh candidates',
-        'Rating content effectiveness'
-      ],
-      data: {
-        tools: ['Quality Scorer', 'MLR Compliance Checker', 'Engagement Analyzer'],
-        metrics: ['Quality Score', 'Compliance Rate', 'Engagement Rate', 'Refresh Priority']
-      }
-    },
-    {
-      agent: 'content-planning',
-      action: 'Planning Strategy',
-      status: 'pending',
-      module: 'strategy',
-      reasoning: [
-        'Developing content creation timeline',
-        'Planning MLR review schedule',
-        'Setting Veeva PromoMats integration',
-        'Defining retirement schedule',
-        'Creating actionable content roadmap'
-      ],
-      data: {
-        tools: ['Timeline Planner', 'MLR Scheduler', 'Integration Manager', 'Roadmap Builder'],
-        metrics: ['New Assets Planned', 'Review Timeline', 'Retirement Count', 'Integration Status']
+        tools: ['Gap Priority Engine', 'Content Roadmap Builder', 'Retirement Analyzer', 'ROI Calculator', 'Timeline Optimizer'],
+        metrics: ['Priority Gaps', 'Development Timeline', 'Retirement Candidates', 'Expected ROI', 'Resource Requirements']
       }
     }
   ],

@@ -250,26 +250,26 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
                   <p className="text-xl font-bold" style={{ color: '#10B981' }}>
                     ≥{results.approval_thresholds.auto_approve}%
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Auto-Approve</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Auto-Approve</p>
                 </div>
                 <div className="p-3 rounded text-center" style={{ backgroundColor: '#F59E0B20' }}>
                   <p className="text-xl font-bold" style={{ color: '#F59E0B' }}>
                     ≥{results.approval_thresholds.manual_review}%
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Manual Review</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Manual Review</p>
                 </div>
                 <div className="p-3 rounded text-center" style={{ backgroundColor: '#EF444420' }}>
                   <p className="text-xl font-bold" style={{ color: '#EF4444' }}>
                     &lt;{results.approval_thresholds.reject}%
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Reject</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Reject</p>
                 </div>
               </div>
             </div>
 
             <div className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
               <div className="flex justify-between items-center">
-                <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                <span className="text-sm" style={{ color: '#1F2937' }}>
                   Validation Rules Configured
                 </span>
                 <span className="text-2xl font-bold" style={{ color: moduleConfigs.standards.color.primary }}>
@@ -330,7 +330,7 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
                 {results.issues_found.map((item: any) => (
                   <div key={item.type} className="flex justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <span className="text-xs" style={{ color: zsColors.neutral.gray }}>{item.type}</span>
+                    <span className="text-xs" style={{ color: '#6B7280' }}>{item.type}</span>
                     <span className="text-sm font-medium">{item.count}</span>
                   </div>
                 ))}
@@ -367,7 +367,7 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
                     backgroundColor: value >= 90 ? '#10B98120' : '#F59E0B20' 
                   }}>
                     <div className="flex justify-between items-center">
-                      <span className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                      <span className="text-xs capitalize" style={{ color: '#6B7280' }}>
                         {key}
                       </span>
                       <span className="text-sm font-bold" style={{ 
@@ -437,10 +437,10 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
                   <div key={item.priority} className="p-2 rounded flex justify-between"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div>
-                      <span className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                      <span className="text-sm font-medium" style={{ color: '#1F2937' }}>
                         {item.priority} Priority
                       </span>
-                      <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                      <p className="text-xs" style={{ color: '#6B7280' }}>
                         {item.reason}
                       </p>
                     </div>
@@ -460,13 +460,13 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
                 <p className="text-2xl font-bold" style={{ color: moduleConfigs.classification.color.primary }}>
                   {results.modification_requirements.none}
                 </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>No Changes Needed</p>
+                <p className="text-xs" style={{ color: '#6B7280' }}>No Changes Needed</p>
               </div>
               <div className="p-3 rounded text-center" style={{ backgroundColor: '#F59E0B20' }}>
                 <p className="text-2xl font-bold" style={{ color: '#F59E0B' }}>
                   {results.modification_requirements.minor + results.modification_requirements.major}
                 </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Need Modifications</p>
+                <p className="text-xs" style={{ color: '#6B7280' }}>Need Modifications</p>
               </div>
             </div>
           </div>
@@ -498,7 +498,7 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
               <div className="space-y-2">
                 {results.veeva_metadata.map((item: any) => (
                   <div key={item.field} className="flex items-center justify-between">
-                    <span className="text-sm" style={{ color: zsColors.neutral.gray }}>{item.field}</span>
+                    <span className="text-sm" style={{ color: '#6B7280' }}>{item.field}</span>
                     <div className="flex items-center gap-2">
                       <div className="w-20 h-2 bg-gray-100 rounded-full">
                         <div className="h-full rounded-full" 

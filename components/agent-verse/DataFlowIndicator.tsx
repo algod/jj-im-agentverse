@@ -27,7 +27,7 @@ export function DataFlowIndicator() {
     'engagement': { x: 35, y: 50 },
     'content-planning': { x: 50, y: 50 },
     'content-generation': { x: 65, y: 50 },
-    'content-approval': { x: 80, y: 50 },
+    'mlr-accelerator': { x: 80, y: 50 },
     'orchestration': { x: 20, y: 70 },
     'activation': { x: 35, y: 70 },
     'suggestions': { x: 50, y: 70 },

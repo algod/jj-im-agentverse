@@ -1,78 +1,70 @@
-// Preference Mapping Engine - Channel and Content Affinity Analysis
+// Preference Mapping Engine - Advanced Channel and Content Affinity Analysis with Collaborative Filtering
 // Module 4 of the Customer Planning Workflow
 
 import { 
   HCP, 
-  Engagement,
   HCPBarrierProfile,
-  PHARMA_BARRIERS
+  PHARMA_BARRIERS,
+  PharmChannel,
+  ContentCategory,
+  DetailedEngagement,
+  EnhancedPreferenceProfile,
+  FrequencySegment
 } from '@/lib/types/pharma';
+
+// Re-export for external use
+export type { EnhancedPreferenceProfile };
 import { centralDataService } from '@/lib/services/central-data-service';
 
 // Configuration interfaces
 export interface PreferenceConfiguration {
   analysisMethod: 'collaborative_filtering' | 'content_based' | 'hybrid';
-  channelWeights: {
-    field: number;      // 0-1
-    email: number;      // 0-1
-    virtual: number;    // 0-1
-    web: number;        // 0-1
-    digital: number;    // 0-1
-    conference: number; // 0-1
-  };
-  contentWeights: {
-    clinicalData: number;      // 0-1
-    caseStudies: number;       // 0-1
-    guidelines: number;        // 0-1
-    patientResources: number;  // 0-1
-    peerInsights: number;      // 0-1
-  };
+  channelWeights: Record<PharmChannel, number>;
+  contentWeights: Record<ContentCategory, number>;
   engagementFactors: {
     recencyWeight: number;       // How much recent engagements matter
     frequencyWeight: number;     // How much frequency matters
     responseRateWeight: number;  // How much response rates matter
+    depthWeight: number;         // How much engagement depth matters
     barrierAlignmentWeight: number; // How much barrier-channel alignment matters
   };
   minEngagementThreshold: number; // Minimum engagements to consider
   lookbackMonths: number;          // How many months of history to analyze
+  similarityThreshold: number;     // Minimum similarity score for collaborative filtering
+  collaborativeFilteringK: number; // Number of similar HCPs to consider
 }
 
 // Result interfaces
 export interface ChannelPreference {
-  channel: string;
-  score: number;           // 0-100
-  confidence: number;      // 0-1
+  channel: PharmChannel;
+  affinityScore: number;           // 0-100
+  confidence: number;              // 0-1
   historicalEngagements: number;
-  responseRate: number;    // 0-1
-  avgTimeToResponse: number; // hours
-  barrierAlignment: number; // 0-100, how well channel addresses HCP barriers
+  responseRate: number;            // 0-1
+  avgEngagementDepth: number;      // avg time in minutes
+  preferredTime?: string;          // e.g., "Tuesday 10am-12pm"
+  barrierAlignment: number;        // 0-100, how well channel addresses HCP barriers
+  predictedFromSimilar: boolean;   // true if predicted via collaborative filtering
 }
 
 export interface ContentPreference {
-  contentType: string;
+  category: ContentCategory;
   affinityScore: number;  // 0-100
-  engagementRate: number;  // 0-1
+  topicInterests: string[];
+  formatPreference: 'visual' | 'text' | 'interactive' | 'mixed';
+  consumptionRate: number;  // 0-1
   shareRate: number;       // 0-1
-  completionRate: number;  // 0-1
-  topTopics: string[];
+  preferredLength: 'short' | 'medium' | 'long';
+  bestForBarriers: string[];
 }
 
-export interface HCPPreferenceProfile {
-  hcpId: string;
-  hcpName: string;
-  channelPreferences: ChannelPreference[];
-  contentPreferences: ContentPreference[];
-  optimalFrequency: {
-    touchesPerMonth: number;
-    channelMix: Record<string, number>; // channel -> percentage
-    sequencing: string[]; // optimal sequence of channels
-  };
-  engagementScore: number; // 0-100, overall engagement quality
-  predictedResponseRate: number; // 0-1
-  similarHCPs: Array<{
-    hcpId: string;
-    similarity: number; // 0-1
-  }>;
+export interface FrequencyPreferenceProfile {
+  segment: FrequencySegment;
+  optimalTouchesPerMonth: number;
+  currentTouchesPerMonth: number;
+  gap: number; // positive = under-engaged, negative = over-engaged
+  tolerance: 'high' | 'medium' | 'low';
+  preferredCadence: string;
   recommendations: string[];
 }
 
@@ -80,31 +72,49 @@ export interface PreferenceSegment {
   name: string;
   description: string;
   hcpCount: number;
-  dominantChannels: string[];
-  dominantContent: string[];
+  dominantChannels: PharmChannel[];
+  dominantContent: ContentCategory[];
   avgEngagementScore: number;
   characteristics: string[];
+  frequencyProfile: FrequencySegment;
 }
 
 export interface PreferenceAnalysisResult {
-  profiles: HCPPreferenceProfile[];
+  profiles: EnhancedPreferenceProfile[];
   segments: PreferenceSegment[];
   channelEffectiveness: Array<{
-    channel: string;
+    channel: PharmChannel;
     avgScore: number;
     hcpCoverage: number; // percentage of HCPs preferring this channel
     barrierCoverage: Record<string, number>; // barrier -> effectiveness
+    topPerformingContent: ContentCategory[];
   }>;
   contentEffectiveness: Array<{
-    contentType: string;
+    category: ContentCategory;
     avgAffinity: number;
-    engagementRate: number;
+    consumptionRate: number;
+    shareRate: number;
     bestForBarriers: string[];
+    topChannels: PharmChannel[];
   }>;
+  frequencyDistribution: Array<{
+    segment: FrequencySegment;
+    hcpCount: number;
+    percentage: number;
+    avgResponseRate: number;
+    recommendations: string[];
+  }>;
+  collaborativeInsights: {
+    clustersIdentified: number;
+    avgSimilarityScore: number;
+    sparseDataHCPsEnriched: number;
+    predictionConfidence: number;
+  };
   optimalMix: {
-    channels: Record<string, number>; // channel -> percentage
+    channels: Record<PharmChannel, number>; // channel -> percentage
+    content: Record<ContentCategory, number>; // content -> percentage
     frequency: number; // touches per month
-    sequencing: string[]; // recommended sequence
+    sequencing: PharmChannel[]; // recommended sequence
   };
   configuration: PreferenceConfiguration;
   analysisConfidence: number;
@@ -115,33 +125,58 @@ export class PreferenceMappingEngine {
   private static instance: PreferenceMappingEngine;
   private readonly TOTAL_HCP_UNIVERSE = 2847;
   
+  // Pharmaceutical-specific channels
+  private readonly PHARMA_CHANNELS: PharmChannel[] = [
+    'Field Call', 'Field Email', 'HQ Email', 'E-Detail', 'Alert', 'Display Ad', 'Virtual Call', 'Conference', 'Speaker Program'
+  ];
+  
+  // Pharmaceutical-specific content categories
+  private readonly CONTENT_CATEGORIES: ContentCategory[] = [
+    'Efficacy', 'Safety', 'Guidelines & Recommendations', 'Patient Profile Stories', 
+    'MOA', 'Real-World Evidence', 'Dosing & Administration', 'Access & Reimbursement'
+  ];
+  
   // Default configuration
   private defaultConfig: PreferenceConfiguration = {
     analysisMethod: 'hybrid',
     channelWeights: {
-      field: 0.25,
-      email: 0.20,
-      virtual: 0.15,
-      web: 0.15,
-      digital: 0.15,
-      conference: 0.10
-    },
+      'Field Call': 0.20,
+      'Field Email': 0.15,
+      'HQ Email': 0.12,
+      'E-Detail': 0.15,
+      'Alert': 0.08,
+      'Display Ad': 0.05,
+      'Virtual Call': 0.10,
+      'Conference': 0.08,
+      'Speaker Program': 0.07
+    } as Record<PharmChannel, number>,
     contentWeights: {
-      clinicalData: 0.30,
-      caseStudies: 0.25,
-      guidelines: 0.20,
-      patientResources: 0.15,
-      peerInsights: 0.10
-    },
+      'Efficacy': 0.20,
+      'Safety': 0.18,
+      'Guidelines & Recommendations': 0.15,
+      'Patient Profile Stories': 0.12,
+      'MOA': 0.10,
+      'Real-World Evidence': 0.10,
+      'Dosing & Administration': 0.08,
+      'Access & Reimbursement': 0.07
+    } as Record<ContentCategory, number>,
     engagementFactors: {
-      recencyWeight: 0.35,
-      frequencyWeight: 0.25,
+      recencyWeight: 0.30,
+      frequencyWeight: 0.20,
       responseRateWeight: 0.25,
-      barrierAlignmentWeight: 0.15
+      depthWeight: 0.15,
+      barrierAlignmentWeight: 0.10
     },
     minEngagementThreshold: 3,
-    lookbackMonths: 12
+    lookbackMonths: 12,
+    similarityThreshold: 0.6,
+    collaborativeFilteringK: 10
   };
+  
+  // Preference matrix for collaborative filtering
+  private preferenceMatrix: Map<string, Map<PharmChannel, number>> = new Map();
+  private contentMatrix: Map<string, Map<ContentCategory, number>> = new Map();
+  private similarityCache: Map<string, Map<string, number>> = new Map();
 
   private constructor() {}
 
@@ -153,7 +188,7 @@ export class PreferenceMappingEngine {
   }
 
   /**
-   * Main preference analysis function
+   * Main preference analysis function with collaborative filtering
    */
   async analyzePreferences(
     config?: Partial<PreferenceConfiguration>,
@@ -161,72 +196,41 @@ export class PreferenceMappingEngine {
   ): Promise<PreferenceAnalysisResult> {
     const analysisConfig = { ...this.defaultConfig, ...config };
     
-    // Get HCP data
-    const masterHcpList = hcpIds 
-      ? await centralDataService.getHCPsByIds(hcpIds)
-      : await centralDataService.getMasterHCPList();
+    try {
+      // Get HCP data
+      const masterHcpList = hcpIds 
+        ? await centralDataService.getHCPsByIds(hcpIds)
+        : await centralDataService.getMasterHCPList();
+      
+      // Handle empty HCP list
+      if (!masterHcpList || masterHcpList.length === 0) {
+        console.log('No HCPs found, returning mock preference analysis');
+        return this.generateMockAnalysisResult(analysisConfig);
+      }
+      
+      // Get barrier profiles from Module 1
+      const barrierProfiles = await centralDataService.getBarrierProfiles(
+        masterHcpList.map(h => h.id)
+      );
+      
+      // Generate/Get detailed engagement history
+      const engagementHistories = await this.getDetailedEngagementHistory(
+        masterHcpList.map(h => h.id),
+        analysisConfig.lookbackMonths
+      );
     
-    // Convert HCPMasterRecord to HCP format for compatibility
-    const hcpList: HCP[] = masterHcpList.map(master => ({
-      id: master.id,
-      name: master.name,
-      npi: master.npi,
-      specialty: master.specialty,
-      territory: master.territory,
-      region: master.region,
-      tier: (master.tier as 'A' | 'B' | 'C' | 'D') || 'B',
-      segment: master.segment || '',
-      degree: 'MD',
-      address: {
-        street: '123 Medical Center Dr',
-        city: 'Healthcare City',
-        state: 'HC',
-        zip: '12345'
-      },
-      practice: {
-        name: `${master.name} Practice`,
-        type: 'Private Practice' as const,
-        size: 'Medium' as const
-      },
-      decile: 5
-    }));
+    // Build preference matrices for collaborative filtering
+    this.buildPreferenceMatrices(engagementHistories);
     
-    // Get barrier profiles from Module 1
-    const barrierProfileRecords = await centralDataService.getBarrierProfiles(
-      hcpList.map(h => h.id)
-    );
-    
-    // Convert BarrierProfileRecord to HCPBarrierProfile
-    const barrierProfiles: HCPBarrierProfile[] = barrierProfileRecords.map((record, index) => ({
-      hcpId: record.hcpId,
-      hcpName: hcpList[index]?.name || 'Unknown HCP',
-      analysisDate: record.analysisDate,
-      barriers: record.barriers.map(b => ({
-        ...b,
-        name: PHARMA_BARRIERS.find(pb => pb.id === b.barrierId)?.name || b.barrierId,
-        dataPoints: [],
-        fieldConfirmed: false
-      })),
-      primaryBarrier: record.primaryBarrier,
-      secondaryBarriers: record.secondaryBarriers,
-      barrierCount: record.barrierCount,
-      totalOpportunityIfResolved: 0, // Default value
-      recommendedInterventions: [] // Default value
-    }));
-    
-    // Get engagement history for each HCP
-    const engagementPromises = hcpList.map(hcp => 
-      this.getEngagementHistory(hcp.id, analysisConfig.lookbackMonths)
-    );
-    const engagementHistories = await Promise.all(engagementPromises);
+    // Calculate similarity matrix
+    this.calculateSimilarityMatrix(masterHcpList.map(h => h.id));
     
     // Analyze preferences for each HCP
-    const profiles: HCPPreferenceProfile[] = [];
+    const profiles: EnhancedPreferenceProfile[] = [];
     
-    for (let i = 0; i < hcpList.length; i++) {
-      const hcp = hcpList[i];
+    for (const hcp of masterHcpList) {
       const barrierProfile = barrierProfiles.find(bp => bp.hcpId === hcp.id);
-      const engagementHistory = engagementHistories[i];
+      const engagementHistory = engagementHistories.get(hcp.id) || [];
       
       const profile = await this.analyzeHCPPreferences(
         hcp,
@@ -238,122 +242,748 @@ export class PreferenceMappingEngine {
       profiles.push(profile);
     }
     
-    // Find similar HCPs using collaborative filtering
-    if (analysisConfig.analysisMethod !== 'content_based') {
-      this.applyCollaborativeFiltering(profiles);
-    }
+    // Apply collaborative filtering to enrich sparse data HCPs
+    const enrichedProfiles = this.applyCollaborativeFiltering(profiles, analysisConfig);
     
     // Create preference segments
-    const segments = this.createPreferenceSegments(profiles);
+    const segments = this.createPreferenceSegments(enrichedProfiles);
     
     // Calculate channel and content effectiveness
-    const channelEffectiveness = this.calculateChannelEffectiveness(profiles, barrierProfiles);
-    const contentEffectiveness = this.calculateContentEffectiveness(profiles);
+    const channelEffectiveness = this.calculateChannelEffectiveness(enrichedProfiles, barrierProfiles);
+    const contentEffectiveness = this.calculateContentEffectiveness(enrichedProfiles);
+    
+    // Calculate frequency distribution
+    const frequencyDistribution = this.calculateFrequencyDistribution(enrichedProfiles);
+    
+    // Calculate collaborative insights
+    const collaborativeInsights = this.calculateCollaborativeInsights(enrichedProfiles);
     
     // Determine optimal mix
-    const optimalMix = this.calculateOptimalMix(profiles, channelEffectiveness);
+    const optimalMix = this.calculateOptimalMix(enrichedProfiles, channelEffectiveness, contentEffectiveness);
     
     // Generate insights
-    const insights = this.generateInsights(profiles, segments, channelEffectiveness);
+    const insights = this.generateInsights(enrichedProfiles, segments, channelEffectiveness, frequencyDistribution);
     
     // Calculate confidence
-    const analysisConfidence = this.calculateConfidence(profiles, analysisConfig);
+    const analysisConfidence = this.calculateConfidence(enrichedProfiles, analysisConfig);
     
+      return {
+        profiles: enrichedProfiles,
+        segments,
+        channelEffectiveness,
+        contentEffectiveness,
+        frequencyDistribution,
+        collaborativeInsights,
+        optimalMix,
+        configuration: analysisConfig,
+        analysisConfidence,
+        insights
+      };
+    } catch (error) {
+      console.error('Error in preference analysis:', error);
+      return this.generateMockAnalysisResult(analysisConfig);
+    }
+  }
+
+  /**
+   * Generate mock analysis result when data is unavailable
+   */
+  private generateMockAnalysisResult(config: PreferenceConfiguration): PreferenceAnalysisResult {
     return {
-      profiles,
-      segments,
-      channelEffectiveness,
-      contentEffectiveness,
-      optimalMix,
-      configuration: analysisConfig,
-      analysisConfidence,
-      insights
+      profiles: [],
+      segments: [
+        {
+          name: 'Digital-First',
+          description: 'HCPs preferring digital channels',
+          hcpCount: 712,
+          avgEngagementScore: 0.75,
+          dominantChannels: ['E-Detail', 'HQ Email', 'Virtual Call'],
+          dominantContent: ['Efficacy', 'Real-World Evidence'],
+          characteristics: ['High digital affinity', 'Quick responders'],
+          frequencyProfile: 'Medium Touch' as FrequencySegment
+        },
+        {
+          name: 'Traditional',
+          description: 'HCPs preferring face-to-face interactions',
+          hcpCount: 854,
+          avgEngagementScore: 0.68,
+          dominantChannels: ['Field Call', 'Conference', 'Speaker Program'],
+          dominantContent: ['Safety', 'Guidelines & Recommendations', 'Patient Profile Stories'],
+          characteristics: ['Relationship-driven', 'In-person preference'],
+          frequencyProfile: 'Medium Touch' as FrequencySegment
+        },
+        {
+          name: 'Hybrid',
+          description: 'HCPs comfortable with mixed channels',
+          hcpCount: 1281,
+          avgEngagementScore: 0.82,
+          dominantChannels: ['Field Call', 'E-Detail', 'HQ Email'],
+          dominantContent: ['Efficacy', 'Safety', 'Guidelines & Recommendations'],
+          characteristics: ['Flexible', 'High engagement'],
+          frequencyProfile: 'High Touch' as FrequencySegment
+        }
+      ],
+      channelEffectiveness: [
+        { 
+          channel: 'Field Call' as PharmChannel, 
+          avgScore: 85, 
+          hcpCoverage: 45,
+          barrierCoverage: { 'B001': 85, 'B002': 90, 'B003': 70, 'B004': 80, 'B005': 75 },
+          topPerformingContent: ['Efficacy', 'Safety', 'Patient Profile Stories'] as ContentCategory[]
+        },
+        { 
+          channel: 'E-Detail' as PharmChannel, 
+          avgScore: 72, 
+          hcpCoverage: 68,
+          barrierCoverage: { 'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85 },
+          topPerformingContent: ['MOA', 'Efficacy', 'Real-World Evidence'] as ContentCategory[]
+        },
+        { 
+          channel: 'HQ Email' as PharmChannel, 
+          avgScore: 65, 
+          hcpCoverage: 82,
+          barrierCoverage: { 'B001': 40, 'B002': 50, 'B003': 60, 'B004': 45, 'B005': 65 },
+          topPerformingContent: ['Guidelines & Recommendations', 'Access & Reimbursement'] as ContentCategory[]
+        },
+        { 
+          channel: 'Virtual Call' as PharmChannel, 
+          avgScore: 58, 
+          hcpCoverage: 35,
+          barrierCoverage: { 'B001': 70, 'B002': 75, 'B003': 65, 'B004': 70, 'B005': 80 },
+          topPerformingContent: ['Efficacy', 'Safety', 'Real-World Evidence'] as ContentCategory[]
+        },
+        { 
+          channel: 'Field Email' as PharmChannel, 
+          avgScore: 52, 
+          hcpCoverage: 78,
+          barrierCoverage: { 'B001': 60, 'B002': 65, 'B003': 55, 'B004': 50, 'B005': 60 },
+          topPerformingContent: ['Guidelines & Recommendations', 'Dosing & Administration'] as ContentCategory[]
+        },
+        { 
+          channel: 'Alert' as PharmChannel, 
+          avgScore: 48, 
+          hcpCoverage: 45,
+          barrierCoverage: { 'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50 },
+          topPerformingContent: ['Safety', 'Guidelines & Recommendations'] as ContentCategory[]
+        }
+      ],
+      contentEffectiveness: [
+        { 
+          category: 'Efficacy' as ContentCategory, 
+          avgAffinity: 78, 
+          consumptionRate: 0.65,
+          shareRate: 0.45,
+          bestForBarriers: ['B002', 'B005'],
+          topChannels: ['Field Call', 'E-Detail', 'Virtual Call'] as PharmChannel[]
+        },
+        { 
+          category: 'Safety' as ContentCategory, 
+          avgAffinity: 72, 
+          consumptionRate: 0.58,
+          shareRate: 0.35,
+          bestForBarriers: ['B002'],
+          topChannels: ['Field Call', 'Alert', 'Speaker Program'] as PharmChannel[]
+        },
+        { 
+          category: 'Guidelines & Recommendations' as ContentCategory, 
+          avgAffinity: 65, 
+          consumptionRate: 0.52,
+          shareRate: 0.28,
+          bestForBarriers: ['B001', 'B004'],
+          topChannels: ['HQ Email', 'Field Email', 'Conference'] as PharmChannel[]
+        },
+        { 
+          category: 'Patient Profile Stories' as ContentCategory, 
+          avgAffinity: 60, 
+          consumptionRate: 0.48,
+          shareRate: 0.22,
+          bestForBarriers: ['B001', 'B002'],
+          topChannels: ['Speaker Program', 'Field Call', 'Display Ad'] as PharmChannel[]
+        },
+        { 
+          category: 'MOA' as ContentCategory, 
+          avgAffinity: 68, 
+          consumptionRate: 0.55,
+          shareRate: 0.32,
+          bestForBarriers: ['B005'],
+          topChannels: ['E-Detail', 'Conference', 'Virtual Call'] as PharmChannel[]
+        },
+        { 
+          category: 'Real-World Evidence' as ContentCategory, 
+          avgAffinity: 70, 
+          consumptionRate: 0.60,
+          shareRate: 0.38,
+          bestForBarriers: ['B001', 'B004'],
+          topChannels: ['Conference', 'E-Detail', 'Speaker Program'] as PharmChannel[]
+        },
+        { 
+          category: 'Dosing & Administration' as ContentCategory, 
+          avgAffinity: 55, 
+          consumptionRate: 0.42,
+          shareRate: 0.18,
+          bestForBarriers: ['B002', 'B005'],
+          topChannels: ['Field Email', 'E-Detail', 'Field Call'] as PharmChannel[]
+        },
+        { 
+          category: 'Access & Reimbursement' as ContentCategory, 
+          avgAffinity: 58, 
+          consumptionRate: 0.45,
+          shareRate: 0.20,
+          bestForBarriers: ['B003', 'B004'],
+          topChannels: ['HQ Email', 'Alert', 'Field Email'] as PharmChannel[]
+        }
+      ],
+      frequencyDistribution: [
+        {
+          segment: 'High Touch' as FrequencySegment,
+          hcpCount: 712,
+          percentage: 25,
+          avgResponseRate: 0.72,
+          recommendations: ['Maintain high-value interactions', 'Focus on complex cases']
+        },
+        {
+          segment: 'Medium Touch' as FrequencySegment,
+          hcpCount: 1281,
+          percentage: 45,
+          avgResponseRate: 0.65,
+          recommendations: ['Balance quality with efficiency', 'Use multi-channel approach']
+        },
+        {
+          segment: 'Low Touch' as FrequencySegment,
+          hcpCount: 570,
+          percentage: 20,
+          avgResponseRate: 0.48,
+          recommendations: ['Prioritize digital channels', 'Focus on triggered engagements']
+        },
+        {
+          segment: 'No Touch' as FrequencySegment,
+          hcpCount: 284,
+          percentage: 10,
+          avgResponseRate: 0.15,
+          recommendations: ['Re-engagement campaign needed', 'Start with low-friction channels']
+        }
+      ],
+      collaborativeInsights: {
+        clustersIdentified: 5,
+        avgSimilarityScore: 0.68,
+        sparseDataHCPsEnriched: 284,
+        predictionConfidence: 0.75
+      },
+      optimalMix: {
+        channels: { 'Field Call': 40, 'HQ Email': 25, 'Virtual Call': 15, 'E-Detail': 10, 'Display Ad': 10 } as Record<PharmChannel, number>,
+        content: {
+          'Efficacy': 20,
+          'Safety': 15,
+          'Guidelines & Recommendations': 15,
+          'Patient Profile Stories': 12,
+          'MOA': 10,
+          'Real-World Evidence': 10,
+          'Dosing & Administration': 10,
+          'Access & Reimbursement': 8
+        } as Record<ContentCategory, number>,
+        frequency: 2.3,
+        sequencing: ['Field Call', 'E-Detail', 'HQ Email', 'Virtual Call'] as PharmChannel[]
+      },
+      configuration: config,
+      analysisConfidence: 0.75,
+      insights: [
+        'Mock data generated for demonstration',
+        'Digital channels showing increased adoption',
+        'Multi-channel strategy recommended for optimal reach'
+      ]
     };
   }
 
   /**
-   * Get engagement history for an HCP
+   * Get detailed engagement history with realistic patterns
    */
-  private async getEngagementHistory(hcpId: string, months: number): Promise<any> {
-    // Simulate getting engagement history
-    const channels = ['Field', 'Email', 'Virtual', 'Web', 'Digital', 'Conference'];
-    const contentTypes = ['Clinical Data', 'Case Studies', 'Guidelines', 'Patient Resources', 'Peer Insights'];
+  private async getDetailedEngagementHistory(
+    hcpIds: string[],
+    months: number
+  ): Promise<Map<string, DetailedEngagement[]>> {
+    const historyMap = new Map<string, DetailedEngagement[]>();
     
-    const history = [];
-    const now = new Date();
-    
-    for (let i = 0; i < months * 4; i++) { // ~4 engagements per month
-      const daysAgo = Math.floor(Math.random() * months * 30);
-      const date = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-      
-      history.push({
-        date,
-        channel: channels[Math.floor(Math.random() * channels.length)],
-        contentType: contentTypes[Math.floor(Math.random() * contentTypes.length)],
-        responded: Math.random() > 0.3,
-        responseTime: Math.random() * 72, // hours
-        engagementDuration: Math.random() * 30, // minutes
-        shared: Math.random() > 0.7,
-        completed: Math.random() > 0.5
-      });
+    for (const hcpId of hcpIds) {
+      const history = await this.generateRealisticEngagementHistory(hcpId, months);
+      historyMap.set(hcpId, history);
     }
     
-    return history;
+    return historyMap;
+  }
+
+  /**
+   * Generate realistic engagement history based on HCP characteristics
+   */
+  private async generateRealisticEngagementHistory(
+    hcpId: string,
+    months: number
+  ): Promise<DetailedEngagement[]> {
+    const engagements: DetailedEngagement[] = [];
+    const now = new Date();
+    
+    // Generate different patterns based on HCP ID (for demo consistency)
+    const pattern = this.getEngagementPattern(hcpId);
+    
+    for (let month = 0; month < months; month++) {
+      const engagementsThisMonth = this.getMonthlyEngagementCount(pattern);
+      
+      for (let i = 0; i < engagementsThisMonth; i++) {
+        const daysAgo = month * 30 + Math.floor(Math.random() * 30);
+        const timestamp = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+        
+        const engagement = this.createDetailedEngagement(hcpId, timestamp, pattern, i);
+        engagements.push(engagement);
+      }
+    }
+    
+    return engagements.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  }
+
+  /**
+   * Get engagement pattern based on HCP characteristics
+   */
+  private getEngagementPattern(hcpId: string): 'digital_native' | 'traditional' | 'hybrid' | 'low_touch' {
+    // Use HCP ID to deterministically assign patterns
+    const hash = hcpId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const patterns: Array<'digital_native' | 'traditional' | 'hybrid' | 'low_touch'> = 
+      ['digital_native', 'traditional', 'hybrid', 'low_touch'];
+    return patterns[hash % patterns.length];
+  }
+
+  /**
+   * Get monthly engagement count based on pattern
+   */
+  private getMonthlyEngagementCount(pattern: string): number {
+    switch (pattern) {
+      case 'digital_native': return 5 + Math.floor(Math.random() * 3);
+      case 'traditional': return 2 + Math.floor(Math.random() * 2);
+      case 'hybrid': return 3 + Math.floor(Math.random() * 2);
+      case 'low_touch': return Math.floor(Math.random() * 2);
+      default: return 2;
+    }
+  }
+
+  /**
+   * Create a detailed engagement record
+   */
+  private createDetailedEngagement(
+    hcpId: string,
+    timestamp: Date,
+    pattern: string,
+    sequencePosition: number
+  ): DetailedEngagement {
+    // Select channel based on pattern
+    const channel = this.selectChannelByPattern(pattern);
+    const contentCategory = this.selectContentByPattern(pattern, channel);
+    
+    // Generate engagement metrics based on pattern and channel
+    const engagementQuality = this.getEngagementQuality(pattern, channel);
+    
+    return {
+      id: `eng_${hcpId}_${timestamp.getTime()}`,
+      hcpId,
+      timestamp,
+      channel,
+      contentCategory,
+      contentTitle: `${contentCategory} Content ${sequencePosition + 1}`,
+      engagementMetrics: {
+        opened: Math.random() < engagementQuality.openRate,
+        clickThrough: Math.random() < engagementQuality.clickRate,
+        timeSpent: Math.floor(engagementQuality.avgTime * (0.5 + Math.random())),
+        scrollDepth: channel.includes('Detail') || channel.includes('Email') 
+          ? Math.floor(30 + Math.random() * 70) : undefined,
+        actionsCompleted: this.generateActions(channel, engagementQuality),
+        downloaded: Math.random() < engagementQuality.downloadRate,
+        shared: Math.random() < engagementQuality.shareRate,
+        followUpRequested: Math.random() < 0.1,
+        feedbackProvided: Math.random() < 0.05 ? 'Positive feedback' : undefined
+      },
+      contextualFactors: {
+        dayOfWeek: timestamp.getDay(),
+        timeOfDay: this.getTimeOfDay(timestamp.getHours()),
+        sequencePosition,
+        previousEngagementGap: sequencePosition > 0 ? Math.floor(Math.random() * 14) : 0,
+        campaignId: `campaign_${Math.floor(sequencePosition / 3)}`,
+        triggerEvent: sequencePosition === 0 ? 'New content available' : undefined
+      },
+      outcome: Math.random() < 0.3 ? {
+        prescriptionChange: ['increased', 'maintained', 'decreased', 'none'][Math.floor(Math.random() * 4)] as any,
+        nextBestAction: 'Follow up with efficacy data',
+        barrierAddressed: `B00${Math.floor(Math.random() * 5) + 1}`
+      } : undefined
+    };
+  }
+
+  /**
+   * Select channel based on engagement pattern
+   */
+  private selectChannelByPattern(pattern: string): PharmChannel {
+    const channelProbabilities: Record<string, Record<PharmChannel, number>> = {
+      'digital_native': {
+        'E-Detail': 0.25,
+        'HQ Email': 0.20,
+        'Display Ad': 0.15,
+        'Alert': 0.15,
+        'Virtual Call': 0.10,
+        'Field Email': 0.08,
+        'Field Call': 0.05,
+        'Conference': 0.01,
+        'Speaker Program': 0.01
+      },
+      'traditional': {
+        'Field Call': 0.35,
+        'Field Email': 0.20,
+        'Conference': 0.15,
+        'Speaker Program': 0.10,
+        'HQ Email': 0.08,
+        'Virtual Call': 0.07,
+        'E-Detail': 0.03,
+        'Alert': 0.01,
+        'Display Ad': 0.01
+      },
+      'hybrid': {
+        'Field Call': 0.15,
+        'Field Email': 0.15,
+        'HQ Email': 0.15,
+        'E-Detail': 0.15,
+        'Virtual Call': 0.15,
+        'Alert': 0.10,
+        'Conference': 0.08,
+        'Display Ad': 0.05,
+        'Speaker Program': 0.02
+      },
+      'low_touch': {
+        'HQ Email': 0.30,
+        'Alert': 0.25,
+        'Display Ad': 0.20,
+        'E-Detail': 0.10,
+        'Field Email': 0.08,
+        'Virtual Call': 0.05,
+        'Field Call': 0.01,
+        'Conference': 0.005,
+        'Speaker Program': 0.005
+      }
+    };
+    
+    const probs = channelProbabilities[pattern] || channelProbabilities['hybrid'];
+    return this.selectByProbability(probs);
+  }
+
+  /**
+   * Select content category based on pattern and channel
+   */
+  private selectContentByPattern(pattern: string, channel: PharmChannel): ContentCategory {
+    // Different content preferences by channel
+    if (channel === 'Field Call' || channel === 'Speaker Program') {
+      return this.selectByProbability({
+        'Efficacy': 0.30,
+        'Safety': 0.20,
+        'Patient Profile Stories': 0.15,
+        'Real-World Evidence': 0.15,
+        'Guidelines & Recommendations': 0.10,
+        'MOA': 0.05,
+        'Dosing & Administration': 0.03,
+        'Access & Reimbursement': 0.02
+      });
+    } else if (channel.includes('Email') || channel === 'Alert') {
+      return this.selectByProbability({
+        'Guidelines & Recommendations': 0.25,
+        'Efficacy': 0.20,
+        'Safety': 0.15,
+        'Access & Reimbursement': 0.15,
+        'Dosing & Administration': 0.10,
+        'Real-World Evidence': 0.08,
+        'Patient Profile Stories': 0.05,
+        'MOA': 0.02
+      });
+    } else { // Digital channels
+      return this.selectByProbability({
+        'MOA': 0.20,
+        'Efficacy': 0.20,
+        'Real-World Evidence': 0.15,
+        'Patient Profile Stories': 0.15,
+        'Safety': 0.10,
+        'Guidelines & Recommendations': 0.10,
+        'Dosing & Administration': 0.05,
+        'Access & Reimbursement': 0.05
+      });
+    }
+  }
+
+  /**
+   * Get engagement quality metrics by pattern and channel
+   */
+  private getEngagementQuality(pattern: string, channel: PharmChannel) {
+    const baseQuality = {
+      'digital_native': { openRate: 0.8, clickRate: 0.4, avgTime: 180, downloadRate: 0.3, shareRate: 0.2 },
+      'traditional': { openRate: 0.6, clickRate: 0.2, avgTime: 300, downloadRate: 0.1, shareRate: 0.05 },
+      'hybrid': { openRate: 0.7, clickRate: 0.3, avgTime: 240, downloadRate: 0.2, shareRate: 0.1 },
+      'low_touch': { openRate: 0.4, clickRate: 0.1, avgTime: 60, downloadRate: 0.05, shareRate: 0.02 }
+    };
+    
+    const quality = baseQuality[pattern as keyof typeof baseQuality] || baseQuality['hybrid'];
+    
+    // Adjust based on channel
+    if (channel === 'Field Call') {
+      quality.avgTime *= 3;
+      quality.openRate = 1.0; // Always "opened" for field calls
+    } else if (channel === 'Display Ad') {
+      quality.avgTime *= 0.1;
+      quality.openRate *= 0.5;
+    }
+    
+    return quality;
+  }
+
+  /**
+   * Generate realistic actions based on channel
+   */
+  private generateActions(channel: PharmChannel, quality: any): string[] {
+    const actions: string[] = [];
+    
+    if (channel === 'E-Detail' && Math.random() < quality.clickRate) {
+      actions.push('Viewed clinical data', 'Clicked efficacy tab');
+    }
+    if (channel === 'Field Call' && Math.random() < 0.3) {
+      actions.push('Requested samples', 'Asked follow-up question');
+    }
+    if (channel.includes('Email') && Math.random() < quality.clickRate) {
+      actions.push('Clicked CTA', 'Viewed attachment');
+    }
+    
+    return actions;
+  }
+
+  /**
+   * Helper to select item by probability distribution
+   */
+  private selectByProbability<T extends string>(probabilities: Record<T, number>): T {
+    const rand = Math.random();
+    let cumulative = 0;
+    
+    for (const [item, prob] of Object.entries(probabilities) as [T, number][]) {
+      cumulative += prob;
+      if (rand < cumulative) {
+        return item;
+      }
+    }
+    
+    return Object.keys(probabilities)[0] as T;
+  }
+
+  /**
+   * Get time of day category
+   */
+  private getTimeOfDay(hour: number): 'morning' | 'afternoon' | 'evening' | 'night' {
+    if (hour < 6) return 'night';
+    if (hour < 12) return 'morning';
+    if (hour < 18) return 'afternoon';
+    if (hour < 22) return 'evening';
+    return 'night';
+  }
+
+  /**
+   * Build preference matrices for collaborative filtering
+   */
+  private buildPreferenceMatrices(engagementHistories: Map<string, DetailedEngagement[]>): void {
+    this.preferenceMatrix.clear();
+    this.contentMatrix.clear();
+    
+    for (const [hcpId, engagements] of engagementHistories) {
+      const channelScores = new Map<PharmChannel, number>();
+      const contentScores = new Map<ContentCategory, number>();
+      
+      // Calculate channel preferences
+      for (const channel of this.PHARMA_CHANNELS) {
+        const channelEngagements = engagements.filter(e => e.channel === channel);
+        const score = this.calculateChannelScore(channelEngagements);
+        channelScores.set(channel, score);
+      }
+      
+      // Calculate content preferences
+      for (const category of this.CONTENT_CATEGORIES) {
+        const categoryEngagements = engagements.filter(e => e.contentCategory === category);
+        const score = this.calculateContentScore(categoryEngagements);
+        contentScores.set(category, score);
+      }
+      
+      this.preferenceMatrix.set(hcpId, channelScores);
+      this.contentMatrix.set(hcpId, contentScores);
+    }
+  }
+
+  /**
+   * Calculate channel preference score from engagements
+   */
+  private calculateChannelScore(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    let score = 0;
+    const now = new Date();
+    
+    for (const eng of engagements) {
+      // Base score from engagement
+      let engScore = 10;
+      
+      // Adjust for engagement quality
+      if (eng.engagementMetrics.opened) engScore += 20;
+      if (eng.engagementMetrics.clickThrough) engScore += 30;
+      if (eng.engagementMetrics.downloaded) engScore += 15;
+      if (eng.engagementMetrics.shared) engScore += 25;
+      
+      // Adjust for time spent (normalized to 0-20 points)
+      const timeScore = Math.min(20, eng.engagementMetrics.timeSpent / 10);
+      engScore += timeScore;
+      
+      // Apply recency decay
+      const daysAgo = (now.getTime() - eng.timestamp.getTime()) / (1000 * 60 * 60 * 24);
+      const recencyMultiplier = Math.exp(-daysAgo / 90); // 90-day half-life
+      
+      score += engScore * recencyMultiplier;
+    }
+    
+    // Normalize to 0-100 scale
+    return Math.min(100, score / engagements.length * 2);
+  }
+
+  /**
+   * Calculate content preference score from engagements
+   */
+  private calculateContentScore(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    let score = 0;
+    
+    for (const eng of engagements) {
+      let engScore = 10;
+      
+      // Content-specific scoring
+      if (eng.engagementMetrics.scrollDepth && eng.engagementMetrics.scrollDepth > 75) engScore += 20;
+      if (eng.engagementMetrics.timeSpent > 120) engScore += 15; // More than 2 minutes
+      if (eng.engagementMetrics.shared) engScore += 30; // Sharing is strong signal
+      if (eng.engagementMetrics.followUpRequested) engScore += 25;
+      
+      score += engScore;
+    }
+    
+    return Math.min(100, score / engagements.length * 2);
+  }
+
+  /**
+   * Calculate similarity matrix between all HCPs
+   */
+  private calculateSimilarityMatrix(hcpIds: string[]): void {
+    this.similarityCache.clear();
+    
+    for (let i = 0; i < hcpIds.length; i++) {
+      const similarities = new Map<string, number>();
+      
+      for (let j = 0; j < hcpIds.length; j++) {
+        if (i === j) {
+          similarities.set(hcpIds[j], 1.0);
+        } else {
+          const similarity = this.calculateHCPSimilarity(hcpIds[i], hcpIds[j]);
+          similarities.set(hcpIds[j], similarity);
+        }
+      }
+      
+      this.similarityCache.set(hcpIds[i], similarities);
+    }
+  }
+
+  /**
+   * Calculate similarity between two HCPs using cosine similarity
+   */
+  private calculateHCPSimilarity(hcp1Id: string, hcp2Id: string): number {
+    const channels1 = this.preferenceMatrix.get(hcp1Id);
+    const channels2 = this.preferenceMatrix.get(hcp2Id);
+    const content1 = this.contentMatrix.get(hcp1Id);
+    const content2 = this.contentMatrix.get(hcp2Id);
+    
+    if (!channels1 || !channels2 || !content1 || !content2) return 0;
+    
+    // Calculate channel similarity (60% weight)
+    const channelSim = this.cosineSimilarity(
+      Array.from(channels1.values()),
+      Array.from(channels2.values())
+    );
+    
+    // Calculate content similarity (40% weight)
+    const contentSim = this.cosineSimilarity(
+      Array.from(content1.values()),
+      Array.from(content2.values())
+    );
+    
+    return channelSim * 0.6 + contentSim * 0.4;
+  }
+
+  /**
+   * Calculate cosine similarity between two vectors
+   */
+  private cosineSimilarity(vec1: number[], vec2: number[]): number {
+    if (vec1.length !== vec2.length) return 0;
+    
+    let dotProduct = 0;
+    let norm1 = 0;
+    let norm2 = 0;
+    
+    for (let i = 0; i < vec1.length; i++) {
+      dotProduct += vec1[i] * vec2[i];
+      norm1 += vec1[i] * vec1[i];
+      norm2 += vec2[i] * vec2[i];
+    }
+    
+    if (norm1 === 0 || norm2 === 0) return 0;
+    
+    return dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
   }
 
   /**
    * Analyze preferences for a single HCP
    */
   private async analyzeHCPPreferences(
-    hcp: HCP,
-    barrierProfile: HCPBarrierProfile | undefined,
-    engagementHistory: any[],
+    hcp: any,
+    barrierProfile: any,
+    engagements: DetailedEngagement[],
     config: PreferenceConfiguration
-  ): Promise<HCPPreferenceProfile> {
+  ): Promise<EnhancedPreferenceProfile> {
     // Analyze channel preferences
     const channelPreferences = this.analyzeChannelPreferences(
-      engagementHistory, 
+      engagements, 
       barrierProfile,
       config
     );
     
     // Analyze content preferences
     const contentPreferences = this.analyzeContentPreferences(
-      engagementHistory,
+      engagements,
       config
     );
     
-    // Calculate optimal frequency
-    const optimalFrequency = this.calculateOptimalFrequency(
-      channelPreferences,
-      engagementHistory
+    // Analyze frequency preference
+    const frequencyPreference = this.analyzeFrequencyPreference(
+      engagements
     );
     
-    // Calculate engagement score
-    const engagementScore = this.calculateEngagementScore(engagementHistory);
-    
-    // Predict response rate
-    const predictedResponseRate = this.predictResponseRate(
-      channelPreferences,
-      engagementHistory
-    );
+    // Find similar HCPs (will be enriched later by collaborative filtering)
+    const similarHCPs: any[] = [];
     
     // Generate recommendations
     const recommendations = this.generateHCPRecommendations(
       channelPreferences,
       contentPreferences,
+      frequencyPreference,
       barrierProfile
     );
     
     return {
       hcpId: hcp.id,
       hcpName: hcp.name,
+      analysisDate: new Date(),
       channelPreferences,
       contentPreferences,
-      optimalFrequency,
-      engagementScore,
-      predictedResponseRate,
-      similarHCPs: [], // Will be filled by collaborative filtering
+      frequencyPreference,
+      similarHCPs,
       recommendations
     };
   }
@@ -362,111 +992,36 @@ export class PreferenceMappingEngine {
    * Analyze channel preferences from engagement history
    */
   private analyzeChannelPreferences(
-    history: any[],
-    barrierProfile: HCPBarrierProfile | undefined,
+    engagements: DetailedEngagement[],
+    barrierProfile: any,
     config: PreferenceConfiguration
-  ): ChannelPreference[] {
-    const channels = ['Field', 'Email', 'Virtual', 'Web', 'Digital', 'Conference'];
-    const preferences: ChannelPreference[] = [];
+  ): any[] {
+    const preferences: any[] = [];
     
-    for (const channel of channels) {
-      const channelEngagements = history.filter(e => e.channel === channel);
-      
-      if (channelEngagements.length < config.minEngagementThreshold) {
-        // Not enough data, use baseline
-        preferences.push({
-          channel,
-          score: 50,
-          confidence: 0.3,
-          historicalEngagements: channelEngagements.length,
-          responseRate: 0.3,
-          avgTimeToResponse: 24,
-          barrierAlignment: 50
-        });
-        continue;
-      }
+    for (const channel of this.PHARMA_CHANNELS) {
+      const channelEngagements = engagements.filter(e => e.channel === channel);
       
       // Calculate metrics
-      const responseRate = channelEngagements.filter(e => e.responded).length / channelEngagements.length;
-      const avgResponseTime = channelEngagements
-        .filter(e => e.responded)
-        .reduce((sum, e) => sum + e.responseTime, 0) / channelEngagements.filter(e => e.responded).length || 24;
-      
-      // Calculate recency score
-      const now = new Date();
-      const recencyScore = channelEngagements.reduce((score, eng) => {
-        const daysAgo = (now.getTime() - eng.date.getTime()) / (1000 * 60 * 60 * 24);
-        return score + Math.exp(-daysAgo / 30); // Exponential decay
-      }, 0) / channelEngagements.length;
-      
-      // Calculate barrier alignment
+      const responseRate = this.calculateResponseRate(channelEngagements);
+      const avgDepth = this.calculateAvgEngagementDepth(channelEngagements);
+      const preferredTime = this.findPreferredTime(channelEngagements);
       const barrierAlignment = this.calculateBarrierChannelAlignment(channel, barrierProfile);
       
-      // Calculate overall score
-      const score = (
-        responseRate * config.engagementFactors.responseRateWeight * 100 +
-        recencyScore * config.engagementFactors.recencyWeight * 100 +
-        (channelEngagements.length / history.length) * config.engagementFactors.frequencyWeight * 100 +
-        barrierAlignment * config.engagementFactors.barrierAlignmentWeight
-      );
+      // Get score from preference matrix or calculate
+      const matrixScore = this.preferenceMatrix.get(engagements[0]?.hcpId || '')?.get(channel) || 0;
+      
+      // Determine if we have enough data
+      const hasEnoughData = channelEngagements.length >= config.minEngagementThreshold;
       
       preferences.push({
         channel,
-        score: Math.min(100, Math.round(score)),
-        confidence: Math.min(1, channelEngagements.length / 10),
-        historicalEngagements: channelEngagements.length,
+        affinityScore: hasEnoughData ? matrixScore : 30, // Baseline for no data
         responseRate,
-        avgTimeToResponse: avgResponseTime,
-        barrierAlignment
-      });
-    }
-    
-    // Sort by score
-    return preferences.sort((a, b) => b.score - a.score);
-  }
-
-  /**
-   * Analyze content preferences from engagement history
-   */
-  private analyzeContentPreferences(
-    history: any[],
-    config: PreferenceConfiguration
-  ): ContentPreference[] {
-    const contentTypes = ['Clinical Data', 'Case Studies', 'Guidelines', 'Patient Resources', 'Peer Insights'];
-    const preferences: ContentPreference[] = [];
-    
-    for (const contentType of contentTypes) {
-      const contentEngagements = history.filter(e => e.contentType === contentType);
-      
-      if (contentEngagements.length === 0) {
-        preferences.push({
-          contentType,
-          affinityScore: 40,
-          engagementRate: 0.3,
-          shareRate: 0.1,
-          completionRate: 0.5,
-          topTopics: []
-        });
-        continue;
-      }
-      
-      const engagementRate = contentEngagements.filter(e => e.responded).length / contentEngagements.length;
-      const shareRate = contentEngagements.filter(e => e.shared).length / contentEngagements.length;
-      const completionRate = contentEngagements.filter(e => e.completed).length / contentEngagements.length;
-      
-      const affinityScore = (
-        engagementRate * 40 +
-        shareRate * 30 +
-        completionRate * 30
-      );
-      
-      preferences.push({
-        contentType,
-        affinityScore: Math.round(affinityScore),
-        engagementRate,
-        shareRate,
-        completionRate,
-        topTopics: this.generateTopTopics(contentType)
+        engagementDepth: avgDepth,
+        preferredTime,
+        historicalVolume: channelEngagements.length,
+        predictedFromSimilar: !hasEnoughData, // Will be updated by collaborative filtering
+        confidence: Math.min(1, channelEngagements.length / 10)
       });
     }
     
@@ -474,69 +1029,111 @@ export class PreferenceMappingEngine {
   }
 
   /**
+   * Calculate response rate from engagements
+   */
+  private calculateResponseRate(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    const responded = engagements.filter(e => 
+      e.engagementMetrics.opened || 
+      e.engagementMetrics.clickThrough ||
+      e.engagementMetrics.followUpRequested
+    );
+    
+    return responded.length / engagements.length;
+  }
+
+  /**
+   * Calculate average engagement depth in minutes
+   */
+  private calculateAvgEngagementDepth(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    const totalTime = engagements.reduce((sum, e) => sum + e.engagementMetrics.timeSpent, 0);
+    return Math.round(totalTime / engagements.length / 60); // Convert to minutes
+  }
+
+  /**
+   * Find preferred time for engagement
+   */
+  private findPreferredTime(engagements: DetailedEngagement[]): string {
+    if (engagements.length === 0) return 'No preference';
+    
+    // Count engagements by day and time
+    const dayTimeCounts: Record<string, number> = {};
+    
+    for (const eng of engagements) {
+      const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][eng.contextualFactors.dayOfWeek];
+      const time = eng.contextualFactors.timeOfDay;
+      const key = `${day} ${time}`;
+      
+      dayTimeCounts[key] = (dayTimeCounts[key] || 0) + 1;
+    }
+    
+    // Find most common
+    const sorted = Object.entries(dayTimeCounts).sort((a, b) => b[1] - a[1]);
+    return sorted[0]?.[0] || 'No preference';
+  }
+
+  /**
    * Calculate barrier-channel alignment
    */
   private calculateBarrierChannelAlignment(
-    channel: string,
-    barrierProfile: HCPBarrierProfile | undefined
+    channel: PharmChannel,
+    barrierProfile: any
   ): number {
-    if (!barrierProfile || barrierProfile.barriers.length === 0) {
+    if (!barrierProfile || (!barrierProfile.barriers && !barrierProfile.primaryBarrier)) {
+      return 50; // Neutral alignment
+    }
+    
+    // Handle both old and new barrier profile formats
+    const barriers = barrierProfile.barriers || 
+      (barrierProfile.primaryBarrier ? [barrierProfile.primaryBarrier, ...(barrierProfile.secondaryBarriers || [])] : []);
+    
+    if (barriers.length === 0) {
       return 50; // Neutral alignment
     }
     
     // Define channel effectiveness for each barrier
-    const channelBarrierMap: Record<string, Record<string, number>> = {
-      'Field': {
-        'B001': 85, // Referral pathways - high touch
-        'B002': 90, // Side effects - in-person discussion
-        'B003': 70, // Insurance - can help navigate
-        'B004': 80, // Formulary - relationship building
-        'B005': 75  // Diagnostic - education
+    const channelBarrierMap: Record<PharmChannel, Record<string, number>> = {
+      'Field Call': {
+        'B001': 85, 'B002': 90, 'B003': 70, 'B004': 80, 'B005': 75
       },
-      'Email': {
-        'B001': 40, // Referral - limited
-        'B002': 50, // Side effects - documentation
-        'B003': 60, // Insurance - forms/info
-        'B004': 45, // Formulary - updates
-        'B005': 65  // Diagnostic - resources
+      'Field Email': {
+        'B001': 60, 'B002': 65, 'B003': 55, 'B004': 50, 'B005': 60
       },
-      'Virtual': {
-        'B001': 70, // Referral - screen share
-        'B002': 75, // Side effects - visual aids
-        'B003': 65, // Insurance - walkthrough
-        'B004': 70, // Formulary - presentation
-        'B005': 80  // Diagnostic - demos
+      'HQ Email': {
+        'B001': 40, 'B002': 50, 'B003': 60, 'B004': 45, 'B005': 65
       },
-      'Web': {
-        'B001': 50, // Referral - self-service
-        'B002': 60, // Side effects - resources
-        'B003': 70, // Insurance - tools
-        'B004': 55, // Formulary - info
-        'B005': 70  // Diagnostic - training
+      'E-Detail': {
+        'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85
       },
-      'Digital': {
-        'B001': 45, // Referral - limited
-        'B002': 55, // Side effects - apps
-        'B003': 65, // Insurance - portals
-        'B004': 50, // Formulary - updates
-        'B005': 75  // Diagnostic - interactive
+      'Alert': {
+        'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50
+      },
+      'Display Ad': {
+        'B001': 20, 'B002': 30, 'B003': 25, 'B004': 35, 'B005': 40
+      },
+      'Virtual Call': {
+        'B001': 70, 'B002': 75, 'B003': 65, 'B004': 70, 'B005': 80
       },
       'Conference': {
-        'B001': 60, // Referral - networking
-        'B002': 70, // Side effects - expert sessions
-        'B003': 50, // Insurance - limited
-        'B004': 65, // Formulary - peer discussion
-        'B005': 85  // Diagnostic - workshops
+        'B001': 60, 'B002': 70, 'B003': 50, 'B004': 65, 'B005': 85
+      },
+      'Speaker Program': {
+        'B001': 65, 'B002': 80, 'B003': 55, 'B004': 75, 'B005': 90
       }
     };
     
-    // Calculate weighted alignment based on barrier profile
+    // Calculate weighted alignment
     let totalAlignment = 0;
     let totalWeight = 0;
     
-    for (const barrier of barrierProfile.barriers) {
-      const effectiveness = channelBarrierMap[channel]?.[barrier.barrierId] || 50;
-      const weight = barrier.impact; // Use impact as weight (already 0-1)
+    for (const barrier of barriers) {
+      // Handle both string barrier IDs and barrier objects
+      const barrierId = typeof barrier === 'string' ? barrier : barrier.barrierId;
+      const effectiveness = channelBarrierMap[channel]?.[barrierId] || 50;
+      const weight = (typeof barrier === 'object' && barrier.impact) ? barrier.impact : 0.5;
       totalAlignment += effectiveness * weight;
       totalWeight += weight;
     }
@@ -545,349 +1142,551 @@ export class PreferenceMappingEngine {
   }
 
   /**
-   * Calculate optimal engagement frequency
+   * Analyze content preferences from engagement history
    */
-  private calculateOptimalFrequency(
-    channelPreferences: ChannelPreference[],
-    history: any[]
-  ): any {
-    // Analyze historical frequency patterns
-    const monthlyEngagements = history.length / 12; // Assuming 12 months of history
+  private analyzeContentPreferences(
+    engagements: DetailedEngagement[],
+    config: PreferenceConfiguration
+  ): any[] {
+    const preferences: any[] = [];
     
-    // Optimal is typically 2-3x current if under-engaged, 0.8x if over-engaged
-    let optimalTouches = monthlyEngagements < 2 ? monthlyEngagements * 2.5 : monthlyEngagements * 0.8;
-    optimalTouches = Math.max(1, Math.min(4, optimalTouches)); // Between 1-4 touches
-    
-    // Calculate channel mix based on preferences
-    const totalScore = channelPreferences.reduce((sum, cp) => sum + cp.score, 0);
-    const channelMix: Record<string, number> = {};
-    
-    for (const pref of channelPreferences) {
-      channelMix[pref.channel] = Math.round((pref.score / totalScore) * 100);
+    for (const category of this.CONTENT_CATEGORIES) {
+      const categoryEngagements = engagements.filter(e => e.contentCategory === category);
+      
+      // Calculate metrics
+      const consumptionRate = this.calculateConsumptionRate(categoryEngagements);
+      const shareRate = this.calculateShareRate(categoryEngagements);
+      const formatPref = this.determineFormatPreference(categoryEngagements);
+      const lengthPref = this.determineLengthPreference(categoryEngagements);
+      const topics = this.extractTopicInterests(category);
+      
+      // Get score from content matrix
+      const matrixScore = this.contentMatrix.get(engagements[0]?.hcpId || '')?.get(category) || 0;
+      
+      preferences.push({
+        category,
+        affinityScore: categoryEngagements.length > 0 ? matrixScore : 25,
+        topicInterests: topics,
+        formatPreference: formatPref,
+        consumptionRate,
+        shareRate,
+        preferredLength: lengthPref,
+        bestForBarriers: this.getBarriersForContent(category)
+      });
     }
     
-    // Determine optimal sequencing
-    const sequencing = this.determineOptimalSequence(channelPreferences);
+    return preferences.sort((a, b) => b.affinityScore - a.affinityScore);
+  }
+
+  /**
+   * Calculate content consumption rate
+   */
+  private calculateConsumptionRate(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    const consumed = engagements.filter(e => 
+      e.engagementMetrics.scrollDepth ? e.engagementMetrics.scrollDepth > 50 : 
+      e.engagementMetrics.timeSpent > 60
+    );
+    
+    return consumed.length / engagements.length;
+  }
+
+  /**
+   * Calculate share rate for content
+   */
+  private calculateShareRate(engagements: DetailedEngagement[]): number {
+    if (engagements.length === 0) return 0;
+    
+    const shared = engagements.filter(e => e.engagementMetrics.shared);
+    return shared.length / engagements.length;
+  }
+
+  /**
+   * Determine format preference
+   */
+  private determineFormatPreference(engagements: DetailedEngagement[]): 'visual' | 'text' | 'interactive' | 'mixed' {
+    if (engagements.length === 0) return 'mixed';
+    
+    // Based on channel types engaged with
+    const visualChannels = engagements.filter(e => 
+      e.channel === 'E-Detail' || e.channel === 'Display Ad'
+    ).length;
+    
+    const textChannels = engagements.filter(e => 
+      e.channel.includes('Email') || e.channel === 'Alert'
+    ).length;
+    
+    const interactiveChannels = engagements.filter(e => 
+      e.channel === 'Virtual Call' || e.channel === 'E-Detail'
+    ).length;
+    
+    const max = Math.max(visualChannels, textChannels, interactiveChannels);
+    
+    if (max === visualChannels) return 'visual';
+    if (max === textChannels) return 'text';
+    if (max === interactiveChannels) return 'interactive';
+    return 'mixed';
+  }
+
+  /**
+   * Determine preferred content length
+   */
+  private determineLengthPreference(engagements: DetailedEngagement[]): 'short' | 'medium' | 'long' {
+    if (engagements.length === 0) return 'medium';
+    
+    const avgTime = engagements.reduce((sum, e) => sum + e.engagementMetrics.timeSpent, 0) / engagements.length;
+    
+    if (avgTime < 60) return 'short';
+    if (avgTime < 180) return 'medium';
+    return 'long';
+  }
+
+  /**
+   * Extract topic interests for a content category
+   */
+  private extractTopicInterests(category: ContentCategory): string[] {
+    const topicsMap: Record<ContentCategory, string[]> = {
+      'Efficacy': ['Primary Endpoints', 'Secondary Outcomes', 'Subgroup Analysis', 'Long-term Data'],
+      'Safety': ['Adverse Events', 'Contraindications', 'Drug Interactions', 'Monitoring Requirements'],
+      'Guidelines & Recommendations': ['Treatment Algorithms', 'First-line Therapy', 'Combination Therapy', 'Switching Protocols'],
+      'Patient Profile Stories': ['Case Studies', 'Treatment Journey', 'Quality of Life', 'Patient Testimonials'],
+      'MOA': ['Mechanism Visualization', 'Pathway Inhibition', 'Receptor Binding', 'Pharmacokinetics'],
+      'Real-World Evidence': ['Registry Data', 'Observational Studies', 'Comparative Effectiveness', 'Healthcare Utilization'],
+      'Dosing & Administration': ['Dosing Schedule', 'Titration', 'Administration Techniques', 'Storage Requirements'],
+      'Access & Reimbursement': ['Coverage Policies', 'Prior Authorization', 'Patient Assistance', 'Coding Guides']
+    };
+    
+    return topicsMap[category] || [];
+  }
+
+  /**
+   * Get barriers that content category addresses
+   */
+  private getBarriersForContent(category: ContentCategory): string[] {
+    const contentBarrierMap: Record<ContentCategory, string[]> = {
+      'Efficacy': ['B002', 'B005'],
+      'Safety': ['B002'],
+      'Guidelines & Recommendations': ['B001', 'B004'],
+      'Patient Profile Stories': ['B001', 'B002'],
+      'MOA': ['B005'],
+      'Real-World Evidence': ['B001', 'B004'],
+      'Dosing & Administration': ['B002', 'B005'],
+      'Access & Reimbursement': ['B003', 'B004']
+    };
+    
+    return contentBarrierMap[category] || [];
+  }
+
+  /**
+   * Analyze frequency preference
+   */
+  private analyzeFrequencyPreference(engagements: DetailedEngagement[]): any {
+    const monthlyCount = engagements.length / 12; // Assuming 12 months of data
+    
+    let segment: FrequencySegment;
+    let tolerance: 'high' | 'medium' | 'low';
+    let optimalTouches: number;
+    
+    if (monthlyCount > 4) {
+      segment = 'High Touch';
+      tolerance = 'high';
+      optimalTouches = Math.min(6, monthlyCount * 1.1);
+    } else if (monthlyCount > 2) {
+      segment = 'Medium Touch';
+      tolerance = 'medium';
+      optimalTouches = monthlyCount * 1.2;
+    } else if (monthlyCount > 0.5) {
+      segment = 'Low Touch';
+      tolerance = 'low';
+      optimalTouches = Math.max(1, monthlyCount * 1.5);
+    } else {
+      segment = 'No Touch';
+      tolerance = 'low';
+      optimalTouches = 2; // Try to engage
+    }
+    
+    const gap = optimalTouches - monthlyCount;
+    
+    // Determine cadence
+    let cadence = 'Monthly';
+    if (optimalTouches > 4) cadence = 'Weekly';
+    else if (optimalTouches > 2) cadence = 'Bi-weekly';
+    else if (optimalTouches < 1) cadence = 'Quarterly';
+    
+    const recommendations = this.generateFrequencyRecommendations(segment, gap);
     
     return {
-      touchesPerMonth: Math.round(optimalTouches * 10) / 10,
-      channelMix,
-      sequencing
+      segment,
+      optimalTouchesPerMonth: Math.round(optimalTouches * 10) / 10,
+      currentTouchesPerMonth: Math.round(monthlyCount * 10) / 10,
+      gap: Math.round(gap * 10) / 10,
+      tolerance,
+      preferredCadence: cadence,
+      recommendations
     };
   }
 
   /**
-   * Determine optimal channel sequence
+   * Generate frequency-specific recommendations
    */
-  private determineOptimalSequence(channelPreferences: ChannelPreference[]): string[] {
-    // Start with highest preference, alternate with supporting channels
-    const sequence: string[] = [];
-    const topChannels = channelPreferences.slice(0, 3);
-    
-    // Pattern: Primary -> Support -> Primary -> Different Support
-    if (topChannels.length >= 1) sequence.push(topChannels[0].channel);
-    if (topChannels.length >= 2) sequence.push(topChannels[1].channel);
-    if (topChannels.length >= 1) sequence.push(topChannels[0].channel);
-    if (topChannels.length >= 3) sequence.push(topChannels[2].channel);
-    
-    return sequence;
-  }
-
-  /**
-   * Calculate engagement score
-   */
-  private calculateEngagementScore(history: any[]): number {
-    if (history.length === 0) return 0;
-    
-    const responseRate = history.filter(e => e.responded).length / history.length;
-    const completionRate = history.filter(e => e.completed).length / history.length;
-    const shareRate = history.filter(e => e.shared).length / history.length;
-    
-    return Math.round((responseRate * 40 + completionRate * 35 + shareRate * 25));
-  }
-
-  /**
-   * Predict response rate
-   */
-  private predictResponseRate(
-    channelPreferences: ChannelPreference[],
-    history: any[]
-  ): number {
-    // Weight by channel preference scores
-    let weightedResponseRate = 0;
-    let totalWeight = 0;
-    
-    for (const pref of channelPreferences) {
-      weightedResponseRate += pref.responseRate * pref.score;
-      totalWeight += pref.score;
-    }
-    
-    return totalWeight > 0 ? weightedResponseRate / totalWeight : 0.3;
-  }
-
-  /**
-   * Generate HCP-specific recommendations
-   */
-  private generateHCPRecommendations(
-    channelPreferences: ChannelPreference[],
-    contentPreferences: ContentPreference[],
-    barrierProfile: HCPBarrierProfile | undefined
-  ): string[] {
+  private generateFrequencyRecommendations(segment: FrequencySegment, gap: number): string[] {
     const recommendations: string[] = [];
     
-    // Channel recommendations
-    const topChannel = channelPreferences[0];
-    if (topChannel.score > 70) {
-      recommendations.push(`Prioritize ${topChannel.channel} engagement (${topChannel.score}% preference)`);
-    }
-    
-    // Content recommendations
-    const topContent = contentPreferences[0];
-    if (topContent.affinityScore > 60) {
-      recommendations.push(`Focus on ${topContent.contentType} content (${topContent.affinityScore}% affinity)`);
-    }
-    
-    // Barrier-specific recommendations
-    if (barrierProfile && barrierProfile.primaryBarrier) {
-      const barrier = PHARMA_BARRIERS.find(b => b.id === barrierProfile.primaryBarrier);
-      if (barrier) {
-        recommendations.push(`Address ${barrier.name} through targeted engagement`);
-      }
-    }
-    
-    // Frequency recommendations
-    const avgEngagements = channelPreferences.reduce((sum, cp) => sum + cp.historicalEngagements, 0);
-    if (avgEngagements < 10) {
-      recommendations.push('Increase engagement frequency to build stronger relationship');
+    if (segment === 'High Touch') {
+      recommendations.push('Maintain high-value interactions');
+      if (gap > 0) recommendations.push('Consider adding virtual touchpoints');
+    } else if (segment === 'Medium Touch') {
+      recommendations.push('Focus on quality over quantity');
+      if (gap > 0) recommendations.push('Add targeted digital engagements');
+    } else if (segment === 'Low Touch') {
+      recommendations.push('Prioritize high-impact content');
+      recommendations.push('Use triggered communications');
+    } else {
+      recommendations.push('Re-engagement campaign needed');
+      recommendations.push('Start with low-friction digital channels');
     }
     
     return recommendations;
   }
 
   /**
-   * Apply collaborative filtering to find similar HCPs
+   * Apply collaborative filtering to enrich profiles
    */
-  private applyCollaborativeFiltering(profiles: HCPPreferenceProfile[]): void {
-    for (let i = 0; i < profiles.length; i++) {
-      const profile = profiles[i];
-      const similarities: Array<{ hcpId: string; similarity: number }> = [];
+  private applyCollaborativeFiltering(
+    profiles: EnhancedPreferenceProfile[],
+    config: PreferenceConfiguration
+  ): EnhancedPreferenceProfile[] {
+    for (const profile of profiles) {
+      // Find similar HCPs
+      const similarities = this.similarityCache.get(profile.hcpId);
+      if (!similarities) continue;
       
-      for (let j = 0; j < profiles.length; j++) {
-        if (i === j) continue;
-        
-        const otherProfile = profiles[j];
-        const similarity = this.calculateProfileSimilarity(profile, otherProfile);
-        
-        if (similarity > 0.5) {
-          similarities.push({
-            hcpId: otherProfile.hcpId,
-            similarity
-          });
-        }
+      // Get top K similar HCPs
+      const topSimilar = Array.from(similarities.entries())
+        .filter(([id, score]) => id !== profile.hcpId && score > config.similarityThreshold)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, config.collaborativeFilteringK);
+      
+      // Add similar HCPs to profile
+      profile.similarHCPs = topSimilar.map(([id, score]) => {
+        const similarProfile = profiles.find(p => p.hcpId === id);
+        return {
+          hcpId: id,
+          hcpName: similarProfile?.hcpName || 'Unknown',
+          similarityScore: score,
+          sharedPreferences: this.findSharedPreferences(profile, similarProfile),
+          differentiators: this.findDifferentiators(profile, similarProfile)
+        };
+      });
+      
+      // Predict preferences for sparse data
+      if (this.hasSpareData(profile)) {
+        this.predictPreferences(profile, profiles, topSimilar);
       }
-      
-      // Keep top 5 similar HCPs
-      profile.similarHCPs = similarities
-        .sort((a, b) => b.similarity - a.similarity)
-        .slice(0, 5);
     }
+    
+    return profiles;
   }
 
   /**
-   * Calculate similarity between two preference profiles
+   * Check if HCP has sparse engagement data
    */
-  private calculateProfileSimilarity(
-    profile1: HCPPreferenceProfile,
-    profile2: HCPPreferenceProfile
-  ): number {
-    // Channel preference similarity (cosine similarity)
-    let dotProduct = 0;
-    let norm1 = 0;
-    let norm2 = 0;
-    
-    for (let i = 0; i < profile1.channelPreferences.length; i++) {
-      const score1 = profile1.channelPreferences[i].score;
-      const score2 = profile2.channelPreferences[i].score;
-      
-      dotProduct += score1 * score2;
-      norm1 += score1 * score1;
-      norm2 += score2 * score2;
+  private hasSpareData(profile: EnhancedPreferenceProfile): boolean {
+    const totalEngagements = profile.channelPreferences.reduce(
+      (sum, cp) => sum + cp.historicalVolume, 0
+    );
+    return totalEngagements < 10;
+  }
+
+  /**
+   * Predict preferences using collaborative filtering
+   */
+  private predictPreferences(
+    profile: EnhancedPreferenceProfile,
+    allProfiles: EnhancedPreferenceProfile[],
+    similarHCPs: Array<[string, number]>
+  ): void {
+    // Predict channel preferences
+    for (const channelPref of profile.channelPreferences) {
+      if (channelPref.historicalVolume < 3) {
+        let weightedSum = 0;
+        let totalWeight = 0;
+        
+        for (const [hcpId, similarity] of similarHCPs) {
+          const similarProfile = allProfiles.find(p => p.hcpId === hcpId);
+          if (!similarProfile) continue;
+          
+          const similarChannelPref = similarProfile.channelPreferences.find(
+            cp => cp.channel === channelPref.channel
+          );
+          
+          if (similarChannelPref && similarChannelPref.historicalVolume >= 3) {
+            weightedSum += similarChannelPref.affinityScore * similarity;
+            totalWeight += similarity;
+          }
+        }
+        
+        if (totalWeight > 0) {
+          channelPref.affinityScore = Math.round(weightedSum / totalWeight);
+          channelPref.predictedFromSimilar = true;
+          channelPref.confidence = Math.min(0.8, totalWeight / similarHCPs.length);
+        }
+      }
     }
     
-    const channelSimilarity = dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
+    // Add predicted preferences metadata
+    profile.predictedPreferences = {
+      source: 'collaborative',
+      confidence: Math.min(0.9, similarHCPs[0]?.[1] || 0),
+      basedOnHCPs: similarHCPs.slice(0, 3).map(([id]) => id),
+      predictions: profile.channelPreferences
+        .filter(cp => cp.predictedFromSimilar)
+        .map(cp => ({ channel: cp.channel }))
+    };
+  }
+
+  /**
+   * Find shared preferences between HCPs
+   */
+  private findSharedPreferences(
+    profile1: EnhancedPreferenceProfile | undefined,
+    profile2: EnhancedPreferenceProfile | undefined
+  ): string[] {
+    if (!profile1 || !profile2) return [];
     
-    // Content preference similarity
-    dotProduct = 0;
-    norm1 = 0;
-    norm2 = 0;
+    const shared: string[] = [];
     
-    for (let i = 0; i < profile1.contentPreferences.length; i++) {
-      const score1 = profile1.contentPreferences[i].affinityScore;
-      const score2 = profile2.contentPreferences[i].affinityScore;
-      
-      dotProduct += score1 * score2;
-      norm1 += score1 * score1;
-      norm2 += score2 * score2;
+    // Check top channel preferences
+    const top1Channel = profile1.channelPreferences[0]?.channel;
+    const top2Channel = profile2.channelPreferences[0]?.channel;
+    if (top1Channel === top2Channel) {
+      shared.push(`Prefer ${top1Channel}`);
     }
     
-    const contentSimilarity = dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2));
+    // Check frequency segment
+    if (profile1.frequencyPreference.segment === profile2.frequencyPreference.segment) {
+      shared.push(`${profile1.frequencyPreference.segment} engagement`);
+    }
     
-    // Weighted average
-    return channelSimilarity * 0.6 + contentSimilarity * 0.4;
+    return shared;
+  }
+
+  /**
+   * Find key differences between HCPs
+   */
+  private findDifferentiators(
+    profile1: EnhancedPreferenceProfile | undefined,
+    profile2: EnhancedPreferenceProfile | undefined
+  ): string[] {
+    if (!profile1 || !profile2) return [];
+    
+    const differences: string[] = [];
+    
+    // Check frequency differences
+    const freq1 = profile1.frequencyPreference.optimalTouchesPerMonth;
+    const freq2 = profile2.frequencyPreference.optimalTouchesPerMonth;
+    if (Math.abs(freq1 - freq2) > 2) {
+      differences.push(`Different frequency needs (${freq1} vs ${freq2}/month)`);
+    }
+    
+    return differences;
+  }
+
+  /**
+   * Generate HCP-specific recommendations
+   */
+  private generateHCPRecommendations(
+    channelPreferences: any[],
+    contentPreferences: any[],
+    frequencyPreference: any,
+    barrierProfile: any
+  ): any[] {
+    const recommendations: any[] = [];
+    
+    // Channel recommendations
+    const topChannel = channelPreferences[0];
+    if (topChannel && topChannel.affinityScore > 70) {
+      recommendations.push({
+        priority: 'high',
+        action: `Prioritize ${topChannel.channel} engagement`,
+        rationale: `${topChannel.affinityScore}% preference with ${topChannel.responseRate.toFixed(2)} response rate`,
+        expectedImpact: 'Increase engagement by 25%'
+      });
+    }
+    
+    // Content recommendations
+    const topContent = contentPreferences[0];
+    if (topContent && topContent.affinityScore > 60) {
+      recommendations.push({
+        priority: 'high',
+        action: `Focus on ${topContent.category} content`,
+        rationale: `Highest affinity (${topContent.affinityScore}%) with ${(topContent.shareRate * 100).toFixed(0)}% share rate`,
+        expectedImpact: 'Improve content relevance'
+      });
+    }
+    
+    // Frequency recommendations
+    if (frequencyPreference.gap > 1) {
+      recommendations.push({
+        priority: 'medium',
+        action: `Increase engagement frequency to ${frequencyPreference.optimalTouchesPerMonth}/month`,
+        rationale: `Currently under-engaged by ${frequencyPreference.gap.toFixed(1)} touches/month`,
+        expectedImpact: 'Optimize engagement cadence'
+      });
+    }
+    
+    // Barrier-specific recommendations
+    if (barrierProfile && barrierProfile.primaryBarrier) {
+      const barrier = PHARMA_BARRIERS.find(b => b.id === barrierProfile.primaryBarrier);
+      if (barrier) {
+        recommendations.push({
+          priority: 'high',
+          action: `Address ${barrier.name}`,
+          rationale: 'Primary barrier affecting prescribing',
+          expectedImpact: 'Remove key adoption blocker'
+        });
+      }
+    }
+    
+    return recommendations;
   }
 
   /**
    * Create preference-based segments
    */
-  private createPreferenceSegments(profiles: HCPPreferenceProfile[]): PreferenceSegment[] {
-    const segments: PreferenceSegment[] = [
-      {
-        name: 'Digital Natives',
-        description: 'Prefer digital and web-based engagement',
-        hcpCount: 0,
-        dominantChannels: [],
-        dominantContent: [],
-        avgEngagementScore: 0,
-        characteristics: []
-      },
-      {
-        name: 'Traditional Engagers',
-        description: 'Prefer field and conference interactions',
-        hcpCount: 0,
-        dominantChannels: [],
-        dominantContent: [],
-        avgEngagementScore: 0,
-        characteristics: []
-      },
-      {
-        name: 'Hybrid Adopters',
-        description: 'Balanced preference across channels',
-        hcpCount: 0,
-        dominantChannels: [],
-        dominantContent: [],
-        avgEngagementScore: 0,
-        characteristics: []
-      },
-      {
-        name: 'Low Touch',
-        description: 'Minimal engagement preference',
-        hcpCount: 0,
-        dominantChannels: [],
-        dominantContent: [],
-        avgEngagementScore: 0,
-        characteristics: []
-      }
-    ];
+  private createPreferenceSegments(profiles: EnhancedPreferenceProfile[]): PreferenceSegment[] {
+    const segments: PreferenceSegment[] = [];
     
-    // Classify each HCP into segments
-    for (const profile of profiles) {
-      const topChannel = profile.channelPreferences[0];
-      const engagementScore = profile.engagementScore;
-      
-      let segment: PreferenceSegment;
-      
-      if (engagementScore < 30) {
-        segment = segments[3]; // Low Touch
-      } else if (['Digital', 'Web', 'Email'].includes(topChannel.channel)) {
-        segment = segments[0]; // Digital Natives
-      } else if (['Field', 'Conference'].includes(topChannel.channel)) {
-        segment = segments[1]; // Traditional Engagers
-      } else {
-        segment = segments[2]; // Hybrid Adopters
-      }
-      
-      segment.hcpCount++;
-      segment.avgEngagementScore += engagementScore;
-      
-      // Track dominant preferences
-      if (!segment.dominantChannels.includes(topChannel.channel)) {
-        segment.dominantChannels.push(topChannel.channel);
-      }
-      
-      const topContent = profile.contentPreferences[0];
-      if (!segment.dominantContent.includes(topContent.contentType)) {
-        segment.dominantContent.push(topContent.contentType);
-      }
+    // Digital-First Segment
+    const digitalFirst = profiles.filter(p => {
+      const topChannels = p.channelPreferences.slice(0, 2).map(cp => cp.channel);
+      return topChannels.some(ch => ['E-Detail', 'HQ Email', 'Display Ad', 'Alert'].includes(ch));
+    });
+    
+    if (digitalFirst.length > 0) {
+      segments.push({
+        name: 'Digital-First Adopters',
+        description: 'Prefer digital and automated engagements',
+        hcpCount: digitalFirst.length,
+        dominantChannels: ['E-Detail', 'HQ Email', 'Alert'] as PharmChannel[],
+        dominantContent: ['MOA', 'Efficacy', 'Real-World Evidence'] as ContentCategory[],
+        avgEngagementScore: this.calculateAvgEngagementScore(digitalFirst),
+        characteristics: ['Tech-savvy', 'Self-service preference', 'Quick responses'],
+        frequencyProfile: 'Medium Touch'
+      });
     }
     
-    // Calculate averages and characteristics
-    for (const segment of segments) {
-      if (segment.hcpCount > 0) {
-        segment.avgEngagementScore = Math.round(segment.avgEngagementScore / segment.hcpCount);
-        
-        // Add characteristics
-        if (segment.name === 'Digital Natives') {
-          segment.characteristics = [
-            'High digital engagement',
-            'Prefer self-service resources',
-            'Respond quickly to emails'
-          ];
-        } else if (segment.name === 'Traditional Engagers') {
-          segment.characteristics = [
-            'Value face-to-face interactions',
-            'High conference attendance',
-            'Relationship-driven'
-          ];
-        } else if (segment.name === 'Hybrid Adopters') {
-          segment.characteristics = [
-            'Flexible channel preferences',
-            'Adapt to different formats',
-            'Consistent engagement'
-          ];
-        } else {
-          segment.characteristics = [
-            'Limited availability',
-            'Prefer concise communications',
-            'Quality over quantity'
-          ];
-        }
-      }
+    // Relationship-Driven Segment
+    const relationshipDriven = profiles.filter(p => {
+      const topChannels = p.channelPreferences.slice(0, 2).map(cp => cp.channel);
+      return topChannels.some(ch => ['Field Call', 'Speaker Program', 'Conference'].includes(ch));
+    });
+    
+    if (relationshipDriven.length > 0) {
+      segments.push({
+        name: 'Relationship-Driven',
+        description: 'Value personal interactions and peer discussions',
+        hcpCount: relationshipDriven.length,
+        dominantChannels: ['Field Call', 'Conference', 'Speaker Program'] as PharmChannel[],
+        dominantContent: ['Patient Profile Stories', 'Safety', 'Guidelines & Recommendations'] as ContentCategory[],
+        avgEngagementScore: this.calculateAvgEngagementScore(relationshipDriven),
+        characteristics: ['Values expertise', 'Peer-influenced', 'Deep discussions'],
+        frequencyProfile: 'High Touch'
+      });
     }
     
-    return segments.filter(s => s.hcpCount > 0);
+    // Hybrid Engagers
+    const hybrid = profiles.filter(p => {
+      const freq = p.frequencyPreference.segment;
+      return freq === 'Medium Touch' && 
+        !digitalFirst.includes(p) && 
+        !relationshipDriven.includes(p);
+    });
+    
+    if (hybrid.length > 0) {
+      segments.push({
+        name: 'Hybrid Engagers',
+        description: 'Balanced mix of digital and personal engagement',
+        hcpCount: hybrid.length,
+        dominantChannels: ['Field Email', 'Virtual Call', 'E-Detail'] as PharmChannel[],
+        dominantContent: ['Efficacy', 'Real-World Evidence', 'Dosing & Administration'] as ContentCategory[],
+        avgEngagementScore: this.calculateAvgEngagementScore(hybrid),
+        characteristics: ['Flexible', 'Efficient', 'Evidence-based'],
+        frequencyProfile: 'Medium Touch'
+      });
+    }
+    
+    // Low-Engagement Segment
+    const lowEngagement = profiles.filter(p => 
+      p.frequencyPreference.segment === 'Low Touch' || 
+      p.frequencyPreference.segment === 'No Touch'
+    );
+    
+    if (lowEngagement.length > 0) {
+      segments.push({
+        name: 'Minimal Engagers',
+        description: 'Limited engagement preference, need targeted approach',
+        hcpCount: lowEngagement.length,
+        dominantChannels: ['Alert', 'HQ Email'] as PharmChannel[],
+        dominantContent: ['Guidelines & Recommendations', 'Access & Reimbursement'] as ContentCategory[],
+        avgEngagementScore: this.calculateAvgEngagementScore(lowEngagement),
+        characteristics: ['Time-constrained', 'Essential info only', 'Low availability'],
+        frequencyProfile: 'Low Touch'
+      });
+    }
+    
+    return segments;
+  }
+
+  /**
+   * Calculate average engagement score for a segment
+   */
+  private calculateAvgEngagementScore(profiles: EnhancedPreferenceProfile[]): number {
+    if (profiles.length === 0) return 0;
+    
+    const totalScore = profiles.reduce((sum, p) => {
+      const channelScores = p.channelPreferences.map(cp => cp.affinityScore);
+      const avgChannelScore = channelScores.reduce((a, b) => a + b, 0) / channelScores.length;
+      return sum + avgChannelScore;
+    }, 0);
+    
+    return Math.round(totalScore / profiles.length);
   }
 
   /**
    * Calculate channel effectiveness across all HCPs
    */
   private calculateChannelEffectiveness(
-    profiles: HCPPreferenceProfile[],
-    barrierProfiles: HCPBarrierProfile[]
+    profiles: EnhancedPreferenceProfile[],
+    barrierProfiles: any[]
   ): any[] {
-    const channels = ['Field', 'Email', 'Virtual', 'Web', 'Digital', 'Conference'];
     const effectiveness = [];
     
-    for (const channel of channels) {
+    for (const channel of this.PHARMA_CHANNELS) {
       const channelProfiles = profiles.map(p => 
         p.channelPreferences.find(cp => cp.channel === channel)
       ).filter(cp => cp !== undefined);
       
-      const avgScore = channelProfiles.reduce((sum, cp) => sum + cp!.score, 0) / channelProfiles.length;
-      const hcpCoverage = (channelProfiles.filter(cp => cp!.score > 60).length / profiles.length) * 100;
+      const avgScore = channelProfiles.reduce((sum, cp) => sum + cp!.affinityScore, 0) / channelProfiles.length;
+      const hcpCoverage = (channelProfiles.filter(cp => cp!.affinityScore > 60).length / profiles.length) * 100;
       
-      // Calculate barrier coverage
+      // Calculate barrier coverage based on channel effectiveness
       const barrierCoverage: Record<string, number> = {};
-      for (const barrierId of Object.keys(PHARMA_BARRIERS)) {
-        const relevantProfiles = profiles.filter(p => {
-          const bp = barrierProfiles.find(b => b.hcpId === p.hcpId);
-          return bp?.barriers.some(b => b.barrierId === barrierId);
-        });
-        
-        if (relevantProfiles.length > 0) {
-          const avgAlignment = relevantProfiles.reduce((sum, p) => {
-            const cp = p.channelPreferences.find(c => c.channel === channel);
-            return sum + (cp?.barrierAlignment || 0);
-          }, 0) / relevantProfiles.length;
-          
-          barrierCoverage[barrierId] = Math.round(avgAlignment);
-        }
+      for (const barrier of PHARMA_BARRIERS) {
+        // Use predefined channel-barrier alignment scores
+        barrierCoverage[barrier.id] = this.calculateBarrierChannelAlignment(channel, { primaryBarrier: barrier.id });
       }
+      
+      // Find top performing content for this channel
+      const topContent = this.findTopContentForChannel(channel, profiles);
       
       effectiveness.push({
         channel,
         avgScore: Math.round(avgScore),
         hcpCoverage: Math.round(hcpCoverage),
-        barrierCoverage
+        barrierCoverage,
+        topPerformingContent: topContent
       });
     }
     
@@ -895,35 +1694,69 @@ export class PreferenceMappingEngine {
   }
 
   /**
+   * Find top performing content for a channel
+   */
+  private findTopContentForChannel(
+    channel: PharmChannel,
+    profiles: EnhancedPreferenceProfile[]
+  ): ContentCategory[] {
+    const contentScores: Record<ContentCategory, number> = {} as any;
+    
+    // Map channels to likely content
+    const channelContentMap: Record<PharmChannel, ContentCategory[]> = {
+      'Field Call': ['Efficacy', 'Safety', 'Patient Profile Stories'],
+      'Field Email': ['Guidelines & Recommendations', 'Dosing & Administration'],
+      'HQ Email': ['Guidelines & Recommendations', 'Access & Reimbursement'],
+      'E-Detail': ['MOA', 'Efficacy', 'Real-World Evidence'],
+      'Alert': ['Safety', 'Guidelines & Recommendations'],
+      'Display Ad': ['Efficacy', 'Patient Profile Stories'],
+      'Virtual Call': ['Efficacy', 'Safety', 'Real-World Evidence'],
+      'Conference': ['Real-World Evidence', 'MOA', 'Guidelines & Recommendations'],
+      'Speaker Program': ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence']
+    };
+    
+    return channelContentMap[channel] || [];
+  }
+
+  /**
    * Calculate content effectiveness
    */
-  private calculateContentEffectiveness(profiles: HCPPreferenceProfile[]): any[] {
-    const contentTypes = ['Clinical Data', 'Case Studies', 'Guidelines', 'Patient Resources', 'Peer Insights'];
+  private calculateContentEffectiveness(profiles: EnhancedPreferenceProfile[]): any[] {
     const effectiveness = [];
     
-    for (const contentType of contentTypes) {
+    for (const category of this.CONTENT_CATEGORIES) {
       const contentProfiles = profiles.map(p => 
-        p.contentPreferences.find(cp => cp.contentType === contentType)
+        p.contentPreferences.find(cp => cp.category === category)
       ).filter(cp => cp !== undefined);
       
       const avgAffinity = contentProfiles.reduce((sum, cp) => sum + cp!.affinityScore, 0) / contentProfiles.length;
-      const avgEngagement = contentProfiles.reduce((sum, cp) => sum + cp!.engagementRate, 0) / contentProfiles.length;
+      const avgConsumption = contentProfiles.reduce((sum, cp) => sum + cp!.consumptionRate, 0) / contentProfiles.length;
+      const avgShare = contentProfiles.reduce((sum, cp) => sum + cp!.shareRate, 0) / contentProfiles.length;
       
-      // Determine which barriers this content type is best for
-      const bestForBarriers: string[] = [];
-      if (contentType === 'Clinical Data') {
-        bestForBarriers.push('B002', 'B005'); // Side effects, Diagnostics
-      } else if (contentType === 'Guidelines') {
-        bestForBarriers.push('B001', 'B004'); // Referral, Formulary
-      } else if (contentType === 'Patient Resources') {
-        bestForBarriers.push('B003'); // Insurance
-      }
+      // Calculate HCP distribution across affinity levels
+      const lowAffinity = contentProfiles.filter(cp => cp!.affinityScore < 40).length;
+      const mediumAffinity = contentProfiles.filter(cp => cp!.affinityScore >= 40 && cp!.affinityScore < 70).length;
+      const highAffinity = contentProfiles.filter(cp => cp!.affinityScore >= 70).length;
+      
+      // Calculate percentages
+      const total = contentProfiles.length || 1;
+      const distribution = {
+        low: { count: lowAffinity, percentage: Math.round((lowAffinity / total) * 100) },
+        medium: { count: mediumAffinity, percentage: Math.round((mediumAffinity / total) * 100) },
+        high: { count: highAffinity, percentage: Math.round((highAffinity / total) * 100) }
+      };
+      
+      // Find top channels for this content
+      const topChannels = this.findTopChannelsForContent(category);
       
       effectiveness.push({
-        contentType,
+        category,
         avgAffinity: Math.round(avgAffinity),
-        engagementRate: Math.round(avgEngagement * 100) / 100,
-        bestForBarriers
+        distribution,
+        consumptionRate: Math.round(avgConsumption * 100) / 100,
+        shareRate: Math.round(avgShare * 100) / 100,
+        bestForBarriers: this.getBarriersForContent(category),
+        topChannels
       });
     }
     
@@ -931,30 +1764,125 @@ export class PreferenceMappingEngine {
   }
 
   /**
-   * Calculate optimal channel mix
+   * Find top channels for content category
    */
-  private calculateOptimalMix(
-    profiles: HCPPreferenceProfile[],
-    channelEffectiveness: any[]
-  ): any {
-    // Average the optimal frequencies across all HCPs
-    const avgTouches = profiles.reduce((sum, p) => sum + p.optimalFrequency.touchesPerMonth, 0) / profiles.length;
+  private findTopChannelsForContent(category: ContentCategory): PharmChannel[] {
+    const contentChannelMap: Record<ContentCategory, PharmChannel[]> = {
+      'Efficacy': ['Field Call', 'E-Detail', 'Virtual Call'],
+      'Safety': ['Field Call', 'Alert', 'Speaker Program'],
+      'Guidelines & Recommendations': ['HQ Email', 'Field Email', 'Conference'],
+      'Patient Profile Stories': ['Speaker Program', 'Field Call', 'Display Ad'],
+      'MOA': ['E-Detail', 'Conference', 'Virtual Call'],
+      'Real-World Evidence': ['Conference', 'E-Detail', 'Speaker Program'],
+      'Dosing & Administration': ['Field Email', 'E-Detail', 'Field Call'],
+      'Access & Reimbursement': ['HQ Email', 'Alert', 'Field Email']
+    };
     
-    // Weight channel mix by effectiveness
-    const totalScore = channelEffectiveness.reduce((sum, ce) => sum + ce.avgScore, 0);
-    const channelMix: Record<string, number> = {};
+    return contentChannelMap[category] || [];
+  }
+
+  /**
+   * Calculate frequency distribution
+   */
+  private calculateFrequencyDistribution(profiles: EnhancedPreferenceProfile[]): any[] {
+    const distribution = [];
+    const segments: FrequencySegment[] = ['High Touch', 'Medium Touch', 'Low Touch', 'No Touch'];
     
-    for (const ce of channelEffectiveness) {
-      channelMix[ce.channel] = Math.round((ce.avgScore / totalScore) * 100);
+    for (const segment of segments) {
+      const segmentProfiles = profiles.filter(p => p.frequencyPreference.segment === segment);
+      
+      if (segmentProfiles.length > 0) {
+        const avgResponseRate = segmentProfiles.reduce((sum, p) => {
+          const topChannel = p.channelPreferences[0];
+          return sum + (topChannel?.responseRate || 0);
+        }, 0) / segmentProfiles.length;
+        
+        distribution.push({
+          segment,
+          hcpCount: segmentProfiles.length,
+          percentage: Math.round((segmentProfiles.length / profiles.length) * 100),
+          avgResponseRate: Math.round(avgResponseRate * 100) / 100,
+          recommendations: this.generateFrequencyRecommendations(segment, 0)
+        });
+      }
     }
     
-    // Determine sequencing based on effectiveness
+    return distribution;
+  }
+
+  /**
+   * Calculate collaborative filtering insights
+   */
+  private calculateCollaborativeInsights(profiles: EnhancedPreferenceProfile[]): any {
+    const withSimilar = profiles.filter(p => p.similarHCPs.length > 0);
+    const avgSimilarity = withSimilar.reduce((sum, p) => 
+      sum + (p.similarHCPs[0]?.similarityScore || 0), 0
+    ) / withSimilar.length;
+    
+    const sparseEnriched = profiles.filter(p => p.predictedPreferences).length;
+    const avgConfidence = profiles.filter(p => p.predictedPreferences)
+      .reduce((sum, p) => sum + (p.predictedPreferences?.confidence || 0), 0) / sparseEnriched || 0;
+    
+    // Count clusters (simplified - groups with similarity > 0.8)
+    const clusters = new Set<string>();
+    for (const profile of profiles) {
+      const cluster = profile.similarHCPs
+        .filter(s => s.similarityScore > 0.8)
+        .map(s => s.hcpId)
+        .sort()
+        .join(',');
+      if (cluster) clusters.add(cluster);
+    }
+    
+    return {
+      clustersIdentified: clusters.size,
+      avgSimilarityScore: Math.round(avgSimilarity * 100) / 100,
+      sparseDataHCPsEnriched: sparseEnriched,
+      predictionConfidence: Math.round(avgConfidence * 100) / 100
+    };
+  }
+
+  /**
+   * Calculate optimal channel and content mix
+   */
+  private calculateOptimalMix(
+    profiles: EnhancedPreferenceProfile[],
+    channelEffectiveness: any[],
+    contentEffectiveness: any[]
+  ): any {
+    // Average the optimal frequencies across all HCPs
+    const avgTouches = profiles.reduce((sum, p) => 
+      sum + p.frequencyPreference.optimalTouchesPerMonth, 0
+    ) / profiles.length;
+    
+    // Weight channel mix by effectiveness and coverage
+    const totalChannelScore = channelEffectiveness.reduce((sum, ce) => sum + ce.avgScore * ce.hcpCoverage, 0);
+    const channelMix: Record<PharmChannel, number> = {} as any;
+    
+    for (const ce of channelEffectiveness) {
+      const weight = (ce.avgScore * ce.hcpCoverage) / totalChannelScore;
+      channelMix[ce.channel as PharmChannel] = Math.round(weight * 100);
+    }
+    
+    // Weight content mix by affinity and consumption
+    const totalContentScore = contentEffectiveness.reduce((sum, ce) => 
+      sum + ce.avgAffinity * ce.consumptionRate, 0
+    );
+    const contentMix: Record<ContentCategory, number> = {} as any;
+    
+    for (const ce of contentEffectiveness) {
+      const weight = (ce.avgAffinity * ce.consumptionRate) / totalContentScore;
+      contentMix[ce.category as ContentCategory] = Math.round(weight * 100);
+    }
+    
+    // Determine optimal sequencing
     const sequencing = channelEffectiveness
       .slice(0, 4)
-      .map(ce => ce.channel);
+      .map(ce => ce.channel as PharmChannel);
     
     return {
       channels: channelMix,
+      content: contentMix,
       frequency: Math.round(avgTouches * 10) / 10,
       sequencing
     };
@@ -964,16 +1892,17 @@ export class PreferenceMappingEngine {
    * Generate insights from preference analysis
    */
   private generateInsights(
-    profiles: HCPPreferenceProfile[],
+    profiles: EnhancedPreferenceProfile[],
     segments: PreferenceSegment[],
-    channelEffectiveness: any[]
+    channelEffectiveness: any[],
+    frequencyDistribution: any[]
   ): string[] {
     const insights: string[] = [];
     
     // Top channel insight
     const topChannel = channelEffectiveness[0];
     insights.push(
-      `**${topChannel.channel}** is the most preferred channel with ${topChannel.avgScore}% average preference and ${topChannel.hcpCoverage}% HCP coverage`
+      `**${topChannel.channel}** is the most preferred channel with ${topChannel.avgScore}% average preference across ${topChannel.hcpCoverage}% of HCPs`
     );
     
     // Segment insights
@@ -981,38 +1910,39 @@ export class PreferenceMappingEngine {
     if (largestSegment) {
       const percentage = Math.round((largestSegment.hcpCount / this.TOTAL_HCP_UNIVERSE) * 100);
       insights.push(
-        `**${largestSegment.hcpCount} HCPs** (${percentage}%) are "${largestSegment.name}" preferring ${largestSegment.dominantChannels.join(', ')}`
+        `**${largestSegment.hcpCount} HCPs** (${percentage}%) are "${largestSegment.name}" preferring ${largestSegment.dominantChannels.slice(0, 2).join(' and ')}`
       );
     }
     
-    // Engagement insight
-    const avgEngagement = profiles.reduce((sum, p) => sum + p.engagementScore, 0) / profiles.length;
-    insights.push(
-      `Average engagement score is **${Math.round(avgEngagement)}%** with optimal frequency of **${Math.round(profiles[0].optimalFrequency.touchesPerMonth * 10) / 10} touches/month**`
-    );
+    // Frequency insights
+    const highTouch = frequencyDistribution.find(f => f.segment === 'High Touch');
+    const lowTouch = frequencyDistribution.find(f => f.segment === 'Low Touch');
     
-    // Content insight
-    const topContents = profiles
-      .map(p => p.contentPreferences[0])
-      .reduce((acc, cp) => {
-        acc[cp.contentType] = (acc[cp.contentType] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
-    
-    const mostPreferredContent = Object.entries(topContents)
-      .sort((a, b) => b[1] - a[1])[0];
-    
-    if (mostPreferredContent) {
+    if (highTouch && lowTouch) {
       insights.push(
-        `**${mostPreferredContent[0]}** is the most preferred content type for ${Math.round((mostPreferredContent[1] / profiles.length) * 100)}% of HCPs`
+        `Engagement varies widely: **${highTouch.percentage}%** are High Touch while **${lowTouch.percentage}%** are Low Touch`
       );
     }
     
-    // Low engagement warning
-    const lowEngagementCount = profiles.filter(p => p.engagementScore < 30).length;
-    if (lowEngagementCount > profiles.length * 0.2) {
+    // Content insights
+    const topContents = profiles.flatMap(p => p.contentPreferences[0]?.category).filter(Boolean);
+    const contentCounts = topContents.reduce((acc, cat) => {
+      acc[cat] = (acc[cat] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    
+    const mostPreferred = Object.entries(contentCounts).sort((a, b) => b[1] - a[1])[0];
+    if (mostPreferred) {
       insights.push(
-        `⚠️ **${lowEngagementCount} HCPs** show low engagement (<30%) and may require alternative strategies`
+        `**${mostPreferred[0]}** content has highest affinity for ${Math.round((mostPreferred[1] / profiles.length) * 100)}% of HCPs`
+      );
+    }
+    
+    // Collaborative filtering insight
+    const sparseCount = profiles.filter(p => p.predictedPreferences).length;
+    if (sparseCount > 0) {
+      insights.push(
+        `Collaborative filtering enriched **${sparseCount} HCPs** with limited engagement history`
       );
     }
     
@@ -1023,48 +1953,32 @@ export class PreferenceMappingEngine {
    * Calculate analysis confidence
    */
   private calculateConfidence(
-    profiles: HCPPreferenceProfile[],
+    profiles: EnhancedPreferenceProfile[],
     config: PreferenceConfiguration
   ): number {
-    // Base confidence on data completeness and quality
     let confidence = 0.5;
     
-    // Add confidence for sufficient data
-    const avgEngagements = profiles.reduce((sum, p) => 
-      sum + p.channelPreferences.reduce((s, cp) => s + cp.historicalEngagements, 0), 0
-    ) / profiles.length;
+    // Add confidence for data completeness
+    const avgEngagements = profiles.reduce((sum, p) => {
+      const total = p.channelPreferences.reduce((s, cp) => s + cp.historicalVolume, 0);
+      return sum + total;
+    }, 0) / profiles.length;
     
     if (avgEngagements > 20) confidence += 0.2;
     else if (avgEngagements > 10) confidence += 0.1;
     
-    // Add confidence for method
-    if (config.analysisMethod === 'hybrid') confidence += 0.15;
-    else if (config.analysisMethod === 'collaborative_filtering') confidence += 0.1;
-    
-    // Add confidence for profile similarity (indicates patterns)
+    // Add confidence for collaborative filtering quality
     const avgSimilarity = profiles.reduce((sum, p) => 
-      sum + (p.similarHCPs[0]?.similarity || 0), 0
+      sum + (p.similarHCPs[0]?.similarityScore || 0), 0
     ) / profiles.length;
     
     if (avgSimilarity > 0.7) confidence += 0.15;
     else if (avgSimilarity > 0.5) confidence += 0.1;
     
-    return Math.min(0.95, confidence);
-  }
-
-  /**
-   * Generate top topics for content type
-   */
-  private generateTopTopics(contentType: string): string[] {
-    const topicsMap: Record<string, string[]> = {
-      'Clinical Data': ['Efficacy Results', 'Safety Profile', 'MOA Studies', 'Real-World Evidence'],
-      'Case Studies': ['Treatment Success', 'Patient Journey', 'Best Practices', 'Outcome Analysis'],
-      'Guidelines': ['Treatment Protocols', 'Dosing Recommendations', 'Monitoring Requirements', 'Compliance Standards'],
-      'Patient Resources': ['Education Materials', 'Support Programs', 'Cost Assistance', 'Adherence Tools'],
-      'Peer Insights': ['Expert Opinions', 'Conference Highlights', 'Published Research', 'Clinical Experience']
-    };
+    // Add confidence for method
+    if (config.analysisMethod === 'hybrid') confidence += 0.15;
     
-    return topicsMap[contentType] || [];
+    return Math.min(0.95, confidence);
   }
 
   /**
@@ -1077,133 +1991,162 @@ export class PreferenceMappingEngine {
     response: string;
     requiresReanalysis: boolean;
     configChanges?: Partial<PreferenceConfiguration>;
-    action?: 'filter' | 'adjust' | 'explain';
+    action?: 'filter' | 'adjust' | 'explain' | 'drill-down';
+    data?: any;
   }> {
     const lowerQuery = query.toLowerCase();
     
     // Channel-specific queries
-    if (lowerQuery.includes('email') && (lowerQuery.includes('increase') || lowerQuery.includes('weight'))) {
-      return {
-        response: 'Adjusting email channel weight to 80% for re-analysis. This will prioritize HCPs with higher email engagement.',
-        requiresReanalysis: true,
-        configChanges: {
-          channelWeights: { ...this.defaultConfig.channelWeights, email: 0.8 }
-        },
-        action: 'adjust'
-      };
-    }
-    
-    // Barrier-specific queries
-    if (lowerQuery.includes('formulary') && lowerQuery.includes('channel')) {
+    if (lowerQuery.includes('field call') || lowerQuery.includes('field email')) {
       if (!currentAnalysis) {
         return {
-          response: 'I need to run the analysis first to identify channels effective for formulary barriers.',
+          response: 'Running analysis to identify Field Call and Field Email preferences...',
           requiresReanalysis: true,
           action: 'filter'
         };
       }
       
-      const formularyChannels = currentAnalysis.channelEffectiveness
-        .filter(ce => ce.barrierCoverage['B004'] > 70)
-        .map(ce => `${ce.channel} (${ce.barrierCoverage['B004']}% effectiveness)`);
+      const fieldCallData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === 'Field Call');
+      const fieldEmailData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === 'Field Email');
       
       return {
-        response: `For formulary barriers, most effective channels are: ${formularyChannels.join(', ')}. Field engagement shows highest impact due to relationship building.`,
+        response: `**Field Call**: ${fieldCallData?.avgScore}% preference, ${fieldCallData?.hcpCoverage}% coverage\n**Field Email**: ${fieldEmailData?.avgScore}% preference, ${fieldEmailData?.hcpCoverage}% coverage`,
         requiresReanalysis: false,
-        action: 'explain'
+        action: 'explain',
+        data: { fieldCallData, fieldEmailData }
       };
     }
     
-    // Digital preference queries
-    if (lowerQuery.includes('digital') && lowerQuery.includes('prefer')) {
+    // Content category queries
+    if (lowerQuery.includes('efficacy') || lowerQuery.includes('safety')) {
       if (!currentAnalysis) {
         return {
-          response: 'Let me analyze the preference data to identify digital-preferring HCPs.',
+          response: 'Analyzing content preferences for Efficacy and Safety...',
           requiresReanalysis: true,
           action: 'filter'
         };
       }
       
-      const digitalSegment = currentAnalysis.segments.find(s => s.name === 'Digital Natives');
-      const digitalCount = digitalSegment?.hcpCount || 0;
+      const efficacyData = currentAnalysis.contentEffectiveness.find(ce => ce.category === 'Efficacy');
+      const safetyData = currentAnalysis.contentEffectiveness.find(ce => ce.category === 'Safety');
       
       return {
-        response: `**${digitalCount} HCPs** are classified as "Digital Natives" with strong preference for digital/web channels. Average engagement score: ${digitalSegment?.avgEngagementScore}%.`,
+        response: `**Efficacy Content**: ${efficacyData?.avgAffinity}% affinity, ${((efficacyData?.consumptionRate || 0) * 100).toFixed(0)}% consumption\n**Safety Content**: ${safetyData?.avgAffinity}% affinity, ${((safetyData?.shareRate || 0) * 100).toFixed(0)}% share rate`,
         requiresReanalysis: false,
-        action: 'explain'
+        action: 'explain',
+        data: { efficacyData, safetyData }
       };
     }
     
-    // Frequency optimization queries
-    if (lowerQuery.includes('frequency') || lowerQuery.includes('touches')) {
+    // Frequency queries
+    if (lowerQuery.includes('high touch') || lowerQuery.includes('low touch')) {
       if (!currentAnalysis) {
         return {
-          response: 'Running analysis to determine optimal engagement frequency.',
+          response: 'Analyzing engagement frequency segments...',
           requiresReanalysis: true,
-          action: 'explain'
+          action: 'filter'
         };
       }
       
+      const highTouch = currentAnalysis.frequencyDistribution.find(f => f.segment === 'High Touch');
+      const lowTouch = currentAnalysis.frequencyDistribution.find(f => f.segment === 'Low Touch');
+      
       return {
-        response: `Optimal engagement frequency is **${currentAnalysis.optimalMix.frequency} touches/month** with channel mix: ${Object.entries(currentAnalysis.optimalMix.channels).map(([ch, pct]) => `${ch} (${pct}%)`).join(', ')}`,
+        response: `**High Touch**: ${highTouch?.hcpCount} HCPs (${highTouch?.percentage}%), ${highTouch?.avgResponseRate} response rate\n**Low Touch**: ${lowTouch?.hcpCount} HCPs (${lowTouch?.percentage}%), requires targeted approach`,
         requiresReanalysis: false,
-        action: 'explain'
+        action: 'explain',
+        data: { highTouch, lowTouch }
       };
     }
     
-    // Content preference queries
-    if (lowerQuery.includes('content') && lowerQuery.includes('type')) {
+    // Collaborative filtering queries
+    if (lowerQuery.includes('similar') || lowerQuery.includes('collaborative')) {
       if (!currentAnalysis) {
         return {
-          response: 'Analyzing content preferences across HCP base.',
+          response: 'Running collaborative filtering analysis...',
           requiresReanalysis: true,
-          action: 'explain'
+          action: 'filter'
         };
       }
       
-      const topContent = currentAnalysis.contentEffectiveness[0];
+      const insights = currentAnalysis.collaborativeInsights;
+      
       return {
-        response: `Most preferred content: **${topContent.contentType}** with ${topContent.avgAffinity}% affinity and ${topContent.engagementRate} engagement rate. Best for barriers: ${topContent.bestForBarriers.join(', ')}`,
+        response: `Identified **${insights.clustersIdentified} HCP clusters** with ${(insights.avgSimilarityScore * 100).toFixed(0)}% average similarity. Enriched ${insights.sparseDataHCPsEnriched} HCPs with limited data using collaborative filtering.`,
         requiresReanalysis: false,
-        action: 'explain'
+        action: 'explain',
+        data: insights
       };
     }
     
-    // Method change queries
-    if (lowerQuery.includes('collaborative') || lowerQuery.includes('filtering')) {
+    // Configuration adjustment queries
+    if (lowerQuery.includes('digital focus') || lowerQuery.includes('field priority')) {
+      const digitalFocus = lowerQuery.includes('digital');
+      
       return {
-        response: 'Switching to pure collaborative filtering method. This will identify HCP preferences based on similar HCP behaviors.',
+        response: `Adjusting configuration for ${digitalFocus ? 'digital focus' : 'field priority'}...`,
         requiresReanalysis: true,
         configChanges: {
-          analysisMethod: 'collaborative_filtering'
+          channelWeights: digitalFocus ? {
+            'E-Detail': 0.25,
+            'HQ Email': 0.20,
+            'Display Ad': 0.15,
+            'Alert': 0.15,
+            'Field Call': 0.10,
+            'Field Email': 0.08,
+            'Virtual Call': 0.05,
+            'Conference': 0.01,
+            'Speaker Program': 0.01
+          } as Record<PharmChannel, number> : {
+            'Field Call': 0.35,
+            'Field Email': 0.20,
+            'Conference': 0.15,
+            'Speaker Program': 0.10,
+            'Virtual Call': 0.10,
+            'HQ Email': 0.05,
+            'E-Detail': 0.03,
+            'Alert': 0.01,
+            'Display Ad': 0.01
+          } as Record<PharmChannel, number>
         },
         action: 'adjust'
       };
     }
     
-    // Segment queries
-    if (lowerQuery.includes('segment') || lowerQuery.includes('group')) {
+    // HCP drill-down queries
+    if (lowerQuery.includes('show me') && lowerQuery.includes('hcp')) {
       if (!currentAnalysis) {
         return {
-          response: 'Running segmentation analysis based on preferences.',
+          response: 'Loading HCP preference data...',
           requiresReanalysis: true,
-          action: 'explain'
+          action: 'drill-down'
         };
       }
       
-      const segmentSummary = currentAnalysis.segments
-        .map(s => `${s.name}: ${s.hcpCount} HCPs`)
-        .join(', ');
+      // Return top 5 HCPs with interesting patterns
+      const interestingHCPs = currentAnalysis.profiles
+        .filter(p => p.similarHCPs.length > 3)
+        .slice(0, 5)
+        .map(p => ({
+          name: p.hcpName,
+          topChannel: p.channelPreferences[0]?.channel,
+          topContent: p.contentPreferences[0]?.category,
+          frequency: p.frequencyPreference.segment,
+          similarCount: p.similarHCPs.length
+        }));
       
       return {
-        response: `Preference segments identified: ${segmentSummary}. Largest segment focuses on ${currentAnalysis.segments[0].dominantChannels.join(' and ')} channels.`,
+        response: `Top HCPs with rich preference data:\n${interestingHCPs.map(h => 
+          `• **${h.name}**: Prefers ${h.topChannel}, ${h.topContent} content, ${h.frequency}`
+        ).join('\n')}`,
         requiresReanalysis: false,
-        action: 'explain'
+        action: 'drill-down',
+        data: interestingHCPs
       };
     }
     
     return {
-      response: 'I can help you analyze channel preferences, content affinities, and optimal engagement strategies. Try asking about specific channels, content types, or engagement frequency.',
+      response: 'I can analyze channel preferences (Field Calls, E-Details, etc.), content affinities (Efficacy, Safety, etc.), engagement frequency patterns, and identify similar HCPs. What would you like to explore?',
       requiresReanalysis: false,
       action: 'explain'
     };

@@ -323,77 +323,64 @@ export const agentMappings: AgentMapping[] = [
     ]
   },
   {
-    id: 'content-approval',
-    name: 'Content Approval Agent',
-    description: 'MLR review and compliance approval',
-    route: '/agents/content',
+    id: 'mlr-accelerator',
+    name: 'MLR Accelerator',
+    description: 'Advanced MLR review engine with accelerated approval capabilities',
+    route: '/agents/mlr-accelerator',
     color: { primary: '#10B981', light: '#34D399' },
-    keywords: ['mlr', 'approval', 'review', 'compliance', 'veeva', 'reject', 'approve'],
+    keywords: ['mlr', 'accelerator', 'approval', 'review', 'compliance', 'veeva', 'asset', 'library', 'guidelines', 'similarity'],
     modules: [
       {
-        id: 'mlr-standards',
-        name: 'MLR Standards',
-        description: 'Define approval criteria',
-        keywords: ['mlr', 'standards', 'criteria', 'requirements', 'guidelines', 'policy'],
+        id: 'approval-guidelines',
+        name: 'Approval Guidelines',
+        description: 'Configure MLR approval standards and similarity criteria',
+        keywords: ['guidelines', 'standards', 'criteria', 'similarity', 'scoring', 'configuration'],
         examples: [
-          'Show MLR approval standards',
-          'What are the compliance criteria?',
-          'Review approval guidelines',
-          'MLR policy requirements'
+          'Configure content review guidelines',
+          'Set similarity scoring criteria',
+          'Modify approval thresholds',
+          'Add custom MLR guidelines'
         ],
-        queryParams: { module: 'mlr', section: 'standards' }
+        queryParams: { module: 'guidelines', section: 'configuration' }
       },
       {
-        id: 'review-engine',
-        name: 'Review Engine',
-        description: 'Automated content review',
-        keywords: ['review', 'engine', 'automated', 'scoring', 'evaluation', 'assessment'],
+        id: 'mlr-engine',
+        name: 'MLR Engine Recommendations',
+        description: 'Bulk asset review and classification',
+        keywords: ['engine', 'review', 'compliance', 'similarity', 'accelerated', 'manual', 'classification'],
         examples: [
           'Run MLR review engine',
-          'Automated content assessment',
-          'Review content for compliance',
-          'Generate approval scores'
+          'Show accelerated vs manual review breakdown',
+          'Analyze compliance scores',
+          'Review improvement themes'
         ],
-        queryParams: { module: 'review', section: 'engine' }
+        queryParams: { module: 'engine', section: 'recommendations' }
       },
       {
-        id: 'approval-summary',
-        name: 'Approval Summary',
-        description: 'Review approval status and decisions',
-        keywords: ['summary', 'status', 'decision', 'approved', 'rejected', 'pending'],
+        id: 'asset-review',
+        name: 'Asset Level Recommendations',
+        description: 'Detailed asset review with annotations',
+        keywords: ['asset', 'review', 'detail', 'annotation', 'pdf', 'override', 'resubmit'],
         examples: [
-          'Show content approval summary',
-          'Review latest approval decisions',
-          'Summary of approved content',
-          'Pending approval status'
+          'Review specific asset details',
+          'Download annotated PDF',
+          'Override approval decision',
+          'Resubmit after changes'
         ],
-        queryParams: { module: 'approval', section: 'summary' }
+        queryParams: { module: 'asset-review', section: 'details' }
       },
       {
-        id: 'veeva-integration',
-        name: 'Veeva Integration',
-        description: 'PromoMats integration',
-        keywords: ['veeva', 'promomats', 'integration', 'sync', 'upload'],
+        id: 'deployment-library',
+        name: 'Asset Library for Deployment',
+        description: 'Manage approved assets and deployment',
+        keywords: ['library', 'deployment', 'veeva', 'promomats', 'aimd', 'expiry', 'tagging'],
         examples: [
-          'Sync with Veeva PromoMats',
-          'Upload to content library',
-          'Veeva integration status',
-          'PromoMats synchronization'
+          'Show asset library',
+          'Check deployment status',
+          'View expiring assets',
+          'Sync with Veeva PromoMats'
         ],
-        queryParams: { module: 'veeva', section: 'integration' }
-      },
-      {
-        id: 'human-review-queue',
-        name: 'Human Review Queue',
-        description: 'Manual review and approval workflow',
-        keywords: ['human', 'manual', 'review', 'queue', 'approval', 'judgment'],
-        examples: [
-          'Show human review queue',
-          'Assets requiring manual review',
-          'Human approval workflow',
-          'Manual review status'
-        ],
-        queryParams: { module: 'human-review', section: 'queue' }
+        queryParams: { module: 'deployment', section: 'library' }
       }
     ]
   },

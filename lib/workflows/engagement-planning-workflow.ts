@@ -66,36 +66,22 @@ export const engagementPlanningWorkflow: Workflow = {
     },
     {
       agent: 'engagement',
-      action: 'ROI Optimization',
+      action: 'Budget Optimization',
       status: 'pending',
-      module: 'optimization',
+      module: 'budgetOptimization',
       reasoning: [
-        'Running marketing mix analytics',
-        'Applying business constraints',
-        'Optimizing for maximum ROI',
-        'Calculating marginal ROI (mROI)',
-        'Generating allocation scenarios'
+        'Running marketing mix analytics with constraints',
+        'Calculating sales impact and ROI by channel',
+        'Optimizing budget allocation for maximum ROI',
+        'Computing marginal ROI (mROI) by channel and segment',
+        'Generating optimal spend recommendations',
+        'Distributing budget across customer microsegments',
+        'Creating strategic guidance for each channel',
+        'Finalizing channel × segment investment matrix'
       ],
       data: {
-        tools: ['Marketing Mix Model', 'ROI Calculator', 'Constraint Solver', 'Scenario Generator'],
-        metrics: ['Expected ROI', 'mROI by Channel', 'Budget Efficiency', 'Optimization Score']
-      }
-    },
-    {
-      agent: 'engagement',
-      action: 'Budget Allocation',
-      status: 'pending',
-      module: 'allocation',
-      reasoning: [
-        'Distributing budget across channels',
-        'Allocating by customer microsegment',
-        'Applying minimum/maximum constraints',
-        'Balancing reach vs frequency',
-        'Finalizing channel × segment matrix'
-      ],
-      data: {
-        tools: ['Budget Allocator', 'Microsegment Optimizer', 'Resource Distribution Engine'],
-        metrics: ['Channel Budget', 'Segment Budget', 'Coverage %', 'Efficiency Score']
+        tools: ['Marketing Mix Model', 'ROI Calculator', 'Budget Optimizer', 'Microsegment Allocator', 'Scenario Generator', 'Constraint Solver'],
+        metrics: ['Sales Impact', 'Channel ROI', 'mROI by Tactic', 'Optimal Spend', 'Budget Efficiency', 'Segment Coverage']
       }
     },
     {

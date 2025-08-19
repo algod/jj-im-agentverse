@@ -1,8 +1,7 @@
 'use client';
 
-import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
-
 import { useState, useEffect, Suspense } from 'react';
+import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { DigitalActivationWorkflow } from '@/components/agents/workflows/DigitalActivationWorkflow';
 import { digitalActivationWorkflow } from '@/lib/workflows/digital-activation-workflow';
 import { executeWorkflowStep } from '@/lib/workflows/workflow-utils';
@@ -49,7 +48,14 @@ function DigitalActivationAgentContent() {
 export default function DigitalActivationAgent() {
   return (
     <DarkThemeWrapper>
-      <Suspense fallback={<div>Loading...</div>}>
+      <Suspense fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-900">
+          <div className="flex flex-col items-center gap-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-500"></div>
+            <div className="text-white text-lg">Loading Digital Activation Agent...</div>
+          </div>
+        </div>
+      }>
         <DigitalActivationAgentContent />
       </Suspense>
     </DarkThemeWrapper>

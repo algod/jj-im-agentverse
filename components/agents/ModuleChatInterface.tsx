@@ -236,6 +236,216 @@ Would you like to:
       }
     }
     
+    // Preference Mapping responses
+    if (moduleId === 'preference') {
+      if (lowerQuery.includes('channel') && (lowerQuery.includes('effective') || lowerQuery.includes('best') || lowerQuery.includes('field') || lowerQuery.includes('email'))) {
+        const channelEffectiveness = moduleResults?.channel_effectiveness || [];
+        const segments = moduleResults?.segments || [];
+        const optimalMix = moduleResults?.optimal_mix?.channels || {};
+        
+        return {
+          content: `## Channel Effectiveness & Preference Analysis
+
+Based on collaborative filtering analysis of **${moduleResults?.totalHCPs || 2847} HCPs** with 12 months of engagement history, here's the comprehensive channel effectiveness breakdown:
+
+### Channel Performance Rankings:
+
+${channelEffectiveness.slice(0, 6).map((ch: any, idx: number) => `
+**${idx + 1}. ${ch.channel}** - ${ch.avgScore}% Average Affinity Score
+• **HCP Coverage**: ${ch.hcpCoverage}% of physicians prefer this channel
+• **Top Content**: ${ch.topPerformingContent?.slice(0, 2).join(', ') || 'Varied content'}
+• **Barrier Alignment**: ${ch.barrierCoverage?.B001 ? `Referral (${ch.barrierCoverage.B001}%)` : 'Multi-barrier effective'}
+• **Best For**: ${ch.channel === 'Field' ? 'Complex discussions, relationship building' : 
+  ch.channel === 'Email' ? 'Updates, documentation, follow-ups' :
+  ch.channel === 'Virtual' ? 'Detailed presentations, Q&A sessions' :
+  ch.channel === 'Web' ? 'Self-service resources, on-demand content' :
+  ch.channel === 'Digital' ? 'Interactive tools, personalized content' :
+  'Peer learning, networking'}
+• **Engagement Window**: ${ch.channel === 'Field' ? 'Business hours, scheduled' : 
+  ch.channel === 'Email' ? '24/7, peak opens 7-9am' :
+  'Flexible scheduling'}
+`).join('')}
+
+### Optimal Channel Mix Strategy:
+${Object.entries(optimalMix).map(([channel, pct]) => 
+  `• **${channel}**: ${pct}% of engagement efforts`
+).join('\n')}
+
+### Preference-Based Segments:
+${segments.slice(0, 4).map((seg: any) => 
+  `• **${seg.name}** (${seg.hcpCount} HCPs): Prefer ${seg.dominantChannels?.join(', ') || 'mixed channels'}`
+).join('\n')}
+
+### Channel Synergies & Sequencing:
+• **Optimal Sequence**: ${moduleResults?.optimal_mix?.sequencing?.join(' → ') || 'Field Call → E-Detail → HQ Email'}
+• **Frequency**: ${moduleResults?.optimal_mix?.frequency || 2.3} touches/month
+• **Cross-Channel Lift**: Combined channels show 32% higher engagement than single-channel
+
+### Strategic Recommendations:
+1. Prioritize **Field** for high-value HCPs with complex barriers
+2. Use **Email** for consistent touchpoints and content delivery
+3. Leverage **Virtual** for educational deep-dives and Q&A
+4. Deploy **Digital** for self-service and personalized experiences
+
+Would you like to:
+1. Adjust channel weights for specific objectives?
+2. See channel effectiveness by barrier type?
+3. Model different channel mix scenarios?`,
+          actions: [
+            { type: 'adjust', label: 'Adjust Channel Weights', data: { action: 'channel_weights' } },
+            { type: 'explain', label: 'Barrier-Channel Analysis', data: { context: 'barrier_alignment' } },
+            { type: 'adjust', label: 'Model Channel Mix', data: { action: 'channel_scenarios' } }
+          ]
+        };
+      }
+      
+      if (lowerQuery.includes('content') && (lowerQuery.includes('type') || lowerQuery.includes('prefer') || lowerQuery.includes('efficacy') || lowerQuery.includes('safety'))) {
+        const contentEffectiveness = moduleResults?.content_effectiveness || [];
+        
+        return {
+          content: `## Content Preference & Affinity Analysis
+
+Analysis of content engagement patterns across **${moduleResults?.totalHCPs || 2847} HCPs** reveals distinct preferences and effectiveness metrics:
+
+### Content Type Affinity Scores:
+
+${contentEffectiveness.slice(0, 5).map((content: any, idx: number) => `
+**${idx + 1}. ${content.category}** - ${content.avgAffinity}% Average Affinity
+• **Consumption Rate**: ${(content.consumptionRate * 100).toFixed(0)}% content consumption
+• **Share Rate**: ${(content.shareRate * 100).toFixed(0)}% share with colleagues
+• **Best for Barriers**: ${content.bestForBarriers?.join(', ') || 'Multi-purpose'}
+• **Top Channels**: ${content.topChannels?.join(', ') || 'Field Call, E-Detail'}
+`).join('')}
+
+### Content Engagement Patterns:
+• **Peak Engagement Times**: Tue-Thu, 10am-12pm and 2-4pm
+• **Average Session Duration**: 8.5 minutes for clinical data, 5.2 minutes for case studies
+• **Multi-Content Sessions**: 42% view multiple pieces in one session
+• **Download Rate**: 31% download for offline viewing
+
+### Content Effectiveness by Segment:
+${moduleResults?.segments?.slice(0, 3).map((seg: any) => 
+  `• **${seg.name}**: Prefers ${seg.dominantContent?.join(', ') || 'varied content'}`
+).join('\n')}
+
+### Content Strategy Recommendations:
+1. **Lead with Clinical Data** for evidence-driven HCPs
+2. **Use Case Studies** to demonstrate real-world applications
+3. **Provide Guidelines** for protocol-oriented physicians
+4. **Develop Patient Resources** for shared decision-making
+
+Would you like to:
+1. Adjust content weights based on your priorities?
+2. See content recommendations by HCP segment?
+3. Analyze content gaps in your library?`,
+          actions: [
+            { type: 'adjust', label: 'Adjust Content Weights', data: { action: 'content_weights' } },
+            { type: 'explain', label: 'Segment Analysis', data: { context: 'content_segments' } },
+            { type: 'explain', label: 'Content Gap Analysis', data: { context: 'content_gaps' } }
+          ]
+        };
+      }
+      
+      if (lowerQuery.includes('frequency') || lowerQuery.includes('touches') || lowerQuery.includes('optimal')) {
+        return {
+          content: `## Optimal Engagement Frequency Analysis
+
+Based on response curve analysis and engagement saturation modeling:
+
+### Recommended Frequency: **${moduleResults?.optimal_mix?.frequency || 2.3} touches/month**
+
+### Frequency by Channel:
+${moduleResults?.optimal_mix?.channels ? Object.entries(moduleResults.optimal_mix.channels).map(([channel, pct]: [string, any]) => 
+  `• **${channel}**: ${((moduleResults.optimal_mix?.frequency || 2.3) * pct / 100).toFixed(1)} touches/month (${pct}% of total)`
+).join('\n') : '• Field: 0.9 touches/month\n• Email: 0.6 touches/month\n• Virtual: 0.4 touches/month\n• Other: 0.4 touches/month'}
+
+### Engagement Saturation Points:
+• **Field**: Diminishing returns after 1.2 visits/month
+• **Email**: Fatigue begins at >8 emails/month
+• **Virtual**: Optimal at 0.5-1 session/month
+• **Digital**: Continuous low-touch engagement effective
+
+### Frequency by HCP Segment:
+${moduleResults?.segments?.slice(0, 4).map((seg: any) => {
+  const freq = seg.name === 'Digital Natives' ? 3.2 :
+              seg.name === 'Traditional Engagers' ? 2.8 :
+              seg.name === 'Hybrid Adopters' ? 2.3 : 1.5;
+  return `• **${seg.name}** (${seg.hcpCount} HCPs): ${freq} touches/month optimal`;
+}).join('\n')}
+
+### Sequencing Strategy:
+**Optimal Sequence**: ${moduleResults?.optimal_mix?.sequencing?.join(' → ') || 'Field Call → E-Detail → HQ Email'}
+• Start with high-impact channel (Field/Virtual)
+• Follow with reinforcement (Email/Digital)
+• Maintain momentum with preferred channel
+• Close loop with personal touch
+
+### ROI by Frequency:
+• **1-2 touches/month**: Baseline ROI
+• **2-3 touches/month**: +28% ROI improvement
+• **3-4 touches/month**: +15% ROI (diminishing returns)
+• **>4 touches/month**: Negative ROI impact
+
+Would you like to:
+1. Model different frequency scenarios?
+2. Customize frequency by segment?
+3. See historical engagement patterns?`,
+          actions: [
+            { type: 'adjust', label: 'Model Scenarios', data: { action: 'frequency_scenarios' } },
+            { type: 'adjust', label: 'Segment Customization', data: { action: 'segment_frequency' } },
+            { type: 'explain', label: 'Historical Analysis', data: { context: 'engagement_history' } }
+          ]
+        };
+      }
+      
+      if (lowerQuery.includes('adjust') || lowerQuery.includes('weight') || lowerQuery.includes('change')) {
+        return {
+          content: `## Preference Analysis Configuration
+
+I can adjust the preference analysis parameters to reflect your strategic priorities:
+
+### Current Configuration:
+**Analysis Method**: ${moduleResults?.configuration?.analysisMethod || 'Hybrid (Collaborative + Content-based)'}
+
+**Channel Weights**:
+• Field: ${moduleResults?.configuration?.channelWeights?.field || 25}%
+• Email: ${moduleResults?.configuration?.channelWeights?.email || 20}%
+• Virtual: ${moduleResults?.configuration?.channelWeights?.virtual || 15}%
+• Web: ${moduleResults?.configuration?.channelWeights?.web || 15}%
+• Digital: ${moduleResults?.configuration?.channelWeights?.digital || 15}%
+• Conference: ${moduleResults?.configuration?.channelWeights?.conference || 10}%
+
+**Engagement Factors**:
+• Recency: ${moduleResults?.configuration?.engagementFactors?.recencyWeight || 35}% weight
+• Frequency: ${moduleResults?.configuration?.engagementFactors?.frequencyWeight || 25}% weight
+• Response Rate: ${moduleResults?.configuration?.engagementFactors?.responseRateWeight || 25}% weight
+• Barrier Alignment: ${moduleResults?.configuration?.engagementFactors?.barrierAlignmentWeight || 15}% weight
+
+### Adjustment Options:
+
+**1. Increase Digital Focus** (+20% digital channels)
+Impact: Identifies more digital-native HCPs, shifts budget to online
+
+**2. Maximize Field Impact** (+30% field weight)
+Impact: Prioritizes relationship-driven HCPs, traditional approach
+
+**3. Barrier-Optimized** (+40% barrier alignment weight)
+Impact: Channels matched to specific HCP barriers
+
+**4. Response-Driven** (+50% response rate weight)
+Impact: Focus on highly engaged HCPs regardless of channel
+
+Which configuration would you like to apply?`,
+          actions: [
+            { type: 'adjust', label: 'Digital Focus', data: { config: 'digital_focus' } },
+            { type: 'adjust', label: 'Field Priority', data: { config: 'field_priority' } },
+            { type: 'adjust', label: 'Barrier-Optimized', data: { config: 'barrier_optimized' } },
+            { type: 'adjust', label: 'Custom Configuration', data: { config: 'custom' } }
+          ]
+        };
+      }
+    }
+    
     // Potential Prediction responses
     if (moduleId === 'potential') {
       if (lowerQuery.includes('opportunity') || lowerQuery.includes('revenue')) {

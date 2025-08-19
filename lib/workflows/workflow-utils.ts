@@ -57,6 +57,38 @@ export function getWorkflowProgress(workflow: Workflow): number {
   return Math.round((completedSteps / workflow.steps.length) * 100);
 }
 
+// Rerun a workflow step from any state
+export function rerunWorkflowStep(workflow: Workflow, stepIndex: number): Workflow {
+  const updatedWorkflow = { ...workflow };
+  
+  // Reset the target step to active for re-run
+  if (stepIndex >= 0 && stepIndex < updatedWorkflow.steps.length) {
+    updatedWorkflow.steps[stepIndex].status = 'active';
+    updatedWorkflow.steps[stepIndex].data = {
+      ...updatedWorkflow.steps[stepIndex].data,
+      rerunAt: new Date().toISOString(),
+      wasRerun: true
+    };
+    updatedWorkflow.currentStep = stepIndex;
+    
+    // Auto-populate all previous steps if any are still pending
+    for (let i = 0; i < stepIndex; i++) {
+      if (updatedWorkflow.steps[i].status === 'pending') {
+        updatedWorkflow.steps[i].status = 'approved';
+        updatedWorkflow.steps[i].data = {
+          ...updatedWorkflow.steps[i].data,
+          autoPopulated: true,
+          autoPopulatedAt: new Date().toISOString()
+        };
+        // Generate mock output for auto-populated steps
+        updatedWorkflow.steps[i].output = generateMockOutput(updatedWorkflow.steps[i].module);
+      }
+    }
+  }
+  
+  return updatedWorkflow;
+}
+
 // Jump directly to a specific module/step with optional auto-population
 export function jumpToModule(
   workflow: Workflow, 

@@ -285,19 +285,19 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                   <p className="text-xl font-bold" style={{ color: moduleConfigs.context.color.primary }}>
                     {results.territory_overview.total_hcps}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Total HCPs</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Total HCPs</p>
                 </div>
                 <div className="p-2 rounded text-center" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                   <p className="text-xl font-bold" style={{ color: '#10B981' }}>
                     {results.territory_overview.priority_hcps}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Priority HCPs</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Priority HCPs</p>
                 </div>
                 <div className="p-2 rounded text-center" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                   <p className="text-xl font-bold" style={{ color: '#F59E0B' }}>
                     {results.territory_overview.active_suggestions}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Active Suggestions</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Active Suggestions</p>
                 </div>
               </div>
             </div>
@@ -345,7 +345,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                       </span>
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-medium">{value.rep}</span>
-                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        <span className="text-xs" style={{ color: '#6B7280' }}>
                           vs {value.peer_avg} avg
                         </span>
                         <span className={`px-2 py-1 text-xs rounded ${
@@ -376,10 +376,10 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                   <div key={index} className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <p className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                        <p className="text-sm font-medium" style={{ color: '#1F2937' }}>
                           {call.hcp}
                         </p>
-                        <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        <p className="text-xs" style={{ color: '#6B7280' }}>
                           {call.time} • {call.type}
                         </p>
                       </div>
@@ -390,7 +390,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                         {call.priority}
                       </span>
                     </div>
-                    <div className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                    <div className="text-xs" style={{ color: '#6B7280' }}>
                       <p>Barrier: {call.barrier} • Last: {call.last_interaction}</p>
                       <p className="mt-1">Objective: {call.objective}</p>
                     </div>
@@ -426,7 +426,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                 {results.content_recommendations.map((item: any, index: number) => (
                   <div key={index} className="flex justify-between p-2 rounded"
                     style={{ backgroundColor: '#10B98110' }}>
-                    <span className="text-xs" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-xs" style={{ color: '#1F2937' }}>
                       {item.content}
                     </span>
                     <div className="flex items-center gap-2">
@@ -472,10 +472,10 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                   <div key={item.scenario} className="p-2 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div className="flex justify-between items-start">
                       <div>
-                        <p className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                        <p className="text-sm font-medium" style={{ color: '#1F2937' }}>
                           {item.scenario}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>
+                        <p className="text-xs mt-1" style={{ color: '#6B7280' }}>
                           {item.feedback}
                         </p>
                       </div>
@@ -500,7 +500,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
               <div className="space-y-2">
                 {results.improvement_areas.map((item: any) => (
                   <div key={item.area} className="flex items-center justify-between">
-                    <span className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                    <span className="text-xs" style={{ color: '#6B7280' }}>
                       {item.area}
                     </span>
                     <div className="flex items-center gap-2">
@@ -535,7 +535,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                     <p className="text-lg font-bold" style={{ color: moduleConfigs.assistance.color.primary }}>
                       {value}
                     </p>
-                    <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                    <p className="text-xs capitalize" style={{ color: '#6B7280' }}>
                       {key.replace('_', ' ')}
                     </p>
                   </div>
@@ -552,10 +552,10 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
                   <div key={index} className="flex justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div>
-                      <p className="text-xs" style={{ color: zsColors.neutral.charcoal }}>
+                      <p className="text-xs" style={{ color: '#1F2937' }}>
                         {item.question}
                       </p>
-                      <span className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                      <span className="text-xs" style={{ color: '#6B7280' }}>
                         {item.category}
                       </span>
                     </div>
@@ -610,7 +610,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(results.territory_rankings).map(([key, value]: [string, any]) => (
                   <div key={key} className="p-2 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <p className="text-xs capitalize mb-1" style={{ color: zsColors.neutral.gray }}>
+                    <p className="text-xs capitalize mb-1" style={{ color: '#6B7280' }}>
                       {key.replace('_', ' ')}
                     </p>
                     <div className="flex items-center justify-between">

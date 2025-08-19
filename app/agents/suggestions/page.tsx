@@ -1,57 +1,28 @@
 'use client';
 
-import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
+import { Suspense } from 'react';
+import dynamic from 'next/dynamic';
 
-import { useState, useEffect, Suspense } from 'react';
-import { FieldSuggestionsWorkflow } from '@/components/agents/workflows/FieldSuggestionsWorkflow';
-import { fieldSuggestionsWorkflow } from '@/lib/workflows/field-suggestions-workflow';
-import { executeWorkflowStep } from '@/lib/workflows/workflow-utils';
-
-function FieldSuggestionsAgentContent() {
-  const [activeWorkflow, setActiveWorkflow] = useState(fieldSuggestionsWorkflow);
-  const [brandContext] = useState({
-    therapeutic_area: 'Oncology',
-    brand_name: 'BrandX'
-  });
-  
-  // Start workflow automatically
-  useEffect(() => {
-    // Start from the first module (index 0)
-    let updated = { ...fieldSuggestionsWorkflow };
-    updated.currentStep = 0;
-    updated = executeWorkflowStep(updated, 0);
-    setActiveWorkflow(updated);
-  }, []);
-
-  return (
-    <div className="min-h-screen relative overflow-hidden"
-      style={{ 
-        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
-      }}>
-      {/* Ambient background effect */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
-          style={{ animationDelay: '1s' }} />
+// Dynamically import the FieldSuggestionsWorkflowV2 component with no SSR
+const FieldSuggestionsWorkflowV2 = dynamic(
+  () => import('@/components/agents/FieldSuggestionsWorkflowV2'),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="h-screen w-screen flex items-center justify-center bg-gray-900">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto mb-4"></div>
+          <p className="text-gray-400">Loading Field Suggestions Agent...</p>
+        </div>
       </div>
-      
-      <div className="relative z-10 p-6">
-        <FieldSuggestionsWorkflow 
-          workflow={activeWorkflow}
-          onWorkflowUpdate={setActiveWorkflow}
-          brandContext={brandContext} 
-        />
-      </div>
-    </div>
-  );
-}
+    )
+  }
+);
 
-export default function FieldSuggestionsAgent() {
+export default function FieldSuggestionsAgentPage() {
   return (
-    <DarkThemeWrapper>
-      <Suspense fallback={<div>Loading...</div>}>
-        <FieldSuggestionsAgentContent />
-      </Suspense>
-    </DarkThemeWrapper>
+    <Suspense fallback={<div>Loading...</div>}>
+      <FieldSuggestionsWorkflowV2 />
+    </Suspense>
   );
 }

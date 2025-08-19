@@ -65,13 +65,13 @@ export function CommandPalette() {
     },
     {
       id: 'content-agent',
-      title: 'Content Review Agent',
-      description: 'MLR compliance & content strategy',
+      title: 'MLR Accelerator Agent',
+      description: 'MLR compliance & accelerated approval',
       icon: FileCheck,
       category: 'agent',
-      action: () => router.push('/agents/content'),
+      action: () => router.push('/agents/mlr-accelerator'),
       shortcut: '⌘3',
-      keywords: ['content', 'mlr', 'compliance', 'review']
+      keywords: ['mlr', 'accelerator', 'compliance', 'review', 'approval']
     },
     {
       id: 'orchestration-agent',

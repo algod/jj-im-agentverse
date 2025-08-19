@@ -194,6 +194,15 @@ export interface PatientMix {
   comorbidities: string[];
 }
 
+// Enhanced Channel Types for Pharma
+export type PharmChannel = 'Field Call' | 'Field Email' | 'HQ Email' | 'E-Detail' | 'Alert' | 'Display Ad' | 'Virtual Call' | 'Conference' | 'Speaker Program';
+
+// Enhanced Content Categories for Pharma
+export type ContentCategory = 'Efficacy' | 'Safety' | 'Guidelines & Recommendations' | 'Patient Profile Stories' | 'MOA' | 'Real-World Evidence' | 'Dosing & Administration' | 'Access & Reimbursement';
+
+// Engagement Frequency Segments
+export type FrequencySegment = 'High Touch' | 'Medium Touch' | 'Low Touch' | 'No Touch';
+
 // Engagement Data Types
 export interface Engagement {
   id: string;
@@ -206,6 +215,109 @@ export interface Engagement {
   response: 'Positive' | 'Neutral' | 'Negative' | 'No Response';
   nextAction?: string;
   cost?: number;
+}
+
+// Enhanced Engagement with Detailed Metrics
+export interface DetailedEngagement {
+  id: string;
+  hcpId: string;
+  timestamp: Date;
+  channel: PharmChannel;
+  contentCategory: ContentCategory;
+  contentTitle?: string;
+  engagementMetrics: {
+    opened: boolean;
+    clickThrough: boolean;
+    timeSpent: number; // seconds
+    scrollDepth?: number; // percentage for digital content
+    actionsCompleted: string[];
+    downloaded: boolean;
+    shared: boolean;
+    followUpRequested: boolean;
+    feedbackProvided?: string;
+  };
+  contextualFactors: {
+    dayOfWeek: number;
+    timeOfDay: 'morning' | 'afternoon' | 'evening' | 'night';
+    sequencePosition: number; // position in campaign sequence
+    previousEngagementGap: number; // days since last touch
+    campaignId?: string;
+    triggerEvent?: string; // what triggered this engagement
+  };
+  outcome?: {
+    prescriptionChange?: 'increased' | 'maintained' | 'decreased' | 'none';
+    nextBestAction?: string;
+    barrierAddressed?: string;
+  };
+}
+
+// HCP Preference Profile with Enhanced Structure
+export interface EnhancedPreferenceProfile {
+  hcpId: string;
+  hcpName: string;
+  analysisDate: Date;
+  
+  // Channel Preferences with detailed metrics
+  channelPreferences: {
+    channel: PharmChannel;
+    affinityScore: number; // 0-100
+    responseRate: number; // 0-1
+    engagementDepth: number; // average time/interaction
+    preferredTime: string; // e.g., "Tuesday 10am-12pm"
+    historicalVolume: number;
+    predictedFromSimilar: boolean; // true if predicted via collaborative filtering
+    confidence: number; // confidence in the preference score
+  }[];
+  
+  // Content Preferences with category-specific metrics
+  contentPreferences: {
+    category: ContentCategory;
+    affinityScore: number; // 0-100
+    topicInterests: string[]; // specific topics within category
+    formatPreference: 'visual' | 'text' | 'interactive' | 'mixed';
+    consumptionRate: number; // % of content consumed
+    shareRate: number; // % of content shared
+    preferredLength: 'short' | 'medium' | 'long';
+  }[];
+  
+  // Engagement Frequency Preference
+  frequencyPreference: {
+    segment: FrequencySegment;
+    optimalTouchesPerMonth: number;
+    currentTouchesPerMonth: number;
+    gap: number; // over/under engaged
+    tolerance: 'high' | 'medium' | 'low'; // tolerance for frequency changes
+    preferredCadence: string; // e.g., "weekly", "bi-weekly"
+  };
+  
+  // Similar HCPs (from collaborative filtering)
+  similarHCPs: {
+    hcpId: string;
+    hcpName: string;
+    similarityScore: number; // 0-1
+    sharedPreferences: string[]; // what they have in common
+    differentiators: string[]; // key differences
+  }[];
+  
+  // Predicted Preferences (for sparse data HCPs)
+  predictedPreferences?: {
+    source: 'collaborative' | 'demographic' | 'barrier-based';
+    confidence: number;
+    basedOnHCPs: string[]; // HCP IDs used for prediction
+    predictions: {
+      channel?: PharmChannel;
+      content?: ContentCategory;
+      frequency?: number;
+    }[];
+  };
+  
+  // Actionable Recommendations
+  recommendations: {
+    priority: 'high' | 'medium' | 'low';
+    action: string;
+    rationale: string;
+    expectedImpact: string;
+  }[];
 }
 
 // Budget and Channel Types

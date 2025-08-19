@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { CustomerPlanningAgent } from '@/lib/agents/customer-planning';
-import { generateMockHCPs } from '@/lib/data/mock-data';
+import { getAgent, generateMockHCPs } from './route-handler';
 
-const agent = new CustomerPlanningAgent();
+// Get agent instance from server-only handler
+const agent = getAgent();
 
 export async function POST(request: NextRequest) {
   try {

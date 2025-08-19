@@ -6,6 +6,7 @@ import { Send, Bot, User, Loader2, Sparkles } from 'lucide-react';
 import { appleTheme } from '@/components/design-system/AppleTheme';
 import { AppleButton } from '@/components/design-system/AppleButton';
 import { PHARMA_BARRIERS } from '@/lib/types/pharma';
+import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 // Helper function to format markdown-style responses
 function formatMarkdownResponse(text: string): string {
@@ -15,6 +16,100 @@ function formatMarkdownResponse(text: string): string {
     // Line breaks for better formatting
     .replace(/\n/g, '<br/>')
     // Don't add extra formatting - let the AI's formatting come through
+}
+
+// Helper function to render ZAIDYN structured data
+function renderZaidynData(content: string): React.ReactNode {
+  // Check if this is ZAIDYN structured data
+  if (content.startsWith('[ZAIDYN_DATA]') && content.endsWith('[/ZAIDYN_DATA]')) {
+    const jsonStr = content.slice(13, -14); // Remove the markers
+    try {
+      const data = JSON.parse(jsonStr);
+      
+      if (data.type === 'kpi') {
+        return (
+          <div className="bg-gray-800 p-4 rounded-lg text-center">
+            <p className="text-gray-400 text-sm">{data.title}</p>
+            <p className="text-3xl font-bold text-orange-500 my-2">{data.value}</p>
+            <p className="text-gray-400 text-xs">{data.description}</p>
+          </div>
+        );
+      }
+      
+      if (data.type === 'report') {
+        const COLORS = ['#F59E0B', '#3B82F6', '#10B981', '#EF4444', '#8B5CF6', '#EC4899'];
+        
+        if (data.chartType === 'pie') {
+          return (
+            <div className="bg-gray-800 p-4 rounded-lg">
+              <h3 className="text-white mb-2">{data.title}</h3>
+              <ResponsiveContainer width="100%" height={200}>
+                <RePieChart>
+                  <Pie
+                    data={data.data}
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey={data.dataKey}
+                    label={({name, value}) => `${name}: ${value}`}
+                  >
+                    {data.data.map((entry: any, index: number) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </RePieChart>
+              </ResponsiveContainer>
+            </div>
+          );
+        }
+        
+        return (
+          <div className="bg-gray-800 p-4 rounded-lg">
+            <h3 className="text-white mb-2">{data.title}</h3>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={data.data}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#D1D5DB' }} />
+                <YAxis tick={{ fontSize: 10, fill: '#D1D5DB' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#1a1a1a', border: 'none' }} />
+                <Bar dataKey={data.dataKey} fill="#F59E0B" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      }
+      
+      if (data.type === 'suggestionList') {
+        return (
+          <div className="space-y-2">
+            <p className="text-gray-400 text-sm mb-2">Active Suggestions:</p>
+            {data.suggestionIds.map((id: string) => (
+              <div key={id} className="bg-gray-800 p-2 rounded border-l-4 border-orange-500">
+                <p className="text-white text-sm">{id}</p>
+              </div>
+            ))}
+          </div>
+        );
+      }
+      
+      if (data.type === 'newSuggestion') {
+        return (
+          <div className="bg-green-900/20 border border-green-600 p-4 rounded-lg">
+            <p className="text-green-400 font-medium mb-2">New Suggestion Deployed</p>
+            <p className="text-white font-medium">{data.suggestion.name}</p>
+            <p className="text-gray-400 text-sm mt-1">{data.suggestion.description}</p>
+            <p className="text-gray-500 text-xs mt-2">{data.confirmationText}</p>
+          </div>
+        );
+      }
+    } catch (e) {
+      console.error('Failed to parse ZAIDYN data:', e);
+    }
+  }
+  
+  return null;
 }
 
 interface Message {
@@ -49,7 +144,9 @@ export function ModuleChatInterfaceDark({
     {
       id: '1',
       role: 'assistant',
-      content: `Ready to analyze ${moduleName} data. Ask about barriers, ROI, or strategic recommendations.`,
+      content: (moduleId === 'field-suggestions' || moduleId === 'suggestions' || moduleId === 'feedback' || moduleId === 'configuration')
+        ? `Welcome. I'm ZAIDYN FieldScribe AI, your field enablement partner. I'm ready to help you analyze performance, identify opportunities, and strategize your next move. What's our focus today?`
+        : `Ready to analyze ${moduleName} data. Ask about barriers, ROI, or strategic recommendations.`,
       timestamp: new Date(),
     }
   ]);
@@ -98,6 +195,26 @@ export function ModuleChatInterfaceDark({
         "Compare Growth vs Efficiency ROI",
         "Which strategy maximizes Q1?",
         "Custom segment for oncology"
+      ],
+      'field-suggestions': [
+        "Show overall completion rate",
+        "Compare performance of top 3 triggers",
+        "Visual breakdown of dismissal reasons"
+      ],
+      suggestions: [
+        "What's driving low completion rates?",
+        "Which trigger has highest ROI?",
+        "Analyze field feedback sentiment"
+      ],
+      feedback: [
+        "Show dismissal reason breakdown",
+        "What are the top improvement areas?",
+        "Compare monthly completion trends"
+      ],
+      configuration: [
+        "How should I adjust trigger sensitivity?",
+        "Show current prioritization weights",
+        "Suggest optimization for Q2"
       ]
     };
     return questions[module] || questions.persona;
@@ -128,8 +245,15 @@ export function ModuleChatInterfaceDark({
         workflowContext
       };
 
+      // Determine the correct API endpoint based on moduleId
+      const apiEndpoint = (moduleId === 'field-suggestions' || moduleId === 'suggestions' || moduleId === 'feedback' || moduleId === 'configuration')
+        ? '/api/agents/chat/field-suggestions'
+        : moduleId.startsWith('persona') || moduleId.startsWith('performance') || moduleId.startsWith('potential') || moduleId.startsWith('preference') || moduleId.startsWith('microsegment')
+        ? '/api/agents/chat/customer'
+        : `/api/agents/chat/${moduleId}`;
+      
       // Call the actual API endpoint
-      const response = await fetch('/api/agents/chat/customer', {
+      const response = await fetch(apiEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -163,10 +287,28 @@ export function ModuleChatInterfaceDark({
         onVisualizationRequest(data.visualizationType, data.visualizationData);
       }
       
+      // Process the response for ZAIDYN structured data
+      let processedContent = data.response || data.fallbackMessage || getModuleResponse(moduleId, query);
+      
+      // Check if this is a ZAIDYN structured response (for any field suggestions module)
+      if ((moduleId === 'field-suggestions' || moduleId === 'suggestions' || moduleId === 'feedback' || moduleId === 'configuration') && typeof processedContent === 'string') {
+        try {
+          // Try to parse as JSON (ZAIDYN returns raw JSON for structured data)
+          const parsed = JSON.parse(processedContent);
+          if (parsed.type === 'kpi' || parsed.type === 'report' || parsed.type === 'suggestionList' || parsed.type === 'newSuggestion') {
+            // Keep the structured data as JSON string for now
+            // The UI component should handle rendering it appropriately
+            processedContent = `[ZAIDYN_DATA]${processedContent}[/ZAIDYN_DATA]`;
+          }
+        } catch (e) {
+          // Not JSON, keep as-is (markdown response)
+        }
+      }
+      
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: data.response || data.fallbackMessage || getModuleResponse(moduleId, query),
+        content: processedContent,
         timestamp: new Date(),
       };
       
@@ -300,16 +442,19 @@ export function ModuleChatInterfaceDark({
                 }}
               >
                 {message.role === 'assistant' ? (
-                  <div 
-                    style={{ 
-                      color: appleTheme.colors.text.primary,
-                      fontSize: '13px',
-                      lineHeight: '1.6',
-                    }}
-                    dangerouslySetInnerHTML={{ 
-                      __html: formatMarkdownResponse(message.content) 
-                    }}
-                  />
+                  // Check if this is ZAIDYN structured data
+                  renderZaidynData(message.content) || (
+                    <div 
+                      style={{ 
+                        color: appleTheme.colors.text.primary,
+                        fontSize: '13px',
+                        lineHeight: '1.6',
+                      }}
+                      dangerouslySetInnerHTML={{ 
+                        __html: formatMarkdownResponse(message.content) 
+                      }}
+                    />
+                  )
                 ) : (
                   <p style={{ 
                     color: '#fff',

@@ -4,14 +4,15 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Brain, CheckCircle, Loader2, MessageSquare, 
-  User, ChevronRight, Eye, EyeOff, Play, Pause
+  User, ChevronRight, Eye, EyeOff, Play, Pause, RotateCw
 } from 'lucide-react';
 import { Workflow, WorkflowStep } from '@/lib/workflows/engagement-planning-workflow';
 import {
   executeWorkflowStep,
   processModuleStep,
   approveModuleStep,
-  getWorkflowProgress
+  getWorkflowProgress,
+  rerunWorkflowStep
 } from '@/lib/workflows/workflow-utils';
 import { ModuleChatInterfaceDark } from '../ModuleChatInterfaceDark';
 import { ModuleExecutorDark } from '../ModuleExecutorDark';
@@ -205,24 +206,30 @@ export function AgentWorkflowLayoutDark({
         >
           <AppleCard>
             <div className="flex items-center justify-between flex-wrap gap-2">
-              {workflow.steps.filter(step => step.module).map((step, index) => {
-                const moduleConfig = step.module ? moduleConfigs[step.module] : null;
+              {workflow.steps.map((step, originalIndex) => {
+                if (!step.module) return null;
+                
+                const moduleConfig = moduleConfigs[step.module];
                 if (!moduleConfig) return null;
                 
-                const isActive = workflow.currentStep === index;
+                const isActive = workflow.currentStep === originalIndex;
                 const isCompleted = step.status === 'completed' || step.status === 'approved' || step.status === 'review';
                 const isPending = step.status === 'pending';
                 
+                // Calculate display index for animation delay
+                const moduleSteps = workflow.steps.filter(s => s.module);
+                const displayIndex = moduleSteps.indexOf(step);
+                
                 return (
                   <motion.div
-                    key={index}
+                    key={originalIndex}
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: index * 0.1 }}
+                    transition={{ delay: displayIndex * 0.1 }}
                     className="flex items-center gap-2"
                   >
                     <motion.div
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all relative group"
                       style={{
                         background: isActive 
                           ? `linear-gradient(135deg, ${moduleConfig.color.primary}, ${moduleConfig.color.light})`
@@ -230,28 +237,34 @@ export function AgentWorkflowLayoutDark({
                           ? appleTheme.colors.background.secondary
                           : 'transparent',
                         border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.default}`,
-                        cursor: (isCompleted || isActive) ? 'pointer' : 'not-allowed',
-                        opacity: (isCompleted || isActive) ? 1 : 0.5,
+                        cursor: 'pointer',
+                        opacity: isPending ? 0.7 : 1,
                       }}
-                      whileHover={(isCompleted || isActive) ? { scale: 1.05 } : {}}
-                      whileTap={(isCompleted || isActive) ? { scale: 0.95 } : {}}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      title={isCompleted ? 'Click to re-run this module' : isPending ? 'Click to jump to this module' : 'Currently active'}
                       onClick={() => {
-                        // Only allow navigation to completed or active modules
-                        if (isCompleted || isActive) {
-                          // Execute the workflow step to make it active
-                          const updatedWorkflow = { 
-                            ...workflow, 
-                            currentStep: index 
-                          };
-                          onWorkflowUpdate(updatedWorkflow);
-                          setActiveModule(step.module!);
-                          
-                          // Generate results for the selected module if not already present
-                          if (step.module && !moduleResults[step.module] && generateModuleResults) {
-                            generateModuleResults(step.module).then((results: any) => {
+                        // Allow navigation to any module - use rerunWorkflowStep for all cases
+                        const updatedWorkflow = rerunWorkflowStep(workflow, originalIndex);
+                        onWorkflowUpdate(updatedWorkflow);
+                        setActiveModule(step.module!);
+                        
+                        // Clear previous results to force regeneration when re-running
+                        if (step.module && moduleResults[step.module]) {
+                          setModuleResults(prev => {
+                            const newResults = { ...prev };
+                            delete newResults[step.module!];
+                            return newResults;
+                          });
+                        }
+                        
+                        // Generate results for the selected module
+                        if (step.module && generateModuleResults) {
+                          setTimeout(() => {
+                            generateModuleResults(step.module!).then((results: any) => {
                               setModuleResults(prev => ({ ...prev, [step.module!]: results }));
                             });
-                          }
+                          }, 100);
                         }
                       }}
                     >
@@ -265,7 +278,12 @@ export function AgentWorkflowLayoutDark({
                       }}>
                         {moduleConfig.name}
                       </span>
-                      {(step.status === 'completed' || step.status === 'approved') && <CheckCircle size={16} />}
+                      {(step.status === 'completed' || step.status === 'approved') && (
+                        <div className="flex items-center gap-1">
+                          <CheckCircle size={16} />
+                          <RotateCw size={12} className="opacity-70" />
+                        </div>
+                      )}
                       {isActive && processingModule && (
                         <motion.div
                           animate={{ rotate: 360 }}
@@ -276,12 +294,12 @@ export function AgentWorkflowLayoutDark({
                       )}
                     </motion.div>
                     
-                    {index < workflow.steps.filter(s => s.module).length - 1 && (
+                    {displayIndex < moduleSteps.length - 1 && displayIndex >= 0 && (
                       <ChevronRight size={16} style={{ color: appleTheme.colors.text.muted }} />
                     )}
                   </motion.div>
                 );
-              })}
+              }).filter(Boolean)}
             </div>
           </AppleCard>
         </motion.div>

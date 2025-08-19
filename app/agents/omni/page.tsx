@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 import { WorkflowVisualization } from '@/components/WorkflowVisualization';
 import { CustomerPlanningWorkflow } from '@/components/agents/CustomerPlanningWorkflow';
 import { detectWorkflow, executeWorkflowStep, Workflow } from '@/lib/workflows/customer-priority-workflow';
-import { detectContentWorkflow } from '@/lib/workflows/content-approval-workflow';
+import { detectMLRWorkflow } from '@/lib/workflows/mlr-accelerator-workflow';
 import { agentMappings } from '@/lib/agents/agent-module-mappings';
 
 interface Message {
@@ -173,7 +173,7 @@ export default function OmniAgent() {
       
       // Check for workflow first (for backward compatibility) - but skip if we have an output intent
       const workflow = (intentResult.intentType !== 'output' && intentResult.intentType !== 'review') 
-        ? (detectWorkflow(userMessage.content) || detectContentWorkflow(userMessage.content))
+        ? (detectWorkflow(userMessage.content) || detectMLRWorkflow(userMessage.content))
         : null;
       
       if (workflow && workflow.id === 'customer-priority') {

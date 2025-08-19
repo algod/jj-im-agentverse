@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Brain, Map, Cpu, Zap, Target, BarChart3 } from 'lucide-react';
+import { Brain, Cpu, Zap, Target } from 'lucide-react';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { aiOrchestrationWorkflow } from '@/lib/workflows/ai-orchestration-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -14,40 +14,33 @@ import {
 } from 'recharts';
 
 const moduleConfigs: Record<string, ModuleConfig> = {
-  journey: {
-    id: 'journey',
-    name: 'Journey Mapping',
-    icon: Map,
-    color: { primary: '#F97316', light: '#FB923C', dark: '#F97316' },
-    description: 'Design customer journey frameworks'
-  },
   training: {
     id: 'training',
     name: 'Model Training',
     icon: Cpu,
     color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#8B5CF6' },
-    description: 'Train BERT model on customer behavior'
+    description: 'Automated BERT model training with NBE prediction'
+  },
+  explainability: {
+    id: 'explainability',
+    name: 'Model Explainability',
+    icon: Brain,
+    color: { primary: '#F97316', light: '#FB923C', dark: '#F97316' },
+    description: 'Extract insights and patterns from BERT attention'
   },
   optimization: {
     id: 'optimization',
     name: 'Sequence Optimization',
     icon: Zap,
     color: { primary: '#3B82F6', light: '#60A5FA', dark: '#3B82F6' },
-    description: 'Use genetic algorithms for optimization'
+    description: 'Genetic algorithm optimization for journeys'
   },
-  nba: {
-    id: 'nba',
-    name: 'NBA Generation',
+  personalization: {
+    id: 'personalization',
+    name: 'Content Personalization',
     icon: Target,
     color: { primary: '#10B981', light: '#34D399', dark: '#10B981' },
-    description: 'Create explainable recommendations'
-  },
-  validation: {
-    id: 'validation',
-    name: 'Performance Validation',
-    icon: BarChart3,
-    color: { primary: '#EF4444', light: '#F87171', dark: '#EF4444' },
-    description: 'Validate and measure effectiveness'
+    description: 'Micro-affinity based content recommendations'
   }
 };
 
@@ -67,31 +60,23 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
   const currentWorkflow = workflow || internalWorkflow;
 
   const generateModuleResults = async (moduleId: string) => {
+    // Simulate automated processing with no human intervention
     const results: Record<string, any> = {
-      journey: {
-        templates: [
-          { name: 'Awareness', touchpoints: 3, duration: '2 weeks', conversion: 15 },
-          { name: 'Consideration', touchpoints: 5, duration: '4 weeks', conversion: 35 },
-          { name: 'Trial', touchpoints: 4, duration: '3 weeks', conversion: 55 },
-          { name: 'Adoption', touchpoints: 6, duration: '6 weeks', conversion: 75 },
-          { name: 'Loyalty', touchpoints: 4, duration: 'Ongoing', conversion: 85 }
-        ],
-        touchpointMap: [
-          { stage: 'Awareness', email: 2, field: 1, digital: 3 },
-          { stage: 'Consideration', email: 3, field: 2, digital: 4 },
-          { stage: 'Trial', email: 2, field: 3, digital: 2 },
-          { stage: 'Adoption', email: 4, field: 4, digital: 3 },
-          { stage: 'Loyalty', email: 3, field: 2, digital: 2 }
-        ],
-        decisionPoints: 12,
-        optimizationGoals: ['Conversion Rate', 'Engagement Score', 'Time to Adoption', 'ROI']
-      },
       training: {
+        dataQuality: {
+          status: 'Passed',
+          checks: [
+            { metric: 'Data Volume', status: 'OK', value: '2,847 HCPs, 24 months' },
+            { metric: 'Missing Values', status: 'OK', value: '< 2%' },
+            { metric: 'Outliers', status: 'Warning', value: '15 HCPs flagged' },
+            { metric: 'Consistency', status: 'OK', value: '98.5% consistent' }
+          ]
+        },
         modelMetrics: {
-          accuracy: 89.2,
-          precision: 87.5,
-          recall: 91.3,
-          f1Score: 89.4
+          rSquare: 0.78,
+          mape: 12.4,
+          mae: 4.1,
+          overfitting: 3.2
         },
         trainingProgress: [
           { epoch: 1, loss: 0.68, accuracy: 72 },
@@ -101,14 +86,58 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
           { epoch: 20, loss: 0.19, accuracy: 89 }
         ],
         featureImportance: [
-          { feature: 'Past Prescribing', importance: 0.28 },
-          { feature: 'Engagement History', importance: 0.22 },
-          { feature: 'Barrier Score', importance: 0.18 },
-          { feature: 'Channel Preference', importance: 0.15 },
-          { feature: 'Specialty', importance: 0.10 },
-          { feature: 'Geography', importance: 0.07 }
+          { feature: 'HCP Engagement Score', importance: 0.85 },
+          { feature: 'Virtual Engagement', importance: 0.72 },
+          { feature: 'Digital Affinity', importance: 0.65 },
+          { feature: 'Channel Preference', importance: 0.58 },
+          { feature: 'Content Consumption', importance: 0.45 }
         ],
-        validationScore: 87.8
+        performanceGoals: {
+          rSquare: { target: 0.75, achieved: 0.78, status: 'Exceeded' },
+          mape: { target: 15, achieved: 12.4, status: 'Exceeded' },
+          mae: { target: 5, achieved: 4.1, status: 'Exceeded' },
+          overfitting: { target: 5, achieved: 3.2, status: 'Exceeded' }
+        },
+        autoConfig: {
+          targetVariable: 'CEI',
+          timePeriod: 'Q1 2025 - Q3 2025',
+          modelType: 'BERT',
+          features: 'Top 20 by correlation'
+        }
+      },
+      explainability: {
+        channelEffectiveness: [
+          { channel: 'Rep Visits', attention: 74.2, volume: 'Low', impact: 'Highest' },
+          { channel: 'Email', attention: 45.8, volume: 'High', impact: 'Efficient' },
+          { channel: 'Conferences', attention: 38.5, volume: 'Low', conversion: 26.2 },
+          { channel: 'Webinars', attention: 32.1, volume: 'Medium', impact: 'Growing' },
+          { channel: 'Digital', attention: 28.7, volume: 'High', impact: 'Maintenance' }
+        ],
+        sequencePatterns: [
+          { microsegment: 'Champions', pattern: 'Email → Rep → Digital', effectiveness: 82 },
+          { microsegment: 'Growers', pattern: 'Digital → Email → Rep', effectiveness: 78 },
+          { microsegment: 'Converters', pattern: 'Rep → Email → Rep', effectiveness: 75 },
+          { microsegment: 'Maintainers', pattern: 'Email → Digital → Email', effectiveness: 68 },
+          { microsegment: 'Defenders', pattern: 'Rep → Rep → Email', effectiveness: 65 }
+        ],
+        postSpeakerNBA: [
+          { action: 'Follow-up Rep Visit within 7 days', lift: 45, confidence: 92 },
+          { action: 'Clinical Update Email within 3 days', lift: 38, confidence: 88 },
+          { action: 'Peer Success Story Share', lift: 32, confidence: 85 },
+          { action: 'Sample Program Enrollment', lift: 28, confidence: 82 }
+        ],
+        contentCategoryInsights: [
+          { category: 'Clinical Studies', engagement: 78, bestChannel: 'Email' },
+          { category: 'Patient Stories', engagement: 72, bestChannel: 'Digital' },
+          { category: 'Guidelines', engagement: 68, bestChannel: 'Rep Visits' },
+          { category: 'Efficacy Data', engagement: 65, bestChannel: 'Conferences' }
+        ],
+        recommendations: [
+          'Increase webinar frequency for digital-savvy HCPs',
+          'Combine email follow-ups after every rep visit',
+          'Reduce conference spending by 20%',
+          'Expand sample programs for interested HCPs'
+        ]
       },
       optimization: {
         geneticProgress: [
@@ -119,39 +148,66 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
           { generation: 40, fitness: 0.86 },
           { generation: 50, fitness: 0.89 }
         ],
+        constraints: {
+          blackOutEvents: { applied: 12, satisfied: 'Yes' },
+          fixedEvents: { applied: 8, satisfied: 'Yes' },
+          flexiEvents: { applied: 15, satisfied: 'Yes' },
+          tpGapLimits: { min: 3, max: 14, satisfied: 'Yes' }
+        },
         sequenceMetrics: {
           avgLength: 4.2,
           efficiency: 87,
           conversionLift: 32,
-          frictionReduction: 28
+          constraintSatisfaction: 100
         },
         optimalSequences: [
-          { sequence: 'Email → Field → Digital → Field', conversion: 82, hcps: 145 },
-          { sequence: 'Digital → Email → Field → Email', conversion: 78, hcps: 234 },
-          { sequence: 'Field → Email → Digital', conversion: 75, hcps: 189 },
-          { sequence: 'Email → Digital → Field', conversion: 72, hcps: 167 }
-        ]
-      },
-      nba: {
-        recommendations: [
-          { action: 'Send Clinical Update Email', confidence: 92, impact: 'High', hcps: 234 },
-          { action: 'Schedule Field Visit', confidence: 88, impact: 'High', hcps: 189 },
-          { action: 'Digital Campaign Enrollment', confidence: 85, impact: 'Medium', hcps: 312 },
-          { action: 'Speaker Program Invitation', confidence: 82, impact: 'High', hcps: 87 },
-          { action: 'Follow-up Call', confidence: 79, impact: 'Medium', hcps: 156 }
+          { sequence: 'Numedis Email → Veeva Email → SFMC Email', score: 54, hcps: 253, days: [1, 24, 8] },
+          { sequence: 'Rep Visit → Biopharm Email → Numedis Email', score: 48, hcps: 189, days: [0, 7, 5] },
+          { sequence: 'SFMC Email → PeerDirect Email → SFMC Email', score: 45, hcps: 167, days: [0, 6, 17] },
+          { sequence: 'Numedis Email → Rep Visit → Digital Campaign', score: 42, hcps: 145, days: [0, 14, 7] }
         ],
-        explainability: {
-          topFactors: [
-            { factor: 'Recent Email Engagement', weight: 0.24 },
-            { factor: 'Time Since Last Contact', weight: 0.19 },
-            { factor: 'Prescribing Trend', weight: 0.17 },
-            { factor: 'Barrier Resolution', weight: 0.15 },
-            { factor: 'Peer Influence', weight: 0.13 },
-            { factor: 'Content Affinity', weight: 0.12 }
+        nbaOutput: {
+          totalGenerated: 1456,
+          byMicrosegment: [
+            { segment: 'Champions', nbas: 312, avgScore: 82 },
+            { segment: 'Growers', nbas: 289, avgScore: 78 },
+            { segment: 'Converters', nbas: 345, avgScore: 75 },
+            { segment: 'Maintainers', nbas: 267, avgScore: 68 },
+            { segment: 'Defenders', nbas: 243, avgScore: 65 }
           ]
+        }
+      },
+      personalization: {
+        microAffinityAnalysis: {
+          featuresAnalyzed: 12,
+          customersProcessed: 2847,
+          affinityDimensions: ['Digital/Face', 'Text/Images', 'Key Messages', 'CTA Location', 'Tone']
         },
-        personalizationScore: 86,
-        totalNBAs: 1456
+        contentMapping: [
+          { microsegment: 'Champions', topFeatures: ['Digital Focus', 'Text Heavy', 'Study Design'], engagement: 140 },
+          { microsegment: 'Growers', topFeatures: ['Face Present', 'Key Messages', 'Safety Info'], engagement: 125 },
+          { microsegment: 'Converters', topFeatures: ['Images Heavy', 'Patient Stories', 'CTA Top'], engagement: 110 },
+          { microsegment: 'Maintainers', topFeatures: ['Text/Image Mix', 'Guidelines', 'CTA Bottom'], engagement: 85 },
+          { microsegment: 'Defenders', topFeatures: ['Digital Minimal', 'Infographics', 'Multiple CTAs'], engagement: 70 }
+        ],
+        contentRecommendations: [
+          { segment: 'Champions', content: 'Clinical Study Results', channel: 'Email', expectedLift: '140%' },
+          { segment: 'Growers', content: 'Patient Success Stories', channel: 'Digital', expectedLift: '125%' },
+          { segment: 'Converters', content: 'Treatment Guidelines', channel: 'Rep Visit', expectedLift: '110%' },
+          { segment: 'Maintainers', content: 'Safety Updates', channel: 'Webinar', expectedLift: '85%' },
+          { segment: 'Defenders', content: 'Peer Testimonials', channel: 'Conference', expectedLift: '70%' }
+        ],
+        contentTags: {
+          retrieved: 1245,
+          mapped: 1189,
+          coverage: '95.5%'
+        },
+        personalizationMetrics: {
+          affinityThreshold: 0.7,
+          recommendationsPerSegment: 5,
+          expectedImprovement: '50-140%',
+          deploymentReadiness: 'Ready'
+        }
       },
       validation: {
         performanceMetrics: [
@@ -182,88 +238,63 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
     if (!results) return null;
 
     switch (moduleId) {
-      case 'journey':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Customer Journey Templates
-              </h4>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={results.templates}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="conversion" fill={moduleConfigs.journey.color.primary} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Touchpoint Distribution by Stage
-              </h4>
-              <ResponsiveContainer width="100%" height={150}>
-                <AreaChart data={results.touchpointMap}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="stage" />
-                  <YAxis />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="email" stackId="1" stroke="#8B5CF6" fill="#8B5CF6" />
-                  <Area type="monotone" dataKey="field" stackId="1" stroke="#3B82F6" fill="#3B82F6" />
-                  <Area type="monotone" dataKey="digital" stackId="1" stroke="#10B981" fill="#10B981" />
-                  <Legend />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-4 rounded-lg" 
-                style={{ backgroundColor: `${moduleConfigs.journey.color.primary}10` }}>
-                <p className="text-2xl font-bold" style={{ color: moduleConfigs.journey.color.primary }}>
-                  {results.decisionPoints}
-                </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Decision Points</p>
-              </div>
-              <div>
-                <h5 className="text-xs font-medium mb-2" style={{ color: zsColors.neutral.gray }}>
-                  Optimization Goals
-                </h5>
-                <div className="space-y-1">
-                  {results.optimizationGoals.map((goal: string) => (
-                    <div key={goal} className="text-xs flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full" 
-                        style={{ backgroundColor: moduleConfigs.journey.color.primary }} />
-                      <span>{goal}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
       case 'training':
         return (
           <div className="space-y-6">
-            <div className="grid grid-cols-4 gap-2">
-              {Object.entries(results.modelMetrics).map(([metric, value]: [string, any]) => (
-                <div key={metric} className="text-center p-2 rounded" 
-                  style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                  <p className="text-lg font-bold" style={{ color: moduleConfigs.training.color.primary }}>
-                    {value}%
-                  </p>
-                  <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
-                    {metric.replace(/([A-Z])/g, ' $1').trim()}
-                  </p>
-                </div>
-              ))}
+            {/* Data Quality Checks */}
+            <div>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Automated Data Quality Validation
+              </h4>
+              <div className="space-y-2">
+                {results.dataQuality.checks.map((check: any, idx: number) => (
+                  <div key={idx} className="flex justify-between items-center p-2 rounded" 
+                    style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>{check.metric}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs" style={{ color: '#6B7280' }}>{check.value}</span>
+                      <span className={`text-xs px-2 py-1 rounded ${
+                        check.status === 'OK' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                      }`}>
+                        {check.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
+            {/* Performance Goals Achievement */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Training Progress
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Performance Goals (All Exceeded)
+              </h4>
+              <div className="grid grid-cols-2 gap-3">
+                {Object.entries(results.performanceGoals).map(([metric, data]: [string, any]) => (
+                  <div key={metric} className="p-3 rounded border" style={{ borderColor: zsColors.secondary.green }}>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs uppercase" style={{ color: '#9CA3AF' }}>
+                        {metric === 'rSquare' ? 'R-Square' : metric.toUpperCase()}
+                      </span>
+                      <span className="text-xs text-green-600 font-medium">{data.status}</span>
+                    </div>
+                    <div className="mt-2">
+                      <span className="text-lg font-bold" style={{ color: moduleConfigs.training.color.primary }}>
+                        {data.achieved}{metric === 'mape' || metric === 'overfitting' ? '%' : ''}
+                      </span>
+                      <span className="text-xs ml-2" style={{ color: '#9CA3AF' }}>
+                        (Target: {data.target}{metric === 'mape' || metric === 'overfitting' ? '%' : ''})
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Training Progress */}
+            <div>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                BERT Training Progress
               </h4>
               <ResponsiveContainer width="100%" height={150}>
                 <LineChart data={results.trainingProgress}>
@@ -279,30 +310,106 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
               </ResponsiveContainer>
             </div>
 
+            {/* Auto Configuration */}
+            <div className="p-3 rounded" style={{ backgroundColor: `${moduleConfigs.training.color.primary}10` }}>
+              <h5 className="text-xs font-medium mb-2" style={{ color: moduleConfigs.training.color.primary }}>
+                Auto-Configuration
+              </h5>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div><span style={{ color: '#9CA3AF' }}>Model:</span> <span style={{ color: '#E5E7EB' }}>{results.autoConfig.modelType}</span></div>
+                <div><span style={{ color: '#9CA3AF' }}>Target:</span> <span style={{ color: '#E5E7EB' }}>{results.autoConfig.targetVariable}</span></div>
+                <div><span style={{ color: '#9CA3AF' }}>Period:</span> <span style={{ color: '#E5E7EB' }}>{results.autoConfig.timePeriod}</span></div>
+                <div><span style={{ color: '#9CA3AF' }}>Features:</span> <span style={{ color: '#E5E7EB' }}>{results.autoConfig.features}</span></div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'explainability':
+        return (
+          <div className="space-y-6">
+            {/* Channel Effectiveness */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Feature Importance
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Channel Effectiveness (BERT Attention Weights)
               </h4>
               <div className="space-y-2">
-                {results.featureImportance.map((feat: any) => (
-                  <div key={feat.feature}>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span style={{ color: zsColors.neutral.gray }}>{feat.feature}</span>
-                      <span style={{ color: moduleConfigs.training.color.primary }}>
-                        {(feat.importance * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${feat.importance * 100}%` }}
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: moduleConfigs.training.color.primary }}
-                      />
+                {results.channelEffectiveness.map((channel: any) => (
+                  <div key={channel.channel} className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="text-sm font-medium" style={{ color: '#1F2937' }}>{channel.channel}</p>
+                        <p className="text-xs" style={{ color: '#6B7280' }}>
+                          Volume: {channel.volume} | Impact: {channel.impact}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-bold" style={{ color: moduleConfigs.explainability.color.primary }}>
+                          {channel.attention}%
+                        </p>
+                        <p className="text-xs" style={{ color: '#9CA3AF' }}>Attention</p>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Sequence Patterns by Microsegment */}
+            <div>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Most Effective Sequences by Microsegment
+              </h4>
+              <ResponsiveContainer width="100%" height={150}>
+                <BarChart data={results.sequencePatterns} layout="horizontal">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" domain={[0, 100]} />
+                  <YAxis dataKey="microsegment" type="category" width={80} />
+                  <Tooltip />
+                  <Bar dataKey="effectiveness" fill={moduleConfigs.explainability.color.primary} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="mt-2 space-y-1">
+                {results.sequencePatterns.map((pattern: any) => (
+                  <div key={pattern.microsegment} className="text-xs flex justify-between">
+                    <span style={{ color: '#9CA3AF' }}>{pattern.microsegment}:</span>
+                    <span style={{ color: '#E5E7EB' }}>{pattern.pattern}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Post-Speaker Program NBAs */}
+            <div>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Post-Speaker Program Next Best Actions
+              </h4>
+              <div className="grid grid-cols-2 gap-2">
+                {results.postSpeakerNBA.map((nba: any, idx: number) => (
+                  <div key={idx} className="p-2 rounded border" style={{ borderColor: zsColors.neutral.lightGray }}>
+                    <p className="text-xs font-medium" style={{ color: '#E5E7EB' }}>{nba.action}</p>
+                    <div className="flex justify-between mt-1">
+                      <span className="text-xs" style={{ color: zsColors.secondary.green }}>+{nba.lift}% Lift</span>
+                      <span className="text-xs" style={{ color: '#9CA3AF' }}>{nba.confidence}% Conf</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Automated Recommendations */}
+            <div className="p-3 rounded" style={{ backgroundColor: `${moduleConfigs.explainability.color.primary}10` }}>
+              <h5 className="text-xs font-medium mb-2" style={{ color: moduleConfigs.explainability.color.primary }}>
+                AI-Generated Optimization Recommendations
+              </h5>
+              <ul className="space-y-1">
+                {results.recommendations.map((rec: string, idx: number) => (
+                  <li key={idx} className="text-xs flex items-start gap-2">
+                    <span style={{ color: moduleConfigs.explainability.color.primary }}>•</span>
+                    <span style={{ color: '#E5E7EB' }}>{rec}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         );
@@ -311,7 +418,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
         return (
           <div className="space-y-6">
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
                 Genetic Algorithm Progress
               </h4>
               <ResponsiveContainer width="100%" height={150}>
@@ -329,7 +436,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
             <div className="grid grid-cols-2 gap-4">
               {Object.entries(results.sequenceMetrics).map(([metric, value]: [string, any]) => (
                 <div key={metric} className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                  <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                  <p className="text-xs capitalize" style={{ color: '#6B7280' }}>
                     {metric.replace(/([A-Z])/g, ' $1').trim()}
                   </p>
                   <p className="text-lg font-bold" style={{ color: moduleConfigs.optimization.color.primary }}>
@@ -340,7 +447,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
                 Optimal Engagement Sequences
               </h4>
               <div className="space-y-2">
@@ -349,10 +456,10 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                     style={{ borderColor: zsColors.neutral.lightGray }}>
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
-                        <p className="text-xs font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                        <p className="text-xs font-medium" style={{ color: '#E5E7EB' }}>
                           {seq.sequence}
                         </p>
-                        <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>
+                        <p className="text-xs mt-1" style={{ color: '#9CA3AF' }}>
                           {seq.hcps} HCPs
                         </p>
                       </div>
@@ -360,7 +467,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                         <p className="text-lg font-bold" style={{ color: moduleConfigs.optimization.color.primary }}>
                           {seq.conversion}%
                         </p>
-                        <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Conversion</p>
+                        <p className="text-xs" style={{ color: '#9CA3AF' }}>Conversion</p>
                       </div>
                     </div>
                   </div>
@@ -370,55 +477,57 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
           </div>
         );
 
-      case 'nba':
+      case 'personalization':
         return (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-4 rounded-lg" 
-                style={{ backgroundColor: `${moduleConfigs.nba.color.primary}10` }}>
-                <p className="text-2xl font-bold" style={{ color: moduleConfigs.nba.color.primary }}>
-                  {results.totalNBAs}
-                </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Total NBAs</p>
-              </div>
-              <div className="text-center p-4 rounded-lg" 
-                style={{ backgroundColor: `${moduleConfigs.nba.color.primary}10` }}>
-                <p className="text-2xl font-bold" style={{ color: moduleConfigs.nba.color.primary }}>
-                  {results.personalizationScore}%
-                </p>
-                <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Personalization</p>
+            {/* Micro-Affinity Analysis */}
+            <div className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+              <h4 className="text-sm font-medium mb-2" style={{ color: '#1F2937' }}>
+                Micro-Affinity Analysis
+              </h4>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="text-xl font-bold" style={{ color: moduleConfigs.personalization.color.primary }}>
+                    {results.microAffinityAnalysis.featuresAnalyzed}
+                  </p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Features</p>
+                </div>
+                <div>
+                  <p className="text-xl font-bold" style={{ color: moduleConfigs.personalization.color.primary }}>
+                    {results.microAffinityAnalysis.customersProcessed}
+                  </p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Customers</p>
+                </div>
+                <div>
+                  <p className="text-xl font-bold" style={{ color: moduleConfigs.personalization.color.primary }}>
+                    {results.contentTags.coverage}
+                  </p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Coverage</p>
+                </div>
               </div>
             </div>
 
+            {/* Content Mapping by Microsegment */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Top Recommendations
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Content Personalization by Microsegment
               </h4>
               <div className="space-y-2">
-                {results.recommendations.map((rec: any, index: number) => (
-                  <div key={index} className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
+                {results.contentMapping.map((mapping: any) => (
+                  <div key={mapping.microsegment} className="p-3 rounded border" 
+                    style={{ borderColor: zsColors.neutral.lightGray }}>
                     <div className="flex justify-between items-start">
                       <div>
-                        <p className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
-                          {rec.action}
+                        <p className="text-sm font-medium" style={{ color: '#E5E7EB' }}>{mapping.microsegment}</p>
+                        <p className="text-xs mt-1" style={{ color: '#9CA3AF' }}>
+                          {mapping.topFeatures.join(', ')}
                         </p>
-                        <div className="flex gap-3 mt-1">
-                          <span className="text-xs" style={{ color: zsColors.neutral.gray }}>
-                            {rec.hcps} HCPs
-                          </span>
-                          <span className="text-xs px-2 py-0.5 rounded" style={{
-                            backgroundColor: rec.impact === 'High' ? '#FEE2E2' : '#FEF3C7',
-                            color: rec.impact === 'High' ? '#EF4444' : '#F59E0B'
-                          }}>
-                            {rec.impact} Impact
-                          </span>
-                        </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-bold" style={{ color: moduleConfigs.nba.color.primary }}>
-                          {rec.confidence}%
+                        <p className="text-lg font-bold" style={{ color: moduleConfigs.personalization.color.primary }}>
+                          +{mapping.engagement}%
                         </p>
-                        <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Confidence</p>
+                        <p className="text-xs" style={{ color: '#9CA3AF' }}>Expected Lift</p>
                       </div>
                     </div>
                   </div>
@@ -426,105 +535,49 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
               </div>
             </div>
 
+            {/* Content Recommendations */}
             <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Explainability Factors
+              <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
+                Personalized Content Recommendations
               </h4>
               <ResponsiveContainer width="100%" height={150}>
-                <BarChart data={results.explainability.topFactors} layout="horizontal">
+                <BarChart data={results.contentRecommendations}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} />
-                  <YAxis dataKey="factor" type="category" width={120} />
-                  <Tooltip formatter={(value: any) => `${(value * 100).toFixed(0)}%`} />
-                  <Bar dataKey="weight" fill={moduleConfigs.nba.color.primary} />
+                  <XAxis dataKey="segment" angle={-20} textAnchor="end" height={60} />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="expectedLift" fill={moduleConfigs.personalization.color.primary} 
+                    label={{ position: 'top', fontSize: 10 }} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
-        );
 
-      case 'validation':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Performance Validation
-              </h4>
-              <div className="space-y-2">
-                {results.performanceMetrics.map((metric: any) => (
-                  <div key={metric.metric} className="p-3 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
-                        {metric.metric}
-                      </span>
-                      <div className="flex gap-4">
-                        <div className="text-right">
-                          <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Predicted</p>
-                          <p className="font-medium">{metric.predicted}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Actual</p>
-                          <p className="font-medium" style={{ color: moduleConfigs.validation.color.primary }}>
-                            {metric.actual}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Variance</p>
-                          <p className="font-medium" style={{ 
-                            color: metric.variance > 0 ? zsColors.secondary.green : zsColors.secondary.orange 
-                          }}>
-                            {metric.variance > 0 ? '+' : ''}{metric.variance}%
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                  A/B Test Results
-                </h4>
-                <div className="space-y-2">
-                  {['conversion', 'engagement', 'satisfaction'].map(metric => (
-                    <div key={metric} className="flex justify-between items-center">
-                      <span className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
-                        {metric}
-                      </span>
-                      <div className="flex gap-3">
-                        <span className="text-xs">
-                          Control: {results.abTestResults.control[metric]}%
-                        </span>
-                        <span className="text-xs font-medium" style={{ color: moduleConfigs.validation.color.primary }}>
-                          Treatment: {results.abTestResults.treatment[metric]}%
-                        </span>
-                      </div>
+            {/* Personalization Metrics */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded" style={{ backgroundColor: `${moduleConfigs.personalization.color.primary}10` }}>
+                <h5 className="text-xs font-medium mb-2" style={{ color: moduleConfigs.personalization.color.primary }}>
+                  Affinity Dimensions
+                </h5>
+                <div className="space-y-1">
+                  {results.microAffinityAnalysis.affinityDimensions.map((dim: string) => (
+                    <div key={dim} className="text-xs flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full" 
+                        style={{ backgroundColor: moduleConfigs.personalization.color.primary }} />
+                      <span style={{ color: '#E5E7EB' }}>{dim}</span>
                     </div>
                   ))}
                 </div>
               </div>
-
-              <div>
-                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                  ROI Impact
-                </h4>
-                <div className="text-center p-4 rounded-lg" 
-                  style={{ backgroundColor: `${zsColors.secondary.green}10` }}>
-                  <p className="text-2xl font-bold" style={{ color: zsColors.secondary.green }}>
-                    +{results.roiImpact.lift}%
-                  </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>ROI Lift</p>
-                  <div className="flex justify-between mt-3 text-xs">
-                    <span>Baseline: {results.roiImpact.baseline}x</span>
-                    <span>Optimized: {results.roiImpact.optimized}x</span>
-                  </div>
-                  <p className="text-xs mt-2" style={{ color: zsColors.neutral.gray }}>
-                    {results.roiImpact.confidence}% Confidence
-                  </p>
-                </div>
+              <div className="p-3 rounded" style={{ backgroundColor: zsColors.secondary.green + '10' }}>
+                <h5 className="text-xs font-medium mb-2" style={{ color: zsColors.secondary.green }}>
+                  Deployment Status
+                </h5>
+                <p className="text-2xl font-bold" style={{ color: zsColors.secondary.green }}>
+                  {results.personalizationMetrics.deploymentReadiness}
+                </p>
+                <p className="text-xs mt-1" style={{ color: '#9CA3AF' }}>
+                  Expected: {results.personalizationMetrics.expectedImprovement}
+                </p>
               </div>
             </div>
           </div>

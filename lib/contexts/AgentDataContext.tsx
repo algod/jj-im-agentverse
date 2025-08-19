@@ -41,11 +41,13 @@ interface AgentData {
     timestamp?: string;
   };
   
-  // Content Approval outputs
-  contentApproval?: {
+  // MLR Accelerator outputs
+  mlrAccelerator?: {
+    acceleratedAssets: number;
+    manualReview: number;
     approvedAssets: number;
-    pendingReview: number;
-    declined: number;
+    complianceScore: number;
+    similarityScore: number;
     veevaSync: boolean;
     timestamp?: string;
   };
@@ -115,8 +117,8 @@ const AGENT_DEPENDENCIES: Record<string, string[]> = {
   'engagement': ['customer'],
   'content-planning': ['engagement'],
   'content-generation': ['content-planning'],
-  'content-approval': ['content-generation'],
-  'orchestration': ['content-approval'],
+  'mlr-accelerator': ['content-generation'],
+  'orchestration': ['mlr-accelerator'],
   'activation': ['orchestration'],
   'suggestions': ['activation'],
   'copilot': ['suggestions'],
@@ -128,7 +130,7 @@ const AGENT_FLOW_ORDER = [
   'engagement',
   'content-planning',
   'content-generation',
-  'content-approval',
+  'mlr-accelerator',
   'orchestration',
   'activation',
   'suggestions',

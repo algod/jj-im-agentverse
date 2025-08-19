@@ -272,10 +272,10 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                   <div key={item.trigger} className="p-2 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div className="flex justify-between items-start mb-1">
                       <div className="flex-1">
-                        <span className="text-sm font-medium" style={{ color: zsColors.neutral.charcoal }}>
+                        <span className="text-sm font-medium" style={{ color: '#1F2937' }}>
                           {item.trigger}
                         </span>
-                        <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>
+                        <p className="text-xs mt-1" style={{ color: '#6B7280' }}>
                           {item.description}
                         </p>
                       </div>
@@ -283,7 +283,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                         <span className="text-sm font-bold" style={{ color: moduleConfigs.detection.color.primary }}>
                           {item.detected}
                         </span>
-                        <p className="text-xs" style={{ color: zsColors.neutral.gray }}>detected</p>
+                        <p className="text-xs" style={{ color: '#6B7280' }}>detected</p>
                       </div>
                     </div>
                     <div className="flex items-center justify-between mt-2">
@@ -291,7 +291,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                         Priority {item.priority}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs" style={{ color: zsColors.neutral.gray }}>Sensitivity</span>
+                        <span className="text-xs" style={{ color: '#6B7280' }}>Sensitivity</span>
                         <div className="w-16 h-1.5 bg-gray-200 rounded-full">
                           <div className="h-full rounded-full" 
                             style={{ width: `${item.sensitivity}%`, backgroundColor: moduleConfigs.detection.color.primary }} />
@@ -333,7 +333,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                   <div key={item.pattern} className="flex items-center justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div>
-                      <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                      <span className="text-sm" style={{ color: '#1F2937' }}>
                         {item.pattern}
                       </span>
                       <span className={`ml-2 px-1.5 py-0.5 text-xs rounded ${
@@ -348,7 +348,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                     <div className="text-right">
                       <span className="text-sm font-medium">{item.hcps} HCPs</span>
                       <p className="text-xs" style={{ 
-                        color: item.trend > 0 ? '#10B981' : item.trend < 0 ? '#EF4444' : zsColors.neutral.gray 
+                        color: item.trend > 0 ? '#10B981' : item.trend < 0 ? '#EF4444' : '#6B7280' 
                       }}>
                         {item.trend > 0 ? '+' : ''}{item.trend}% trend
                       </p>
@@ -384,7 +384,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                     <p className="text-lg font-bold" style={{ color: moduleConfigs.analysis.color.primary }}>
                       {value}%
                     </p>
-                    <p className="text-xs capitalize" style={{ color: zsColors.neutral.gray }}>
+                    <p className="text-xs capitalize" style={{ color: '#6B7280' }}>
                       {key.replace('_', ' ')}
                     </p>
                   </div>
@@ -404,7 +404,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
               <div className="space-y-2">
                 {results.suggestion_types.map((item: any) => (
                   <div key={item.type} className="flex items-center justify-between">
-                    <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>
                       {item.type}
                     </span>
                     <div className="flex items-center gap-3">
@@ -498,7 +498,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                 {results.territory_distribution.map((item: any) => (
                   <div key={item.territory} className="flex justify-between p-2 rounded"
                     style={{ backgroundColor: zsColors.neutral.offWhite }}>
-                    <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                    <span className="text-sm" style={{ color: '#1F2937' }}>
                       {item.territory}
                     </span>
                     <div className="flex items-center gap-3">
@@ -516,19 +516,19 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
               </h4>
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>This Week</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>This Week</p>
                   <p className="text-lg font-bold" style={{ color: moduleConfigs.prioritization.color.primary }}>
                     {results.volume_control.current_week}/{results.volume_control.weekly_limit}
                   </p>
                 </div>
                 <div className="text-center">
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Utilization</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Utilization</p>
                   <p className="text-lg font-bold" style={{ color: '#F59E0B' }}>
                     {results.volume_control.utilization}%
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Suppressed</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Suppressed</p>
                   <p className="text-lg font-bold" style={{ color: '#EF4444' }}>
                     {results.volume_control.suppressed}
                   </p>
@@ -549,7 +549,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                 {results.trigger_performance.slice(0, 3).map((item: any) => (
                   <div key={item.trigger} className="p-2 rounded" style={{ backgroundColor: zsColors.neutral.offWhite }}>
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm" style={{ color: zsColors.neutral.charcoal }}>
+                      <span className="text-sm" style={{ color: '#1F2937' }}>
                         {item.trigger}
                       </span>
                       <span className="text-sm font-medium" style={{ 
@@ -579,19 +579,19 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
                   <p className="text-xl font-bold" style={{ color: '#10B981' }}>
                     {results.feedback_sentiment.positive}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Positive</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Positive</p>
                 </div>
                 <div className="text-center p-2 rounded" style={{ backgroundColor: '#F59E0B20' }}>
                   <p className="text-xl font-bold" style={{ color: '#F59E0B' }}>
                     {results.feedback_sentiment.neutral}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Neutral</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Neutral</p>
                 </div>
                 <div className="text-center p-2 rounded" style={{ backgroundColor: '#EF444420' }}>
                   <p className="text-xl font-bold" style={{ color: '#EF4444' }}>
                     {results.feedback_sentiment.negative}
                   </p>
-                  <p className="text-xs" style={{ color: zsColors.neutral.gray }}>Negative</p>
+                  <p className="text-xs" style={{ color: '#6B7280' }}>Negative</p>
                 </div>
               </div>
             </div>

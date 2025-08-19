@@ -17,7 +17,7 @@ The DCE OmniVerse follows a logical business process flow where each agent's out
 ```
 Omni Agent (Master Orchestrator)
     ↓
-Customer Planning (5-Module Workflow) → Engagement Planning → Content Planning → Content Generation → Content Approval → Omnichannel Orchestration → Digital Activation → Field Suggestions → Field Copilot
+Customer Planning (5-Module Workflow) → Engagement Planning → Content Planning → Content Generation → MLR Accelerator → Omnichannel Orchestration → Digital Activation → Field Suggestions → Field Copilot
 ```
 
 ### Omni Agent - Master Orchestrator
@@ -194,42 +194,63 @@ Customer Planning (5-Module Workflow) → Engagement Planning → Content Planni
 - "How do you determine a high quality content?"
 - "What checks are in place to ensure the content will pass MLR and compliance approval?"
 
-**Outputs** → Content Approval:
+**Outputs** → MLR Accelerator:
 - Summary of how the developed content addresses the recommendations from content planning agent
 - List of generated content asset 
-- Direct integration of generated content assets with content approval agent
+- Direct integration of generated content assets with MLR Accelerator
 
 **Visualizations**:
 - Distribution of content vs. customer microsegments, message themes and channel before vs. after content generation module is run (connect with outputs from content planning agent)
 - Distribution of content by original blueprint vs. content variants/derivatives
 
 
-### 5. Content Approval Agent
-**Purpose**: Defines the standards for content approval, runs the MLR review engine, recommends which content should be approved and among those not approved what are the changes to be made and gets the content approved with human in the loop
-**Agent Reasoning**: Thinks through and determines the standards for content approval and evaluates whether generated content should be approved 
-**Key Actions**:
-- Inputs the data from content generation agent
-- Run the MLR review engine which assigns approval score to each of the pipeline content asset  
-- Explains why an asset should be approved vs. declined
-- Buckets assets into those which should be auto-approved vs. those that need human review vs. those that should be declined 
-- Provides suggestions with data points to help with quick decision making
-- Human in the loop reviews the output of MLR review where human review was required and signs off
-- Through a chat interface, human in the loop should be able to ask follow up questions on MLR review scoring methodology, suggest changes to standards of content or scoring approach
-- End to end workflow seamlessly integrates with veeva promomats. This integration should show up in the UX
+### 5. MLR Accelerator
+**Purpose**: Advanced MLR review engine with accelerated approval capabilities, featuring 4 modules for comprehensive content review and deployment
+**Agent Reasoning**: Leverages similarity scoring, compliance checking, and automated classification to accelerate the MLR review process
+**Key Modules**:
+
+#### Module 1: Approval Guidelines
+- Configure MLR approval standards and criteria
+- Define similarity scoring parameters with approved assets
+- Set compliance thresholds and auto-approval rules
+- Allow user feedback to modify guideline elements
+
+#### Module 2: MLR Engine Recommendations  
+- Analyze assets for compliance and similarity scores
+- Classify assets: accelerated vs manual review
+- Provide channel and category distribution analysis
+- Identify common improvement themes for manual review assets
+
+#### Module 3: Asset Level Recommendations
+- Detailed asset-by-asset review interface
+- Expandable summary and detailed compliance views
+- Downloadable annotated PDF reports
+- Override capabilities (accelerated ↔ manual)
+- Resubmission workflow support
+
+#### Module 4: Asset Library for Deployment
+- Manage approved asset library with AIMD/expiry dates
+- Track deployment status to Veeva PromoMats
+- Monitor content tagging metadata
+- Version control and lifecycle management
 
 **Interactive Q&A Examples**:
-- "What is your standard for MLR approval?"
-- "What are the improvements needed with a [specific content asset] so that it passes MLR approval"
+- "Configure similarity scoring criteria"
+- "Show accelerated vs manual review breakdown"
+- "Review specific asset compliance details"
+- "Check deployment status to Veeva"
 
 **Outputs**:
-- Summary of MLR approval standards
-- Content asset level MLR approval score, whether it should be auto approved, requires manual review or should be declined, rationale behind the scores and recommendations
-- Auto approved assets are directly integrated with content library (using integration with Veeva PromoMats)
-- Assets requiring human approval are integrated downstream only after human reviews and confirms
+- Compliance and similarity scores per asset
+- Accelerated approval decisions (74% acceleration rate)
+- Annotated PDF reports with feedback
+- Deployed asset library with metadata
   
 **Visualizations**:
-- Distribution of developed content by MLR approval buckets
-- Based on the approved assets, double click into which microsegments and channels will have their content gaps fulfilled vs. where the content was developed but got declined (connect with outputs from content planning agent and content generation agent)
+- Guidelines configuration interface
+- Accelerated vs manual distribution charts
+- Asset-level compliance scorecards
+- Deployment status dashboard
 
 ### 6. AI-based Orchestration Agent
 **Purpose**: Customer journey optimization and Next Best Action recommendations
@@ -468,7 +489,7 @@ Seven prioritized triggers configured for the field suggestion system:
 /lib
   /workflows
     customer-priority-workflow.ts  # Customer planning workflow logic
-    content-approval-workflow.ts   # Content approval workflow
+    mlr-accelerator-workflow.ts     # MLR Accelerator workflow
   /contexts              # React contexts for state management
   /agents                # Agent logic and reasoning
   /types                 # TypeScript definitions

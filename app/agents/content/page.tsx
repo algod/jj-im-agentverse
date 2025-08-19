@@ -15,10 +15,10 @@ function ContentApprovalAgentContent() {
   
   // Start workflow automatically
   useEffect(() => {
-    // Start from the first module (index 0)
+    // Start from the first module step (index 1, skipping the omni agent step)
     let updated = { ...contentApprovalWorkflow };
-    updated.currentStep = 0;
-    updated = executeWorkflowStep(updated, 0);
+    updated.currentStep = 1;
+    updated = executeWorkflowStep(updated, 1);
     setActiveWorkflow(updated);
   }, []);
 

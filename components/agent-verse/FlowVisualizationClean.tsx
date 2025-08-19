@@ -118,13 +118,13 @@ const contentSupplyChain = [
     sequence: 4
   },
   {
-    id: 'content',
-    name: 'Content Approval',
+    id: 'mlr-accelerator',
+    name: 'MLR Accelerator',
     icon: FileCheck,
-    description: 'MLR review & Veeva sync',
+    description: 'Accelerated review & approval',
     color: { primary: '#10B981', light: '#34D399' },
-    story: 'Automated approval with human-in-loop',
-    outputs: 'MLR-approved content library',
+    story: 'Advanced MLR engine with similarity scoring',
+    outputs: 'Accelerated approval decisions',
     sequence: 5
   }
 ];
@@ -138,9 +138,9 @@ const flowConnections = [
   { from: 'engagement', to: 'content-planning', label: 'Budget Allocation', type: 'main' },
   // Content Supply Chain internal flow
   { from: 'content-planning', to: 'content-generation', label: 'Content Gaps', type: 'content-chain' },
-  { from: 'content-generation', to: 'content', label: 'Generated Assets', type: 'content-chain' },
+  { from: 'content-generation', to: 'mlr-accelerator', label: 'Generated Assets', type: 'content-chain' },
   // Continue main flow
-  { from: 'content', to: 'orchestration', label: 'Approved Content', type: 'main' },
+  { from: 'mlr-accelerator', to: 'orchestration', label: 'Approved Content', type: 'main' },
   { from: 'orchestration', to: 'activation', label: 'Journey Plans', type: 'main' },
   { from: 'activation', to: 'suggestions', label: 'Campaign Data', type: 'main' },
   { from: 'suggestions', to: 'copilot', label: 'Field Actions', type: 'main' },

@@ -13,19 +13,10 @@ export const contentApprovalWorkflow: Workflow = {
     },
     {
       agent: 'content',
-      action: 'Content Planning - Identify opportunities',
-      status: 'pending',
-      data: {
-        module: 'planning',
-        details: 'Analyzing content gaps and retirement opportunities'
-      }
-    },
-    {
-      agent: 'content',
       action: 'Define MLR standards and compliance rules',
       status: 'pending',
+      module: 'standards',
       data: {
-        module: 'standards',
         details: 'Setting approval criteria and compliance guidelines'
       }
     },
@@ -33,8 +24,8 @@ export const contentApprovalWorkflow: Workflow = {
       agent: 'content',
       action: 'Run MLR Review Engine',
       status: 'pending',
+      module: 'review',
       data: {
-        module: 'mlr-engine',
         details: 'Scoring 156 content assets for compliance',
         categories: {
           autoApprove: 42,
@@ -45,30 +36,29 @@ export const contentApprovalWorkflow: Workflow = {
     },
     {
       agent: 'content',
-      action: 'Human-in-the-loop review',
+      action: 'Calculate Approval Scores',
       status: 'pending',
+      module: 'scoring',
       data: {
-        module: 'human-review',
-        details: 'Review 78 assets requiring human judgment',
+        details: 'Calculate approval scores and confidence levels',
         interface: 'Interactive review dashboard'
       }
     },
     {
       agent: 'content',
-      action: 'Content Generation - Create new assets',
+      action: 'Classify Assets by Approval Requirements',
       status: 'pending',
+      module: 'classification',
       data: {
-        module: 'generation',
-        details: 'Generate content blueprints with Adobe integration',
-        integration: 'Adobe Creative Cloud'
+        details: 'Classify assets into auto-approve, manual review, and reject buckets'
       }
     },
     {
       agent: 'content',
-      action: 'Final Approval - Veeva PromoMats sync',
+      action: 'Veeva PromoMats Integration',
       status: 'pending',
+      module: 'integration',
       data: {
-        module: 'approval',
         details: 'Push approved content to Veeva PromoMats',
         integration: 'Veeva PromoMats API'
       }

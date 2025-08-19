@@ -515,7 +515,7 @@ function ContentSupplyChainCard({ isActive, isHovered, onHover }: ContentSupplyC
           {contentSupplyChain.phases.map((phase, idx) => (
             <div key={phase.id} className="flex items-center flex-1">
               <Link 
-                href={`/agents/content${idx === 0 ? '-planning' : idx === 1 ? '-generation' : ''}`}
+                href={idx === 0 ? '/agents/content-planning' : idx === 1 ? '/agents/content-generation' : '/agents/mlr-accelerator'}
                 className="flex flex-col items-center flex-1"
               >
                 <motion.div
@@ -622,7 +622,7 @@ function ContentSupplyChainCard({ isActive, isHovered, onHover }: ContentSupplyC
             {contentSupplyChain.phases.map((phase, idx) => {
               const href = idx === 0 ? '/agents/content-planning' : 
                           idx === 1 ? '/agents/content-generation' : 
-                          '/agents/content';
+                          '/agents/mlr-accelerator';
               return (
                 <Link key={idx} href={href}>
                   <motion.div

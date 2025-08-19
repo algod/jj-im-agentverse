@@ -20,8 +20,13 @@
       "Bash(curl -s http://localhost:3000/agents/customer)",
       "Bash(cd:*)",
       "Bash(npm run build:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(cd:*)",
+      "WebFetch(domain:bert-analytics.vercel.app)"
     ],
-    "deny": []
+    "deny": [],
+    "additionalDirectories": [
+      "/Users/kumarayush/Projects"
+    ]
   }
 }

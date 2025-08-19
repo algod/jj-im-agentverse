@@ -48,10 +48,10 @@ const agents = [
     sequence: 4,
   },
   {
-    id: 'content',
-    name: 'Content Approval',
+    id: 'mlr-accelerator',
+    name: 'MLR Accelerator',
     icon: FileCheck,
-    description: 'MLR review & sync',
+    description: 'Accelerated review & approval',
     color: { primary: '#34D399', light: '#6EE7B7', dark: '#10B981' },
     sequence: 5,
   },
