@@ -1709,17 +1709,13 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
                   Analysis Updates
                 </h4>
-                {analysisUpdates.map((update, idx) => {
-                  // eslint-disable-next-line @typescript-eslint/no-require-imports
-                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
-                  return (
-                    <AnalysisUpdateCard 
-                      key={update.id || idx} 
-                      update={update}
+                {analysisUpdates.map((update, idx) => (
+                  <AnalysisUpdateCard 
+                    key={update.id || idx} 
+                    update={update}
                       moduleColor={moduleConfigs.performance.color}
                     />
-                  );
-                })}
+                ))}
               </div>
             )}
           </div>
@@ -1897,17 +1893,13 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
                   Analysis Updates
                 </h4>
-                {potentialAnalysisUpdates.map((update, idx) => {
-                  // eslint-disable-next-line @typescript-eslint/no-require-imports
-                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
-                  return (
-                    <AnalysisUpdateCard 
-                      key={update.id || idx} 
-                      update={update}
-                      moduleColor={moduleConfigs.potential.color}
-                    />
-                  );
-                })}
+                {potentialAnalysisUpdates.map((update, idx) => (
+                  <AnalysisUpdateCard 
+                    key={update.id || idx} 
+                    update={update}
+                    moduleColor={moduleConfigs.potential.color}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -2433,17 +2425,13 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
                   Analysis Updates
                 </h4>
-                {analysisUpdates.map((update, idx) => {
-                  // eslint-disable-next-line @typescript-eslint/no-require-imports
-                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
-                  return (
-                    <AnalysisUpdateCard 
-                      key={update.id || idx} 
-                      update={update}
+                {analysisUpdates.map((update, idx) => (
+                  <AnalysisUpdateCard 
+                    key={update.id || idx} 
+                    update={update}
                       moduleColor={moduleConfigs.microsegmentation.color}
                     />
-                  );
-                })}
+                ))}
               </div>
             )}
           </div>

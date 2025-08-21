@@ -380,8 +380,8 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
               </div>
             </div>
 
-            {/* Sequence Patterns by Microsegment */}
-            <div>
+            {/* Sequence Patterns by Microsegment - Hidden as requested */}
+            {/* <div>
               <h4 className="text-sm font-medium mb-3" style={{ color: '#FFFFFF' }}>
                 Most Effective Sequences by Microsegment
               </h4>
@@ -428,10 +428,10 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                     ))}
                   </Bar>
                 </BarChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer> */}
               
               {/* Executive Insights */}
-              <div className="mt-3 p-3 rounded-lg" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+              {/* <div className="mt-3 p-3 rounded-lg" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
                 <p className="text-xs font-medium mb-2" style={{ color: '#10B981' }}>
                   💡 Key Commercial Insights
                 </p>
@@ -440,9 +440,9 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                   <li>• Defenders require high-touch Rep engagement (2x Rep touches)</li>
                   <li>• Digital-first approach works best for Growers segment (78% effectiveness)</li>
                 </ul>
-              </div>
+              </div> */}
               
-              <div className="mt-3 space-y-1">
+              {/* <div className="mt-3 space-y-1">
                 {sequenceData.map((pattern: any) => (
                   <div key={pattern.microsegment} className="text-xs flex justify-between p-2 rounded" 
                     style={{ backgroundColor: 'rgba(255, 255, 255, 0.02)' }}>
@@ -450,8 +450,8 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                     <span style={{ color: '#E5E7EB', fontWeight: 500 }}>{pattern.pattern}</span>
                   </div>
                 ))}
-              </div>
-            </div>
+              </div> */}
+            {/* </div> */}
 
             {/* Post-Speaker Program NBAs */}
             <div>

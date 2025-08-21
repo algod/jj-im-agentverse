@@ -251,21 +251,52 @@ export function ModuleChatInterfaceDark({
         workflowContext
       };
 
-      // Helper function to determine agent ID from module
+      // Helper function to determine agent ID from module - comprehensive mapping
       const getAgentId = (modId: string): string => {
-        if (['persona', 'performance', 'potential', 'preference', 'microsegmentation'].includes(modId)) {
+        // Customer Planning Agent modules
+        if (['persona', 'performance', 'potential', 'preference', 'microsegmentation', 'customer-planning'].includes(modId)) {
           return 'customer';
         }
-        if (['budget', 'channel', 'roi'].includes(modId)) {
+        // Engagement Planning Agent modules
+        if (['budget', 'channel', 'roi', 'engagement-planning', 'allocation', 'optimization'].includes(modId)) {
           return 'engagement';
         }
-        if (['content', 'gap', 'planning'].includes(modId)) {
+        // Content Planning Agent modules
+        if (['content', 'gap', 'planning', 'content-planning', 'inventory', 'review'].includes(modId)) {
           return 'content-planning';
         }
-        if (['field-suggestions', 'suggestions', 'feedback', 'configuration'].includes(modId)) {
-          return 'suggestions';
+        // Content Generation Agent modules
+        if (['generation', 'blueprint', 'variants', 'content-generation', 'derivatives'].includes(modId)) {
+          return 'content-generation';
         }
-        return 'customer'; // default
+        // MLR Accelerator modules
+        if (['mlr', 'guidelines', 'engine', 'assets', 'library', 'mlr-accelerator', 'approval'].includes(modId)) {
+          return 'mlr-accelerator';
+        }
+        // Orchestration Agent modules
+        if (['orchestration', 'training', 'nba', 'journey', 'ai-orchestration', 'sequences'].includes(modId)) {
+          return 'orchestration';
+        }
+        // Digital Activation Agent modules
+        if (['activation', 'digital-activation', 'salesforce', 'integration', 'execution'].includes(modId)) {
+          return 'activation';
+        }
+        // Field Suggestions Agent modules (ZAIDYN) - uses separate endpoint
+        if (['field-suggestions', 'suggestions', 'feedback', 'configuration'].includes(modId)) {
+          return 'field-suggestions';
+        }
+        // Field Copilot Agent modules
+        if (['copilot', 'field-copilot', 'pre-call', 'coaching', 'territory'].includes(modId)) {
+          return 'copilot';
+        }
+        // Omni Agent (master orchestrator)
+        if (['omni', 'master', 'orchestrator'].includes(modId)) {
+          return 'omni';
+        }
+        
+        // Default to customer if module not recognized
+        console.warn(`Unknown module ID: ${modId}, defaulting to customer agent`);
+        return 'customer';
       };
       
       // Use field-suggestions specific endpoint for field suggestions modules

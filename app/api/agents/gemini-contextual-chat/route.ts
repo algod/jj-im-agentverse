@@ -1395,6 +1395,61 @@ function calculateSegmentUpdates(affectedData: any[]) {
   };
 }
 
+// Helper functions for agent boundaries
+const getAgentName = (agentId: string): string => {
+  const names: Record<string, string> = {
+    'customer': 'Customer Planning',
+    'engagement': 'Engagement Planning',
+    'content-planning': 'Content Planning',
+    'content-generation': 'Content Generation',
+    'mlr-accelerator': 'MLR Accelerator',
+    'orchestration': 'AI-based Orchestration',
+    'activation': 'Digital Activation',
+    'field-suggestions': 'Field Suggestions',
+    'copilot': 'Field Copilot',
+    'omni': 'Omni Agent'
+  };
+  return names[agentId] || 'Agent';
+};
+
+const getAgentScope = (agentId: string): string => {
+  const scopes: Record<string, string> = {
+    'customer': 'customer segmentation, barrier analysis, HCP prioritization, and microsegmentation',
+    'engagement': 'budget allocation, channel optimization, and ROI analysis',
+    'content-planning': 'content inventory, gap analysis, and content planning',
+    'content-generation': 'content creation, variants, and derivatives',
+    'mlr-accelerator': 'MLR review, compliance, and approval acceleration',
+    'orchestration': 'customer journeys, NBA recommendations, and sequence optimization',
+    'activation': 'digital channel activation and execution partner integration',
+    'field-suggestions': 'field suggestions, trigger configuration, and rep feedback',
+    'copilot': 'field support, pre-call planning, and territory management',
+    'omni': 'agent orchestration and workflow routing'
+  };
+  return scopes[agentId] || 'agent-specific tasks';
+};
+
+const getOtherAgents = (agentId: string): string => {
+  const allAgents = ['Customer Planning', 'Engagement Planning', 'Content Planning', 'MLR Accelerator', 'Orchestration', 'Field Suggestions', 'Field Copilot'];
+  const currentAgent = getAgentName(agentId);
+  return allAgents.filter(a => a !== currentAgent).slice(0, 3).join(', ');
+};
+
+const getAgentExpertise = (agentId: string): string => {
+  const expertise: Record<string, string> = {
+    'customer': 'barrier detection, performance metrics, potential prediction, preference mapping, microsegmentation',
+    'engagement': 'budget optimization, channel mix, response curves, ROI maximization',
+    'content-planning': 'content gaps, message mapping, asset inventory, content effectiveness',
+    'content-generation': 'blueprint creation, variant generation, content personalization',
+    'mlr-accelerator': 'compliance checking, similarity scoring, approval workflows',
+    'orchestration': 'behavior prediction, journey optimization, NBA generation',
+    'activation': 'salesforce integration, vendor coordination, execution tracking',
+    'field-suggestions': 'trigger performance, dismissal analysis, suggestion deployment',
+    'copilot': 'call preparation, HCP insights, territory performance',
+    'omni': 'intent detection, workflow activation, agent coordination'
+  };
+  return expertise[agentId] || 'specialized agent capabilities';
+};
+
 export async function POST(req: NextRequest) {
   const requestBody = await req.json();
   const { query, agentId, moduleId, sessionId, contextData } = requestBody;
@@ -1712,7 +1767,15 @@ SPECIAL INSTRUCTIONS for Microsegmentation Module:
 4. Be conversational and helpful, not robotic
 5. The user should feel like they're talking to an intelligent assistant, not reading a technical document
 
-You are the ${agentId} agent in module ${moduleId}. Be helpful, specific, and conversational.`;
+You are the ${agentId} agent in module ${moduleId}. Be helpful, specific, and conversational.
+
+IMPORTANT AGENT BOUNDARIES:
+- You are ONLY the ${getAgentName(agentId)} agent
+- Only respond with information, data, and capabilities related to ${getAgentScope(agentId)}
+- Do NOT reference or use data from other agents like ${getOtherAgents(agentId)}
+- If asked about topics outside your scope, politely redirect to your agent's capabilities
+- Your expertise is limited to: ${getAgentExpertise(agentId)}
+- Stay within your agent's context and never cross-reference data from other agents`;
     
     // Get Gemini's response
     const gemini = getGeminiPro();

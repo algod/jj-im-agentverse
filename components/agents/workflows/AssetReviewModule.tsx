@@ -153,83 +153,93 @@ export function AssetReviewModule({
   };
 
   return (
-    <div className="h-full flex flex-col space-y-4">
-      {/* Streamlined Header Controls */}
-      <div className="bg-gray-800/50 rounded-xl p-5 shadow-lg">
-        {/* Top Row - Filters and View Toggle */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            {/* Search Bar */}
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-              <input
-                type="text"
-                placeholder="Search assets..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-900/50 text-white rounded-lg text-sm placeholder-gray-500 border border-gray-700 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-              />
-            </div>
-
-            {/* Category Filter */}
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-4 py-2 bg-gray-900/50 text-white rounded-lg text-sm font-medium border border-gray-700 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-            >
-              <option value="all">All Categories</option>
-              {Object.keys(assetCategories).map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* View Mode Toggle - Improved Design */}
-          <div className="flex items-center bg-gray-900/50 rounded-lg border border-gray-700 p-0.5">
-            <button
-              onClick={() => setViewMode('summary')}
-              className={`px-5 py-1.5 rounded-md transition-all duration-200 text-sm font-medium ${
-                viewMode === 'summary' 
-                  ? 'bg-blue-600 text-white shadow-sm' 
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
-              }`}
-            >
-              Summary
-            </button>
-            <button
-              onClick={() => setViewMode('detailed')}
-              className={`px-5 py-1.5 rounded-md transition-all duration-200 text-sm font-medium ${
-                viewMode === 'detailed' 
-                  ? 'bg-blue-600 text-white shadow-sm' 
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
-              }`}
-            >
-              Detailed
-            </button>
-          </div>
-        </div>
-
-        {/* Bottom Row - Asset Selection and Actions */}
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Row 1: Search and Category Filter */}
+      <div className="bg-gray-900/20 backdrop-blur-sm rounded-xl p-2 border border-gray-800/30 mb-2 flex-shrink-0">
         <div className="flex items-center gap-3">
+          {/* Search Bar */}
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search assets..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 bg-gray-800/50 text-white rounded-lg text-sm placeholder-gray-500 border border-gray-700/40 hover:border-gray-600/60 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all duration-200"
+            />
+          </div>
+
+          {/* Category Filter */}
           <select
-            value={selectedAsset?.id || ''}
-            onChange={(e) => {
-              const asset = allAssets.find(a => a.id === e.target.value);
-              if (asset) handleAssetSelect(asset);
-            }}
-            className="flex-1 px-4 py-2.5 bg-gray-900/50 text-white rounded-lg text-sm font-medium border border-gray-700 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="px-4 py-2 bg-gray-800/50 text-white rounded-lg text-sm font-medium border border-gray-700/40 hover:border-gray-600/60 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all duration-200 cursor-pointer min-w-[180px]"
           >
-            {filteredAssets.map(asset => (
-              <option key={asset.id} value={asset.id}>
-                {asset.name} • {asset.status === 'accelerated' ? '✓ Accelerated' : '⚠️ Manual Review'}
-              </option>
+            <option value="all">All Categories</option>
+            {Object.keys(assetCategories).map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>
 
-          <div className="flex gap-2">
+          {/* Filter Stats */}
+          <div className="flex items-center gap-2 px-4 py-2 bg-gray-800/30 rounded-lg border border-gray-700/30">
+            <span className="text-xs text-gray-400">Showing</span>
+            <span className="text-sm font-semibold text-white">{filteredAssets.length}</span>
+            <span className="text-xs text-gray-400">of {allAssets.length} assets</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Asset Selection (Full Width) */}
+      <div className="bg-gray-900/30 backdrop-blur-sm rounded-xl p-2 border border-gray-800/50 mb-2 flex-shrink-0">
+        <select
+          value={selectedAsset?.id || ''}
+          onChange={(e) => {
+            const asset = allAssets.find(a => a.id === e.target.value);
+            if (asset) handleAssetSelect(asset);
+          }}
+          className="w-full px-4 py-2.5 bg-gray-800/50 text-white rounded-lg text-sm font-medium border border-gray-700/40 hover:border-gray-600/60 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all duration-200 cursor-pointer"
+        >
+          {filteredAssets.map(asset => (
+            <option key={asset.id} value={asset.id}>
+              {asset.name} • {asset.status === 'accelerated' ? '✓ Accelerated' : '⚠️ Manual Review'}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Row 3: View Toggle and Action Buttons */}
+      <div className="bg-gray-900/30 backdrop-blur-sm rounded-xl p-2 border border-gray-800/50 mb-2 flex-shrink-0">
+        <div className="flex items-center justify-between gap-3">
+          {/* View Mode Toggle */}
+          <div className="flex items-center bg-gray-800/50 rounded-lg p-0.5 border border-gray-700/30">
+            <button
+              onClick={() => setViewMode('summary')}
+              className={`px-6 py-2 rounded-md transition-all duration-200 text-sm font-medium ${
+                viewMode === 'summary' 
+                  ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-sm' 
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              Summary View
+            </button>
+            <button
+              onClick={() => setViewMode('detailed')}
+              className={`px-6 py-2 rounded-md transition-all duration-200 text-sm font-medium ${
+                viewMode === 'detailed' 
+                  ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-sm' 
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              Detailed View
+            </button>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-3">
             <button
               onClick={handleAnnotatePDF}
-              className="px-4 py-2.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:bg-purple-800 transition-all duration-200 flex items-center gap-2 font-medium text-sm shadow-sm hover:shadow-md"
+              className="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 flex items-center gap-2 font-medium text-sm shadow-sm hover:shadow-md"
             >
               <FileText size={16} />
               Annotate PDF
@@ -237,7 +247,7 @@ export function AssetReviewModule({
             
             <button
               onClick={() => setShowOverrideModal(true)}
-              className="px-4 py-2.5 bg-gray-700 text-white rounded-lg hover:bg-gray-600 active:bg-gray-800 transition-all duration-200 flex items-center gap-2 font-medium text-sm border border-gray-600 hover:border-gray-500"
+              className="px-4 py-2 bg-gray-800/60 text-white rounded-lg hover:bg-gray-800/80 transition-all duration-200 flex items-center gap-2 font-medium text-sm border border-gray-700/40 hover:border-gray-600/60"
             >
               <RefreshCw size={16} />
               Override
@@ -246,286 +256,365 @@ export function AssetReviewModule({
         </div>
       </div>
 
-      {/* Summary Stats - Improved Design */}
-      <div className="grid grid-cols-4 gap-3">
-        <div className="bg-gradient-to-br from-green-900/30 to-green-900/10 rounded-lg p-4 border border-green-800/50">
-          <div className="text-3xl font-bold text-green-400">{acceleratedCount}</div>
-          <div className="text-xs text-green-300/70 font-medium mt-1">Accelerated</div>
+      {/* Row 4: Summary Stats Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2 flex-shrink-0">
+        <div className="relative bg-gradient-to-br from-green-500/10 to-transparent rounded-lg p-3 border border-green-500/20 backdrop-blur-sm overflow-hidden group hover:border-green-500/30 transition-all duration-200">
+          <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+          <div className="relative flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold text-green-400">{acceleratedCount}</div>
+              <div className="text-xs text-green-400/60 font-medium">Accelerated</div>
+            </div>
+            <CheckCircle className="w-5 h-5 text-green-400/40" />
+          </div>
         </div>
-        <div className="bg-gradient-to-br from-orange-900/30 to-orange-900/10 rounded-lg p-4 border border-orange-800/50">
-          <div className="text-3xl font-bold text-orange-400">{manualCount}</div>
-          <div className="text-xs text-orange-300/70 font-medium mt-1">Manual Review</div>
+        <div className="relative bg-gradient-to-br from-orange-500/10 to-transparent rounded-lg p-3 border border-orange-500/20 backdrop-blur-sm overflow-hidden group hover:border-orange-500/30 transition-all duration-200">
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+          <div className="relative flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold text-orange-400">{manualCount}</div>
+              <div className="text-xs text-orange-400/60 font-medium">Manual</div>
+            </div>
+            <AlertCircle className="w-5 h-5 text-orange-400/40" />
+          </div>
         </div>
-        <div className="bg-gradient-to-br from-blue-900/30 to-blue-900/10 rounded-lg p-4 border border-blue-800/50">
-          <div className="text-3xl font-bold text-blue-400">{avgComplianceScore}%</div>
-          <div className="text-xs text-blue-300/70 font-medium mt-1">Avg Compliance</div>
+        <div className="relative bg-gradient-to-br from-blue-500/10 to-transparent rounded-lg p-3 border border-blue-500/20 backdrop-blur-sm overflow-hidden group hover:border-blue-500/30 transition-all duration-200">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+          <div className="relative flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold text-blue-400">{avgComplianceScore}%</div>
+              <div className="text-xs text-blue-400/60 font-medium">Compliance</div>
+            </div>
+            <Shield className="w-5 h-5 text-blue-400/40" />
+          </div>
         </div>
-        <div className="bg-gradient-to-br from-purple-900/30 to-purple-900/10 rounded-lg p-4 border border-purple-800/50">
-          <div className="text-3xl font-bold text-purple-400">{avgSimilarityScore}%</div>
-          <div className="text-xs text-purple-300/70 font-medium mt-1">Avg Similarity</div>
+        <div className="relative bg-gradient-to-br from-purple-500/10 to-transparent rounded-lg p-3 border border-purple-500/20 backdrop-blur-sm overflow-hidden group hover:border-purple-500/30 transition-all duration-200">
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+          <div className="relative flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold text-purple-400">{avgSimilarityScore}%</div>
+              <div className="text-xs text-purple-400/60 font-medium">Similarity</div>
+            </div>
+            <Copy className="w-5 h-5 text-purple-400/40" />
+          </div>
         </div>
       </div>
 
-      {/* Main Content Area - Scrollable */}
-      <div className="flex-1 overflow-y-auto">
+      {/* Row 5: Main Content Area */}
+      <div className="flex-1 min-h-0 overflow-hidden p-2">
         {viewMode === 'summary' ? (
-          /* Summary View */
-          <div className="grid grid-cols-2 gap-4">
-            {/* Compliance Summary - Refined */}
-            <div className="bg-gray-800/50 rounded-xl p-6 shadow-lg border border-gray-700/50">
-              <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-                <div className="p-1.5 bg-blue-500/20 rounded-lg">
-                  <Shield className="w-4 h-4 text-blue-400" />
-                </div>
-                Compliance Summary
-              </h3>
-              {selectedAsset && (
-                <div className="space-y-4">
-                  {/* Circular Progress Indicators */}
-                  <div className="flex justify-center gap-8 mb-6">
-                    <div className="relative">
-                      <svg className="w-24 h-24 transform -rotate-90">
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="40"
-                          stroke="#374151"
-                          strokeWidth="8"
-                          fill="none"
-                        />
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="40"
-                          stroke="#10B981"
-                          strokeWidth="8"
-                          fill="none"
-                          strokeDasharray={`${2 * Math.PI * 40 * selectedAsset.complianceScore / 100} ${2 * Math.PI * 40}`}
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-white">{selectedAsset.complianceScore}%</div>
-                          <div className="text-xs text-gray-400">Compliance</div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="relative">
-                      <svg className="w-24 h-24 transform -rotate-90">
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="40"
-                          stroke="#374151"
-                          strokeWidth="8"
-                          fill="none"
-                        />
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="40"
-                          stroke="#3B82F6"
-                          strokeWidth="8"
-                          fill="none"
-                          strokeDasharray={`${2 * Math.PI * 40 * selectedAsset.similarityScore / 100} ${2 * Math.PI * 40}`}
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold text-white">{selectedAsset.similarityScore}%</div>
-                          <div className="text-xs text-gray-400">Similarity</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Status Badge - Refined */}
-                  <div className={`p-4 rounded-lg border-l-4 ${
-                    selectedAsset.status === 'accelerated' 
-                      ? 'bg-green-900/20 border-green-500' 
-                      : 'bg-orange-900/20 border-orange-500'
-                  }`}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-xs text-gray-400 uppercase tracking-wider">Status</span>
-                        <p className="text-sm font-semibold text-white mt-1">
-                          {selectedAsset.status === 'accelerated' ? 'Accelerated Approval' : 'Manual Review Required'}
-                        </p>
-                      </div>
-                      {selectedAsset.status === 'accelerated' ? (
-                        <CheckCircle className="w-6 h-6 text-green-400" />
-                      ) : (
-                        <AlertCircle className="w-6 h-6 text-orange-400" />
-                      )}
-                    </div>
-                    {selectedAsset.overridden && (
-                      <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
-                        <Info size={12} />
-                        Overridden: {selectedAsset.overrideReason}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Quick Actions - Improved */}
-                  <div className="flex gap-2 mt-4">
-                    <button className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 active:bg-blue-800 transition-all duration-200 shadow-sm hover:shadow-md">
-                      Approve
-                    </button>
-                    <button className="flex-1 px-4 py-2.5 bg-gray-700 text-white rounded-lg text-sm font-medium hover:bg-gray-600 active:bg-gray-800 transition-all duration-200 border border-gray-600">
-                      Request Changes
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Guideline Checks - Enhanced */}
-            <div className="bg-gray-800/50 rounded-xl p-6 shadow-lg border border-gray-700/50">
-              <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-                <div className="p-1.5 bg-green-500/20 rounded-lg">
-                  <FileCheck className="w-4 h-4 text-green-400" />
-                </div>
-                Guideline Check Results
-              </h3>
-              <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                {complianceChecks.slice(0, 6).map((check, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className="flex items-center justify-between p-3 bg-gray-900/30 rounded-lg hover:bg-gray-900/50 transition-all duration-200 cursor-pointer border border-transparent hover:border-gray-700"
-                  >
-                    <div className="flex items-center gap-3">
-                      {check.status === 'Passed' ? (
-                        <Check className="w-5 h-5 text-green-500" />
-                      ) : check.status === 'Review' ? (
-                        <AlertCircle className="w-5 h-5 text-yellow-500" />
-                      ) : (
-                        <X className="w-5 h-5 text-red-500" />
-                      )}
-                      <span className="text-sm text-gray-300">{check.check}</span>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded ${
-                      check.status === 'Passed' ? 'bg-green-900/50 text-green-400' : 
-                      check.status === 'Review' ? 'bg-yellow-900/50 text-yellow-400' :
-                      'bg-red-900/50 text-red-400'
-                    }`}>
-                      {check.status}
-                    </span>
-                  </motion.div>
-                ))}
-              </div>
-              
-              {/* Similarity Analysis Chart - Improved */}
-              <div className="mt-6 pt-6 border-t border-gray-700">
-                <h4 className="text-sm font-semibold text-gray-300 mb-4">Similarity Analysis</h4>
-                <ResponsiveContainer width="100%" height={180}>
-                  <BarChart data={similarityData} layout="horizontal">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis type="number" domain={[0, 100]} stroke="#9CA3AF" />
-                    <YAxis dataKey="component" type="category" stroke="#9CA3AF" width={80} />
-                    <Tooltip 
-                      contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
-                      formatter={(value: any, name: any) => {
-                        if (name === 'score') return [`${value}%`, 'Score'];
-                        if (name === 'benchmark') return [`${value}%`, 'Benchmark'];
-                        return [value, name];
-                      }}
-                    />
-                    <Bar dataKey="score" fill="#3B82F6" />
-                    <Bar dataKey="benchmark" fill="#6B7280" opacity={0.5} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Detailed View */
-          <div className="space-y-4">
-            {/* Asset Information Header */}
+          /* Summary View - Improved Layout */
+          <div className="h-full overflow-y-auto pr-1 space-y-3">
+            {/* Selected Asset Info Bar */}
             {selectedAsset && (
-              <div className="bg-gray-800/50 rounded-xl p-6 shadow-lg border border-gray-700/50">
-                <div className="flex items-start justify-between">
+              <div className="bg-gradient-to-r from-gray-800/40 to-gray-800/20 rounded-lg p-3 border border-gray-700/30">
+                <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-xl font-bold text-white mb-2">{selectedAsset.name}</h2>
-                    <div className="flex gap-4 text-sm text-gray-400">
-                      <span>Category: {selectedAsset.category}</span>
-                      <span>Channel: {selectedAsset.channel}</span>
+                    <h3 className="text-sm font-semibold text-white">{selectedAsset.name}</h3>
+                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
+                      <span>{selectedAsset.category}</span>
+                      <span>•</span>
+                      <span>{selectedAsset.channel}</span>
+                      <span>•</span>
                       <span>Modified: {selectedAsset.lastModified}</span>
-                      <span>Reviews: {selectedAsset.reviewCount}</span>
                     </div>
                   </div>
-                  <div className={`px-4 py-2 rounded-lg font-medium ${
+                  <div className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
                     selectedAsset.status === 'accelerated'
-                      ? 'bg-green-900/30 text-green-400 border border-green-700'
-                      : 'bg-orange-900/30 text-orange-400 border border-orange-700'
+                      ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                      : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
                   }`}>
-                    {selectedAsset.status === 'accelerated' ? 'Accelerated Approval' : 'Manual Review'}
+                    {selectedAsset.status === 'accelerated' ? 'Accelerated' : 'Manual Review'}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Detailed Compliance Analysis */}
-            <div className="bg-gray-800/50 rounded-xl p-6 shadow-lg border border-gray-700/50">
-              <h3 className="text-lg font-semibold text-white mb-5 flex items-center gap-2">
-                <div className="p-1.5 bg-blue-500/20 rounded-lg">
-                  <Shield className="w-4 h-4 text-blue-400" />
-                </div>
-                Detailed Compliance Analysis
-              </h3>
-              <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-                {complianceChecks.map((check, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className={`border-l-4 pl-4 py-3 ${
-                      check.status === 'Passed' ? 'border-green-500' :
-                      check.status === 'Review' ? 'border-yellow-500' :
-                      'border-red-500'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          {check.status === 'Passed' ? (
-                            <CheckCircle className="w-5 h-5 text-green-500" />
-                          ) : check.status === 'Review' ? (
-                            <AlertCircle className="w-5 h-5 text-yellow-500" />
-                          ) : (
-                            <XCircle className="w-5 h-5 text-red-500" />
-                          )}
-                          <span className="font-medium text-white">{check.check}</span>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            check.severity === 'Critical' ? 'bg-red-900/50 text-red-400' :
-                            check.severity === 'High' ? 'bg-orange-900/50 text-orange-400' :
-                            check.severity === 'Medium' ? 'bg-yellow-900/50 text-yellow-400' :
-                            'bg-blue-900/50 text-blue-400'
-                          }`}>
-                            {check.severity}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-400 ml-8">{check.detail}</p>
-                        {check.status !== 'Passed' && (
-                          <div className="mt-2 ml-8 flex gap-2">
-                            <button className="text-xs px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
-                              View Suggestion
-                            </button>
-                            <button className="text-xs px-3 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors">
-                              Apply Fix
-                            </button>
+            <div className="space-y-3">
+              {/* Compliance Summary - Improved Layout */}
+              <div className="bg-gray-900/30 backdrop-blur-sm rounded-lg border border-gray-800/50">
+                <div className="p-3">
+                  <h3 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-blue-400" />
+                    Compliance Analysis
+                  </h3>
+                  {selectedAsset && (
+                    <div className="space-y-3">
+                      {/* Score Bars - More Compact */}
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs text-gray-400">Compliance Score</span>
+                            <span className="text-sm font-bold text-white">{selectedAsset.complianceScore}%</span>
                           </div>
-                        )}
+                          <div className="w-full h-2 bg-gray-800/50 rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-gradient-to-r from-green-500 to-green-600 rounded-full transition-all duration-500"
+                              style={{ width: `${selectedAsset.complianceScore}%` }}
+                            />
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs text-gray-400">Similarity Score</span>
+                            <span className="text-sm font-bold text-white">{selectedAsset.similarityScore}%</span>
+                          </div>
+                          <div className="w-full h-2 bg-gray-800/50 rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500"
+                              style={{ width: `${selectedAsset.similarityScore}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Status Badge - Compact */}
+                      <div className={`p-3 rounded-lg ${
+                        selectedAsset.status === 'accelerated' 
+                          ? 'bg-gradient-to-r from-green-500/10 to-green-600/5 border border-green-500/20' 
+                          : 'bg-gradient-to-r from-orange-500/10 to-orange-600/5 border border-orange-500/20'
+                      }`}>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            {selectedAsset.status === 'accelerated' ? (
+                              <CheckCircle className="w-4 h-4 text-green-400" />
+                            ) : (
+                              <AlertCircle className="w-4 h-4 text-orange-400" />
+                            )}
+                            <span className="text-sm font-medium text-white">
+                              {selectedAsset.status === 'accelerated' ? 'Accelerated' : 'Manual Review'}
+                            </span>
+                          </div>
+                          {selectedAsset.overridden && (
+                            <span title={`Overridden: ${selectedAsset.overrideReason}`}>
+                              <Info className="w-4 h-4 text-gray-400" />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quick Actions - Compact Buttons */}
+                      <div className="flex gap-2">
+                        <button className="flex-1 px-3 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-blue-800 transition-all duration-200">
+                          Approve & Continue
+                        </button>
+                        <button className="flex-1 px-3 py-2 bg-gray-800/60 text-white rounded-lg text-sm font-medium hover:bg-gray-800/80 transition-all duration-200 border border-gray-700/40">
+                          Re-run Module
+                        </button>
                       </div>
                     </div>
-                  </motion.div>
-                ))}
+                  )}
+                </div>
+              </div>
+
+              {/* Guideline Checks - Optimized */}
+              <div className="bg-gray-900/30 backdrop-blur-sm rounded-lg border border-gray-800/50">
+                <div className="p-3">
+                  <h3 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+                    <FileCheck className="w-4 h-4 text-green-400" />
+                    Guideline Checks
+                  </h3>
+                  <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-2 custom-scrollbar">
+                    {complianceChecks.slice(0, 6).map((check, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ opacity: 0, x: -5 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: idx * 0.03 }}
+                        className="flex items-center justify-between p-2 bg-gray-800/20 rounded-lg hover:bg-gray-800/40 transition-all duration-200 cursor-pointer border border-gray-700/20 hover:border-gray-600/40"
+                      >
+                        <div className="flex items-center gap-2">
+                          {check.status === 'Passed' ? (
+                            <Check className="w-4 h-4 text-green-500" />
+                          ) : check.status === 'Review' ? (
+                            <AlertCircle className="w-4 h-4 text-yellow-500" />
+                          ) : (
+                            <X className="w-4 h-4 text-red-500" />
+                          )}
+                          <span className="text-xs text-gray-300 truncate max-w-[150px]">{check.check}</span>
+                        </div>
+                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                          check.status === 'Passed' ? 'text-green-400' : 
+                          check.status === 'Review' ? 'text-yellow-400' :
+                          'text-red-400'
+                        }`}>
+                          {check.status}
+                        </span>
+                      </motion.div>
+                    ))}
+                  </div>
+                  
+                  {/* Similarity Analysis Chart - Compact */}
+                  <div className="mt-3 pt-3 border-t border-gray-800/50">
+                    <h4 className="text-xs font-semibold text-gray-400 mb-2">Similarity Analysis</h4>
+                    <ResponsiveContainer width="100%" height={100}>
+                      <BarChart data={similarityData} layout="horizontal">
+                        <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.2} />
+                        <XAxis type="number" domain={[0, 100]} stroke="#6B7280" fontSize={10} />
+                        <YAxis dataKey="component" type="category" stroke="#6B7280" width={60} fontSize={10} />
+                        <Tooltip 
+                          contentStyle={{ 
+                            backgroundColor: 'rgba(31, 41, 55, 0.95)', 
+                            border: '1px solid rgba(55, 65, 81, 0.5)',
+                            borderRadius: '8px',
+                            backdropFilter: 'blur(10px)',
+                            fontSize: '12px'
+                          }}
+                          formatter={(value: any, name: any) => {
+                            if (name === 'score') return [`${value}%`, 'Score'];
+                            if (name === 'benchmark') return [`${value}%`, 'Benchmark'];
+                            return [value, name];
+                          }}
+                        />
+                        <Bar dataKey="score" fill="#3B82F6" radius={[0, 6, 6, 0]} />
+                        <Bar dataKey="benchmark" fill="#6B7280" opacity={0.3} radius={[0, 6, 6, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Detailed View - Improved Layout */
+          <div className="h-full overflow-y-auto pr-1 space-y-3">
+            {/* Asset Information Header - Compact */}
+            {selectedAsset && (
+              <div className="bg-gradient-to-r from-gray-800/40 to-gray-800/20 rounded-lg p-3 border border-gray-700/30">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h2 className="text-lg font-bold text-white mb-1">{selectedAsset.name}</h2>
+                    <div className="flex flex-wrap gap-3 text-xs text-gray-400">
+                      <span className="flex items-center gap-1">
+                        <FileText size={12} />
+                        {selectedAsset.category}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <BarChart3 size={12} />
+                        {selectedAsset.channel}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Edit3 size={12} />
+                        {selectedAsset.lastModified}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Eye size={12} />
+                        {selectedAsset.reviewCount} reviews
+                      </span>
+                    </div>
+                  </div>
+                  <div className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    selectedAsset.status === 'accelerated'
+                      ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                      : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                  }`}>
+                    {selectedAsset.status === 'accelerated' ? 'Accelerated' : 'Manual Review'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Score Overview Cards */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-gray-900/30 rounded-lg p-3 border border-gray-800/50">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs text-gray-400">Compliance Score</span>
+                  <Shield className="w-4 h-4 text-blue-400/40" />
+                </div>
+                <div className="text-2xl font-bold text-blue-400">{selectedAsset?.complianceScore}%</div>
+                <div className="mt-2 w-full h-1.5 bg-gray-800/50 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"
+                    style={{ width: `${selectedAsset?.complianceScore}%` }}
+                  />
+                </div>
+              </div>
+              <div className="bg-gray-900/30 rounded-lg p-3 border border-gray-800/50">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs text-gray-400">Similarity Score</span>
+                  <Copy className="w-4 h-4 text-purple-400/40" />
+                </div>
+                <div className="text-2xl font-bold text-purple-400">{selectedAsset?.similarityScore}%</div>
+                <div className="mt-2 w-full h-1.5 bg-gray-800/50 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-purple-500 to-purple-600 rounded-full"
+                    style={{ width: `${selectedAsset?.similarityScore}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Detailed Compliance Analysis - Optimized */}
+            <div className="bg-gray-900/30 rounded-lg border border-gray-800/50">
+              <div className="p-4">
+                <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-blue-400" />
+                  Detailed Compliance Analysis
+                </h3>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                  {complianceChecks.map((check, idx) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.03 }}
+                      className={`bg-gray-800/30 rounded-lg p-3 border-l-4 ${
+                        check.status === 'Passed' ? 'border-green-500' :
+                        check.status === 'Review' ? 'border-yellow-500' :
+                        'border-red-500'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            {check.status === 'Passed' ? (
+                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
+                            ) : check.status === 'Review' ? (
+                              <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+                            )}
+                            <span className="text-sm font-medium text-white">{check.check}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded ${
+                              check.severity === 'Critical' ? 'bg-red-900/50 text-red-400' :
+                              check.severity === 'High' ? 'bg-orange-900/50 text-orange-400' :
+                              check.severity === 'Medium' ? 'bg-yellow-900/50 text-yellow-400' :
+                              'bg-blue-900/50 text-blue-400'
+                            }`}>
+                              {check.severity}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-400 ml-6">{check.detail}</p>
+                          {check.status !== 'Passed' && (
+                            <div className="mt-2 ml-6 flex gap-2">
+                              <button className="text-xs px-2 py-1 bg-blue-600/80 text-white rounded hover:bg-blue-700/80 transition-colors">
+                                View Fix
+                              </button>
+                              <button className="text-xs px-2 py-1 bg-gray-600/80 text-white rounded hover:bg-gray-700/80 transition-colors">
+                                Apply
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons - Fixed at Bottom */}
+            <div className="sticky bottom-0 bg-gradient-to-t from-gray-900 via-gray-900/95 to-transparent pt-3 pb-2">
+              <div className="flex gap-3">
+                <button className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-medium text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                  <CheckCircle size={16} />
+                  Approve Asset
+                </button>
+                <button className="px-4 py-2 bg-gray-800/60 text-white rounded-lg hover:bg-gray-800/80 transition-all duration-200 font-medium text-sm border border-gray-700/40 hover:border-gray-600/60 flex items-center gap-2">
+                  <RefreshCw size={16} />
+                  Re-analyze
+                </button>
               </div>
             </div>
           </div>

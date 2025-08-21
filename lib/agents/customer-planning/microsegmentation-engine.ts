@@ -159,7 +159,7 @@ export class MicrosegmentationEngine {
     },
     constraints: {
       maxPriorityHCPs: 650,
-      minSegmentSize: 50,
+      minSegmentSize: 10, // Lowered to include smaller strategic segments
       budgetAllocation: 15000000, // $15M
       fieldCapacity: 100 // 100 reps
     }
@@ -799,33 +799,53 @@ export class MicrosegmentationEngine {
     preference: number
   ): { id: string; name: string } {
     // Rule-based segmentation for pharmaceutical HCP microsegments
-    // Ensure all 5 segments are represented with better distribution
+    // Ensure all 6 segments are represented with better distribution
     
-    if (compositeScore >= 80) {
+    if (compositeScore >= 75) {
+      // High performers - Champions
       return { id: 'champions', name: 'Champions' };
-    } else if (compositeScore >= 70) {
+    } else if (compositeScore >= 65) {
       // High potential but lower current performance = Growers
-      if (potential > performance + 5) {
+      if (potential > performance + 10) {
         return { id: 'growers', name: 'Growers' };
+      } else if (performance > 70) {
+        // Good performance, maintain position
+        return { id: 'maintainers', name: 'Maintainers' };
       } else {
         return { id: 'champions', name: 'Champions' };
       }
-    } else if (compositeScore >= 60) {
-      // Strong persona and preference = Converters
-      if (persona > 55 || preference > 55) {
+    } else if (compositeScore >= 58) {
+      // Medium-high range
+      if (persona > 60 || preference > 60) {
+        // Ready for behavior change
         return { id: 'converters', name: 'Converters' };
-      } else if (potential > 50) {
-        return { id: 'growers', name: 'Growers' };
-      } else {
+      } else if (potential > 55 && performance < 50) {
+        // Early stage with potential
+        return { id: 'developers', name: 'Developers' };
+      } else if (performance > 55) {
+        // Stable prescribers
         return { id: 'maintainers', name: 'Maintainers' };
+      } else {
+        return { id: 'growers', name: 'Growers' };
       }
-    } else if (compositeScore >= 50) {
+    } else if (compositeScore >= 52) {
       // Medium range - distribute across segments
-      const sum = persona + performance + potential + preference;
-      const segment = sum % 3;
-      if (segment === 0) return { id: 'converters', name: 'Converters' };
-      if (segment === 1) return { id: 'maintainers', name: 'Maintainers' };
-      return { id: 'growers', name: 'Growers' };
+      if (potential > 60) {
+        return { id: 'developers', name: 'Developers' };
+      } else if (performance > 50) {
+        return { id: 'maintainers', name: 'Maintainers' };
+      } else if (persona > 50 || preference > 50) {
+        return { id: 'converters', name: 'Converters' };
+      } else {
+        return { id: 'defenders', name: 'Defenders' };
+      }
+    } else if (compositeScore >= 48) {
+      // Lower range - mostly Defenders and Developers
+      if (potential > 50) {
+        return { id: 'developers', name: 'Developers' };
+      } else {
+        return { id: 'defenders', name: 'Defenders' };
+      }
     } else {
       // Low composite score - Defenders
       return { id: 'defenders', name: 'Defenders' };
@@ -1311,7 +1331,11 @@ export class MicrosegmentationEngine {
     const scores = Object.values(avgScores);
     const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
     const variance = scores.reduce((sum, score) => sum + Math.pow(score - mean, 2), 0) / scores.length;
-    const balanceScore = Math.max(0, 100 - variance);
+    const stdDev = Math.sqrt(variance);
+    // Use coefficient of variation for percentage-based measure
+    const coefficientOfVariation = mean > 0 ? (stdDev / mean) * 100 : 0;
+    // Convert CV to balance score (lower CV = higher balance)
+    const balanceScore = Math.max(0, 100 - Math.min(100, coefficientOfVariation));
     
     return {
       correlations,

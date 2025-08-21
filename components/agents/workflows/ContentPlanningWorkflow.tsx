@@ -7,7 +7,7 @@ import { contentPlanningWorkflow } from '@/lib/workflows/content-planning-workfl
 import { zsColors } from '@/lib/design-system/zs-colors';
 import { motion } from 'framer-motion';
 import {
-  BarChart, Bar, LineChart, Line, PieChart as RePieChart, Pie, Cell,
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
   Treemap, Sankey
@@ -215,47 +215,47 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
           { category: 'Clinical Studies', count: 112, percentage: 13 },
           { category: 'Safety Information', count: 115, percentage: 14 }
         ],
-        // Persona-based preferences matrix
-        personaPreferences: [
+        // Microsegment-based preferences matrix
+        microsegmentPreferences: [
           { 
             category: 'Patient Support Program',
-            enthusiasts: 9.18,
-            deepEngagers: 4.45,
-            subjectLineEngagers: 8.43,
-            lowEngagers: 3.57,
-            national: 4.39
+            champions: 9.18,
+            growers: 4.45,
+            converters: 8.43,
+            maintainers: 3.57,
+            defenders: 4.39
           },
           { 
             category: 'Risk Awareness',
-            enthusiasts: 9.58,
-            deepEngagers: 4.12,
-            subjectLineEngagers: 9.19,
-            lowEngagers: 2.12,
-            national: 3.75
+            champions: 9.58,
+            growers: 4.12,
+            converters: 9.19,
+            maintainers: 2.12,
+            defenders: 3.75
           },
           { 
             category: 'Treatment Information',
-            enthusiasts: 8.97,
-            deepEngagers: 2.89,
-            subjectLineEngagers: 9.18,
-            lowEngagers: 4.16,
-            national: 4.51
+            champions: 8.97,
+            growers: 2.89,
+            converters: 9.18,
+            maintainers: 4.16,
+            defenders: 4.51
           },
           { 
             category: 'Virtual Patient Management',
-            enthusiasts: 9.15,
-            deepEngagers: 3.80,
-            subjectLineEngagers: 9.01,
-            lowEngagers: 4.02,
-            national: 4.40
+            champions: 9.15,
+            growers: 3.80,
+            converters: 9.01,
+            maintainers: 4.02,
+            defenders: 4.40
           },
           { 
             category: 'Webinar Information',
-            enthusiasts: 9.41,
-            deepEngagers: 4.44,
-            subjectLineEngagers: 9.18,
-            lowEngagers: 4.76,
-            national: 4.97
+            champions: 9.41,
+            growers: 4.44,
+            converters: 9.18,
+            maintainers: 4.76,
+            defenders: 4.97
           }
         ],
         // Engagement driver analysis
@@ -295,10 +295,43 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
         ],
         diversityScore: 72,
         contentGaps: [
-          { segment: 'Deep Engagers', category: 'Risk Awareness', gap: 'High' },
-          { segment: 'Subject Line Engagers', category: 'Treatment Info', gap: 'Medium' },
-          { segment: 'Low Engagers', category: 'Patient Support', gap: 'High' },
-          { segment: 'National', category: 'Webinar Info', gap: 'Low' }
+          { segment: 'Growers', category: 'Risk Awareness', gap: 'High' },
+          { segment: 'Converters', category: 'Treatment Info', gap: 'Medium' },
+          { segment: 'Maintainers', category: 'Patient Support', gap: 'High' },
+          { segment: 'Defenders', category: 'Webinar Info', gap: 'Low' }
+        ],
+        // New metrics for executive dashboard
+        executiveMetrics: {
+          totalAssets: 842,
+          contentROI: 2760000,
+          diversityScore: 72,
+          criticalGaps: 3,
+          engagementLiftPotential: 28
+        },
+        // Content effectiveness by category
+        contentEffectiveness: [
+          { category: 'Clinical Studies', engagementRate: 8.2, assetCount: 112, performance: 'high' },
+          { category: 'Patient Support Program', engagementRate: 7.8, assetCount: 145, performance: 'high' },
+          { category: 'Treatment Information', engagementRate: 7.1, assetCount: 156, performance: 'medium' },
+          { category: 'Risk Awareness', engagementRate: 6.5, assetCount: 134, performance: 'medium' },
+          { category: 'Virtual Patient Management', engagementRate: 5.8, assetCount: 98, performance: 'medium' },
+          { category: 'Safety Information', engagementRate: 5.2, assetCount: 115, performance: 'low' },
+          { category: 'Webinar Information', engagementRate: 4.1, assetCount: 87, performance: 'low' }
+        ],
+        // Content gap priority matrix data
+        gapPriorityMatrix: [
+          { gap: 'Risk Awareness for Growers', impact: 85, effort: 65, size: 15, priority: 'Critical', quadrant: 'strategic' },
+          { gap: 'Patient Support for Maintainers', impact: 78, effort: 45, size: 12, priority: 'High', quadrant: 'quick-win' },
+          { gap: 'Treatment Info for Converters', impact: 65, effort: 35, size: 8, priority: 'Medium', quadrant: 'quick-win' },
+          { gap: 'Clinical Studies refresh', impact: 55, effort: 70, size: 10, priority: 'Medium', quadrant: 'strategic' },
+          { gap: 'Webinar content for Defenders', impact: 35, effort: 25, size: 5, priority: 'Low', quadrant: 'fill-in' }
+        ],
+        // Engagement funnel data
+        engagementFunnel: [
+          { stage: 'Impressions', value: 125000, rate: 100 },
+          { stage: 'Opens', value: 42500, rate: 34 },
+          { stage: 'Clicks', value: 8500, rate: 20 },
+          { stage: 'Actions', value: 2125, rate: 25 }
         ]
       },
       planning: {
@@ -665,10 +698,20 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
                 </h4>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={results.channelDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="channel" angle={-45} textAnchor="end" height={60} />
-                    <YAxis />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                    <XAxis 
+                      dataKey="channel" 
+                      angle={-45} 
+                      textAnchor="end" 
+                      height={80}
+                      interval={0}
+                      tick={{ fill: '#9CA3AF', fontSize: 10 }}
+                    />
+                    <YAxis tick={{ fill: '#9CA3AF' }} />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
+                      labelStyle={{ color: '#D1D5DB' }}
+                    />
                     <Bar dataKey="count" fill="#3B82F6" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -679,7 +722,7 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
                   Content Categories
                 </h4>
                 <ResponsiveContainer width="100%" height={200}>
-                  <RePieChart>
+                  <PieChart>
                     <Pie
                       data={results.categoryDistribution}
                       cx="50%"
@@ -687,77 +730,81 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
                       outerRadius={70}
                       fill="#8884d8"
                       dataKey="count"
-                      label={false}
+                      label={({ category, percentage }: any) => `${percentage}%`}
+                      labelLine={false}
                     >
                       {results.categoryDistribution.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#6B7280'][index]} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                  </RePieChart>
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
+                      labelStyle={{ color: '#D1D5DB' }}
+                    />
+                  </PieChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Persona Preferences Heatmap */}
+            {/* Microsegment Preferences Heatmap */}
             <div>
               <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
-                Persona-Based Content Preferences
+                Microsegment-Based Content Preferences
               </h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-gray-700">
                       <th className="text-left py-2 px-2" style={{ color: '#9CA3AF' }}>Content Category</th>
-                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Enthusiasts</th>
-                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Deep Engagers</th>
-                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Subject Line Engagers</th>
-                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Low Engagers</th>
-                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>National</th>
+                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Champions</th>
+                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Growers</th>
+                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Converters</th>
+                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Maintainers</th>
+                      <th className="text-center py-2 px-2" style={{ color: '#9CA3AF' }}>Defenders</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {results.personaPreferences.map((pref: any, idx: number) => (
+                    {results.microsegmentPreferences?.map((pref: any, idx: number) => (
                       <tr key={idx} className="border-b border-gray-800">
                         <td className="py-2 px-2 font-medium" style={{ color: '#D1D5DB' }}>{pref.category}</td>
                         <td className="text-center py-2 px-2">
                           <span className="px-2 py-1 rounded" style={{ 
-                            backgroundColor: pref.enthusiasts > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.enthusiasts > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                            color: pref.enthusiasts > 8 ? '#10B981' : pref.enthusiasts > 5 ? '#F59E0B' : '#EF4444'
+                            backgroundColor: pref.champions > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.champions > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                            color: pref.champions > 8 ? '#10B981' : pref.champions > 5 ? '#F59E0B' : '#EF4444'
                           }}>
-                            {pref.enthusiasts.toFixed(2)}%
+                            {pref.champions.toFixed(2)}%
                           </span>
                         </td>
                         <td className="text-center py-2 px-2">
                           <span className="px-2 py-1 rounded" style={{ 
-                            backgroundColor: pref.deepEngagers > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.deepEngagers > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                            color: pref.deepEngagers > 8 ? '#10B981' : pref.deepEngagers > 5 ? '#F59E0B' : '#EF4444'
+                            backgroundColor: pref.growers > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.growers > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                            color: pref.growers > 8 ? '#10B981' : pref.growers > 5 ? '#F59E0B' : '#EF4444'
                           }}>
-                            {pref.deepEngagers.toFixed(2)}%
+                            {pref.growers.toFixed(2)}%
                           </span>
                         </td>
                         <td className="text-center py-2 px-2">
                           <span className="px-2 py-1 rounded" style={{ 
-                            backgroundColor: pref.subjectLineEngagers > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.subjectLineEngagers > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                            color: pref.subjectLineEngagers > 8 ? '#10B981' : pref.subjectLineEngagers > 5 ? '#F59E0B' : '#EF4444'
+                            backgroundColor: pref.converters > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.converters > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                            color: pref.converters > 8 ? '#10B981' : pref.converters > 5 ? '#F59E0B' : '#EF4444'
                           }}>
-                            {pref.subjectLineEngagers.toFixed(2)}%
+                            {pref.converters.toFixed(2)}%
                           </span>
                         </td>
                         <td className="text-center py-2 px-2">
                           <span className="px-2 py-1 rounded" style={{ 
-                            backgroundColor: pref.lowEngagers > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.lowEngagers > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                            color: pref.lowEngagers > 8 ? '#10B981' : pref.lowEngagers > 5 ? '#F59E0B' : '#EF4444'
+                            backgroundColor: pref.maintainers > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.maintainers > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                            color: pref.maintainers > 8 ? '#10B981' : pref.maintainers > 5 ? '#F59E0B' : '#EF4444'
                           }}>
-                            {pref.lowEngagers.toFixed(2)}%
+                            {pref.maintainers.toFixed(2)}%
                           </span>
                         </td>
                         <td className="text-center py-2 px-2">
                           <span className="px-2 py-1 rounded" style={{ 
-                            backgroundColor: pref.national > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.national > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                            color: pref.national > 8 ? '#10B981' : pref.national > 5 ? '#F59E0B' : '#EF4444'
+                            backgroundColor: pref.defenders > 8 ? 'rgba(16, 185, 129, 0.2)' : pref.defenders > 5 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                            color: pref.defenders > 8 ? '#10B981' : pref.defenders > 5 ? '#F59E0B' : '#EF4444'
                           }}>
-                            {pref.national.toFixed(2)}%
+                            {pref.defenders.toFixed(2)}%
                           </span>
                         </td>
                       </tr>
@@ -834,6 +881,200 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
                 Higher diversity indicates better coverage across segments and categories
               </p>
             </div>
+
+            {/* NEW: Executive Metrics Cards */}
+            {results.executiveMetrics && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                  Executive Dashboard
+                </h4>
+                <div className="grid grid-cols-5 gap-3">
+                  <div className="p-3 rounded-lg text-center" style={{ backgroundColor: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
+                    <p className="text-xs mb-1" style={{ color: '#9CA3AF' }}>Total Assets</p>
+                    <p className="text-xl font-bold" style={{ color: '#A78BFA' }}>{results.executiveMetrics.totalAssets}</p>
+                  </div>
+                  <div className="p-3 rounded-lg text-center" style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                    <p className="text-xs mb-1" style={{ color: '#9CA3AF' }}>Content ROI</p>
+                    <p className="text-xl font-bold" style={{ color: '#10B981' }}>${(results.executiveMetrics.contentROI / 1000000).toFixed(2)}M</p>
+                  </div>
+                  <div className="p-3 rounded-lg text-center" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+                    <p className="text-xs mb-1" style={{ color: '#9CA3AF' }}>Diversity Score</p>
+                    <p className="text-xl font-bold" style={{ color: '#3B82F6' }}>{results.executiveMetrics.diversityScore}%</p>
+                  </div>
+                  <div className="p-3 rounded-lg text-center" style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                    <p className="text-xs mb-1" style={{ color: '#9CA3AF' }}>Critical Gaps</p>
+                    <p className="text-xl font-bold" style={{ color: '#EF4444' }}>{results.executiveMetrics.criticalGaps}</p>
+                  </div>
+                  <div className="p-3 rounded-lg text-center" style={{ backgroundColor: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)' }}>
+                    <p className="text-xs mb-1" style={{ color: '#9CA3AF' }}>Lift Potential</p>
+                    <p className="text-xl font-bold" style={{ color: '#F59E0B' }}>+{results.executiveMetrics.engagementLiftPotential}%</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* NEW: Content Effectiveness by Category */}
+            {results.contentEffectiveness && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                  Content Effectiveness by Category
+                </h4>
+                <div className="space-y-2">
+                  {results.contentEffectiveness.map((item: any, idx: number) => (
+                    <div key={idx} className="flex items-center justify-between p-2 rounded" 
+                      style={{ backgroundColor: 'rgba(255, 255, 255, 0.02)' }}>
+                      <div className="flex items-center gap-3 flex-1">
+                        <span className="text-xs font-medium" style={{ color: '#D1D5DB', width: '180px' }}>
+                          {item.category}
+                        </span>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-6 bg-gray-700 rounded overflow-hidden">
+                              <div 
+                                className="h-full flex items-center justify-center text-xs font-medium"
+                                style={{ 
+                                  width: `${(item.engagementRate / 10) * 100}%`,
+                                  backgroundColor: item.performance === 'high' ? '#10B981' : 
+                                                  item.performance === 'medium' ? '#F59E0B' : '#EF4444',
+                                  color: '#ffffff'
+                                }}
+                              >
+                                {item.engagementRate.toFixed(1)}%
+                              </div>
+                            </div>
+                            <span className="text-xs" style={{ color: '#9CA3AF' }}>
+                              {item.assetCount} assets
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* NEW: Content Gap Priority Matrix */}
+            {results.gapPriorityMatrix && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                  Content Gap Priority Matrix
+                </h4>
+                <div className="relative h-64 p-4 rounded-lg" style={{ backgroundColor: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                  {/* Quadrant labels */}
+                  <div className="absolute top-2 left-2 text-xs" style={{ color: '#6B7280' }}>Low Impact</div>
+                  <div className="absolute top-2 right-2 text-xs" style={{ color: '#6B7280' }}>High Impact</div>
+                  <div className="absolute bottom-2 left-2 text-xs" style={{ color: '#6B7280' }}>Low Effort</div>
+                  <div className="absolute bottom-2 right-2 text-xs" style={{ color: '#6B7280' }}>High Effort</div>
+                  
+                  {/* Quadrant dividers */}
+                  <div className="absolute top-0 left-1/2 h-full w-px" style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}></div>
+                  <div className="absolute top-1/2 left-0 w-full h-px" style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}></div>
+                  
+                  {/* Quadrant backgrounds */}
+                  <div className="absolute top-0 right-0 w-1/2 h-1/2 rounded-tr-lg" style={{ backgroundColor: 'rgba(16, 185, 129, 0.05)' }}></div>
+                  <div className="absolute top-0 left-0 w-1/2 h-1/2 rounded-tl-lg" style={{ backgroundColor: 'rgba(107, 114, 128, 0.05)' }}></div>
+                  <div className="absolute bottom-0 right-0 w-1/2 h-1/2 rounded-br-lg" style={{ backgroundColor: 'rgba(239, 68, 68, 0.05)' }}></div>
+                  <div className="absolute bottom-0 left-0 w-1/2 h-1/2 rounded-bl-lg" style={{ backgroundColor: 'rgba(251, 191, 36, 0.05)' }}></div>
+                  
+                  {/* Plot gaps as bubbles */}
+                  {results.gapPriorityMatrix.map((gap: any, idx: number) => {
+                    const x = (gap.impact / 100) * 90 + 5; // 5-95% range
+                    const y = 100 - ((gap.effort / 100) * 90 + 5); // Invert Y axis
+                    const size = Math.max(gap.size * 3, 20); // Min size 20px
+                    
+                    return (
+                      <div
+                        key={idx}
+                        className="absolute flex items-center justify-center rounded-full cursor-pointer hover:scale-110 transition-transform"
+                        style={{
+                          left: `${x}%`,
+                          top: `${y}%`,
+                          width: `${size}px`,
+                          height: `${size}px`,
+                          backgroundColor: gap.priority === 'Critical' ? 'rgba(239, 68, 68, 0.6)' :
+                                         gap.priority === 'High' ? 'rgba(251, 191, 36, 0.6)' :
+                                         gap.priority === 'Medium' ? 'rgba(59, 130, 246, 0.6)' :
+                                         'rgba(107, 114, 128, 0.6)',
+                          border: `2px solid ${gap.priority === 'Critical' ? '#EF4444' :
+                                              gap.priority === 'High' ? '#F59E0B' :
+                                              gap.priority === 'Medium' ? '#3B82F6' :
+                                              '#6B7280'}`,
+                          transform: 'translate(-50%, -50%)'
+                        }}
+                        title={`${gap.gap}\nImpact: ${gap.impact}\nEffort: ${gap.effort}\nPriority: ${gap.priority}`}
+                      >
+                        <span className="text-xs font-bold text-white">{gap.size}</span>
+                      </div>
+                    );
+                  })}
+                  
+                  {/* Legend */}
+                  <div className="absolute bottom-0 left-0 flex gap-4 p-2">
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'rgba(16, 185, 129, 0.6)' }}></div>
+                      <span className="text-xs" style={{ color: '#9CA3AF' }}>Quick Win</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'rgba(251, 191, 36, 0.6)' }}></div>
+                      <span className="text-xs" style={{ color: '#9CA3AF' }}>Strategic</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* NEW: Engagement Funnel */}
+            {results.engagementFunnel && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: zsColors.neutral.darkGray }}>
+                  Content Engagement Funnel
+                </h4>
+                <div className="space-y-2">
+                  {results.engagementFunnel.map((stage: any, idx: number) => {
+                    const width = (stage.value / results.engagementFunnel[0].value) * 100;
+                    const isConversion = idx > 0;
+                    const conversionRate = isConversion ? stage.rate : null;
+                    
+                    return (
+                      <div key={idx}>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-medium" style={{ color: '#D1D5DB', width: '100px' }}>
+                            {stage.stage}
+                          </span>
+                          <div className="flex-1">
+                            <div className="h-8 rounded overflow-hidden" 
+                              style={{ 
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                width: `${width}%`
+                              }}>
+                              <div className="h-full flex items-center justify-between px-3"
+                                style={{ 
+                                  backgroundColor: idx === 0 ? '#3B82F6' :
+                                                  idx === 1 ? '#10B981' :
+                                                  idx === 2 ? '#F59E0B' : '#8B5CF6'
+                                }}>
+                                <span className="text-xs font-medium text-white">
+                                  {stage.value.toLocaleString()}
+                                </span>
+                                {conversionRate && (
+                                  <span className="text-xs text-white/80">
+                                    {conversionRate}% conversion
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        {isConversion && idx < results.engagementFunnel.length - 1 && (
+                          <div className="ml-[100px] pl-3 border-l-2 border-gray-600 h-2"></div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         );
 

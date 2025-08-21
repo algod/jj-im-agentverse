@@ -183,7 +183,7 @@ export class PotentialPredictionEngine {
     }
     
     // Create opportunity segments
-    const segments = this.createOpportunitySegments(predictions);
+    let segments = this.createOpportunitySegments(predictions);
     
     // Calculate model metrics
     const modelMetrics = this.calculateModelMetrics(predictions, analysisConfig);
@@ -191,8 +191,30 @@ export class PotentialPredictionEngine {
     // Generate insights
     const insights = this.generateInsights(predictions, segments, analysisConfig);
     
-    // Calculate total opportunity
-    const totalOpportunity = predictions.reduce((sum, p) => sum + p.totalOpportunity, 0);
+    // Calculate total opportunity and normalize to max 150,000
+    let totalOpportunity = predictions.reduce((sum, p) => sum + p.totalOpportunity, 0);
+    
+    // Normalize if total exceeds 150,000
+    const MAX_TOTAL_TRX = 150000;
+    if (totalOpportunity > MAX_TOTAL_TRX) {
+      const scaleFactor = MAX_TOTAL_TRX / totalOpportunity;
+      predictions.forEach(pred => {
+        pred.depthOpportunity.potentialTRx = Math.round(pred.depthOpportunity.potentialTRx * scaleFactor);
+        pred.breadthOpportunity.potentialTRx = Math.round(pred.breadthOpportunity.potentialTRx * scaleFactor);
+        pred.totalOpportunity = pred.depthOpportunity.potentialTRx + pred.breadthOpportunity.potentialTRx;
+      });
+      
+      // Update scatter data with normalized values
+      scatterData.forEach((point, idx) => {
+        point.z = predictions[idx].totalOpportunity;
+      });
+      
+      // Recalculate segments with normalized data
+      segments = this.createOpportunitySegments(predictions);
+      
+      totalOpportunity = MAX_TOTAL_TRX;
+    }
+    
     const avgConfidence = predictions.reduce((sum, p) => 
       sum + (p.depthOpportunity.confidence + p.breadthOpportunity.confidence) / 2, 0
     ) / predictions.length;
@@ -355,11 +377,11 @@ export class PotentialPredictionEngine {
     score = Math.min(score, 100);
     
     // Calculate potential TRx (depth = more prescriptions per existing patient)
-    const avgTRxPerPatient = 12; // Average 12 TRx per patient per year
-    const currentPatients = Math.max(currentVolume / avgTRxPerPatient, 50); // Estimate patients from volume
-    const depthIncrease = score / 100 * 0.3; // Up to 30% increase in TRx per patient (adherence/refills)
+    const avgTRxPerPatient = 8; // Average 8 TRx per patient per year
+    const currentPatients = Math.min(Math.max(currentVolume / 8, 15), 60); // Cap patients between 15-60
+    const depthIncrease = score / 100 * 0.25; // Up to 25% increase in TRx per patient
     const additionalTRxPerPatient = avgTRxPerPatient * depthIncrease;
-    const potentialTRx = Math.round(currentPatients * additionalTRxPerPatient);
+    const potentialTRx = Math.min(Math.round(currentPatients * additionalTRxPerPatient), 80); // Cap at 80 TRx per HCP
     
     // Calculate confidence based on data quality
     const confidence = this.calculatePredictionConfidence(features, 'depth');
@@ -431,11 +453,11 @@ export class PotentialPredictionEngine {
     score = Math.min(score, 100);
     
     // Calculate potential TRx (breadth = new patients)
-    const avgTRxPerNewPatient = 10; // New patients typically get 10 TRx in first year
-    const territorySize = features.territory_density > 0.7 ? 500 : 300; // Estimate territory patient pool
-    const captureRate = score / 100 * 0.15; // Up to 15% new patient capture
+    const avgTRxPerNewPatient = 6; // New patients typically get 6 TRx in first year
+    const territorySize = features.territory_density > 0.7 ? 120 : 80; // Territory patient pool
+    const captureRate = score / 100 * 0.10; // Up to 10% new patient capture
     const newPatients = Math.round(territorySize * captureRate);
-    const potentialTRx = Math.round(newPatients * avgTRxPerNewPatient);
+    const potentialTRx = Math.min(Math.round(newPatients * avgTRxPerNewPatient), 150); // Cap at 150 TRx per HCP
     
     // Calculate confidence
     const confidence = this.calculatePredictionConfidence(features, 'breadth');
@@ -704,8 +726,8 @@ export class PotentialPredictionEngine {
   ): string[] {
     const insights: string[] = [];
     
-    // Total opportunity insight
-    const totalOpportunity = predictions.reduce((sum, p) => sum + p.totalOpportunity, 0);
+    // Total opportunity insight (already normalized to max 150,000)
+    const totalOpportunity = Math.min(predictions.reduce((sum, p) => sum + p.totalOpportunity, 0), 150000);
     insights.push(
       `**Total Opportunity**: ${totalOpportunity.toLocaleString()} TRx across ${predictions.length} HCPs`
     );
