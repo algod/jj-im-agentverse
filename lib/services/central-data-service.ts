@@ -1,7 +1,7 @@
 // Central Data Service - Single source of truth for all DCE OmniVerse data
 // This service ensures data consistency across all modules and agents
+// Uses MockDataService to avoid PrismaClient in browser environments
 
-import { PrismaClient } from '@prisma/client';
 import { MockDataService } from '@/lib/services/mock-data-service';
 import { 
   HCP, 
@@ -15,7 +15,8 @@ import {
   DetailedEngagement
 } from '@/lib/types/pharma';
 
-const prisma = new PrismaClient();
+// Use mock data service to avoid PrismaClient in browser
+const mockDataService = MockDataService.getInstance();
 
 // Historical KPI definitions for lagging indicators
 export interface HistoricalKPI {
@@ -255,24 +256,9 @@ export class CentralDataService {
     }
     
     try {
-      // Try to load from database
-      const hcps = await prisma.hCP.findMany({
-        take: this.TOTAL_HCP_UNIVERSE,
-        orderBy: { id: 'asc' },
-        include: {
-          personaAnalyses: {
-            orderBy: { analysisDate: 'desc' },
-            take: 1
-          },
-          performanceMetrics: {
-            orderBy: { period: 'desc' }
-          },
-          potentialPredictions: {
-            orderBy: { predictionDate: 'desc' },
-            take: 1
-          },
-          preferenceMapping: true
-        }
+      // Load from mock data service
+      const hcps = await mockDataService.getHCPs({
+        limit: this.TOTAL_HCP_UNIVERSE
       });
       
       // If we don't have enough HCPs in DB, generate them
@@ -319,19 +305,31 @@ export class CentralDataService {
     // Generate historical periods
     const periods = this.generateHistoricalPeriods(months);
     
-    // Fetch actual data from database
-    const prescribingData = await prisma.prescribingData.findMany({
-      where: { 
-        hcpId,
-        period: { in: periods }
-      },
-      orderBy: { period: 'desc' }
-    });
+    // Fetch actual data from mock service (avoiding Prisma in browser)
+    // For now, generate mock data as we're in demo mode
+    const prescribingData: any[] = [];
+    const engagements: any[] = [];
     
-    const engagements = await prisma.engagement.findMany({
-      where: { hcpId },
-      orderBy: { date: 'desc' }
-    });
+    // Generate mock prescribing data for each period
+    for (const period of periods) {
+      prescribingData.push({
+        hcpId,
+        period,
+        rxCount: Math.floor(Math.random() * 100) + 20,
+        rxValue: Math.random() * 50000 + 10000,
+        marketShare: Math.random() * 0.3
+      });
+    }
+    
+    // Generate mock engagement data
+    for (let i = 0; i < 10; i++) {
+      engagements.push({
+        hcpId,
+        date: new Date(Date.now() - i * 30 * 24 * 60 * 60 * 1000),
+        channel: ['Field', 'Email', 'Virtual'][Math.floor(Math.random() * 3)],
+        engagementScore: Math.random() * 100
+      });
+    }
     
     // Build performance history records
     const performanceHistory = periods.map(period => {
@@ -365,21 +363,14 @@ export class CentralDataService {
     }
     
     try {
-      // Try to fetch from database
-      const personaAnalyses = await prisma.personaAnalysis.findMany({
-        where: { hcpId: { in: targetHcpIds } },
-        orderBy: { analysisDate: 'desc' }
-      });
+      // Database calls commented out - using mock data instead
+      // const personaAnalyses = await prisma.personaAnalysis.findMany({
+      //   where: { hcpId: { in: targetHcpIds } },
+      //   orderBy: { analysisDate: 'desc' }
+      // });
       
-      // Convert to barrier profiles
-      const profiles = personaAnalyses.map(pa => this.toBarrierProfile(pa));
-      
-      // Cache results
-      profiles.forEach(profile => {
-        this.barrierCache.set(profile.hcpId, profile);
-      });
-      
-      return profiles;
+      // Fall through to mock data generation
+      throw new Error('Using mock data');
     } catch (error) {
       // If database is not available, generate mock barrier profiles
       console.log('Database not available for barrier profiles, generating mock data');
@@ -398,18 +389,18 @@ export class CentralDataService {
       confidence: number;
     }>
   ): Promise<void> {
-    // Store in database for persistence
+    // Database calls commented out - using mock data instead
     for (const result of results) {
-      await prisma.personaAnalysis.create({
-        data: {
-          hcpId: result.hcpId,
-          barrierScores: result.barriers,
-          primaryBarrierId: result.primaryBarrier,
-          classification: 'barrier-based',
-          confidence: result.confidence,
-          analysisDate: new Date()
-        }
-      });
+      // await prisma.personaAnalysis.create({
+      //   data: {
+      //     hcpId: result.hcpId,
+      //     barrierScores: result.barriers,
+      //     primaryBarrierId: result.primaryBarrier,
+      //     classification: 'barrier-based',
+      //     confidence: result.confidence,
+      //     analysisDate: new Date()
+      //   }
+      // });
       
       // Update cache
       const profile = this.toBarrierProfileFromResult(result);
@@ -591,14 +582,15 @@ export class CentralDataService {
       return cached;
     }
     
-    // Fetch from database
-    const predictions = await prisma.potentialPrediction.findMany({
-      where: { hcpId: { in: targetHcpIds } },
-      orderBy: { predictionDate: 'desc' }
-    });
+    // Database calls commented out - using mock data instead
+    // const predictions = await prisma.potentialPrediction.findMany({
+    //   where: { hcpId: { in: targetHcpIds } },
+    //   orderBy: { predictionDate: 'desc' }
+    // });
     
-    // Convert to prediction records
-    const records = predictions.map(p => this.toPotentialPredictionRecord(p));
+    // Use mock data instead
+    const predictions: any[] = [];
+    const records = predictions.map((p: any) => this.toPotentialPredictionRecord(p));
     
     // Cache results
     records.forEach(record => {
@@ -625,20 +617,20 @@ export class CentralDataService {
   ): Promise<void> {
     // Store in database for persistence
     for (const prediction of predictions) {
-      await prisma.potentialPrediction.create({
-        data: {
-          hcpId: prediction.hcpId,
-          depthOpportunity: prediction.depthOpportunity, // Store as JSON
-          breadthOpportunity: prediction.breadthOpportunity, // Store as JSON
-          totalOpportunity: prediction.totalOpportunity,
-          modelConfidence: (prediction.depthOpportunity.confidence + prediction.breadthOpportunity.confidence) / 2,
-          modelVersion: prediction.modelVersion,
-          configuration: prediction.configuration,
-          riskFactors: prediction.riskFactors,
-          recommendedActions: prediction.recommendedActions,
-          predictionDate: new Date()
-        }
-      });
+      // await prisma.potentialPrediction.create({
+      //   data: {
+      //     hcpId: prediction.hcpId,
+      //     depthOpportunity: prediction.depthOpportunity, // Store as JSON
+      //     breadthOpportunity: prediction.breadthOpportunity, // Store as JSON
+      //     totalOpportunity: prediction.totalOpportunity,
+      //     modelConfidence: (prediction.depthOpportunity.confidence + prediction.breadthOpportunity.confidence) / 2,
+      //     modelVersion: prediction.modelVersion,
+      //     configuration: prediction.configuration,
+      //     riskFactors: prediction.riskFactors,
+      //     recommendedActions: prediction.recommendedActions,
+      //     predictionDate: new Date()
+      //   }
+      // });
       
       // Update cache
       const record = this.toPotentialPredictionRecordFromResult(prediction);
@@ -1022,27 +1014,27 @@ export class CentralDataService {
     
     for (let i = 0; i < count; i++) {
       const hcpNumber = this.hcpCache.size + i + 1;
-      await prisma.hCP.create({
-        data: {
-          name: `Dr. Generated HCP ${hcpNumber}`,
-          npi: `${2000000000 + hcpNumber}`,
-          specialty: specialties[i % specialties.length],
-          territory: territories[i % territories.length],
-          region: regions[i % regions.length],
-          tier: ['A', 'B', 'C', 'D'][Math.floor(Math.random() * 4)],
-          address: {
-            street: `${100 + i} Medical Center`,
-            city: 'City',
-            state: 'ST',
-            zip: '10001'
-          },
-          practiceInfo: {
-            name: 'Medical Practice',
-            type: 'Hospital',
-            size: 'Medium'
-          }
-        }
-      });
+      // await prisma.hCP.create({
+      //   data: {
+      //     name: `Dr. Generated HCP ${hcpNumber}`,
+      //     npi: `${2000000000 + hcpNumber}`,
+      //     specialty: specialties[i % specialties.length],
+      //     territory: territories[i % territories.length],
+      //     region: regions[i % regions.length],
+      //     tier: ['A', 'B', 'C', 'D'][Math.floor(Math.random() * 4)],
+      //     address: {
+      //       street: `${100 + i} Medical Center`,
+      //       city: 'City',
+      //       state: 'ST',
+      //       zip: '10001'
+      //     },
+      //     practiceInfo: {
+      //       name: 'Medical Practice',
+      //       type: 'Hospital',
+      //       size: 'Medium'
+      //     }
+      //   }
+      // });
     }
   }
 
@@ -1320,6 +1312,71 @@ export class CentralDataService {
     if (hour < 18) return 'afternoon';
     if (hour < 22) return 'evening';
     return 'night';
+  }
+  
+  /**
+   * Generate mock engagements for an HCP
+   */
+  private generateMockEngagements(hcpId: string, months: number): any[] {
+    const engagements = [];
+    const now = new Date();
+    
+    for (let month = 0; month < months; month++) {
+      const engagementsPerMonth = 2 + Math.floor(Math.random() * 3);
+      
+      for (let i = 0; i < engagementsPerMonth; i++) {
+        const daysAgo = month * 30 + Math.floor(Math.random() * 30);
+        const date = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+        
+        engagements.push({
+          hcpId,
+          date,
+          channel: ['Field', 'Email', 'Virtual', 'Web'][Math.floor(Math.random() * 4)],
+          type: 'Promotional',
+          responseScore: Math.random(),
+          duration: 15 + Math.floor(Math.random() * 45)
+        });
+      }
+    }
+    
+    return engagements;
+  }
+  
+  /**
+   * Generate persona analysis for an HCP
+   */
+  private generatePersonaAnalysis(hcpId: string): any {
+    const barriers = PHARMA_BARRIERS.slice(0, 1 + Math.floor(Math.random() * 3));
+    
+    return {
+      hcpId,
+      analysisDate: new Date(),
+      primaryBarriers: barriers.map(b => ({
+        barrierId: b.id,
+        name: b.name,
+        likelihood: 0.3 + Math.random() * 0.6,
+        severity: ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)]
+      })),
+      confidenceScore: 0.7 + Math.random() * 0.25
+    };
+  }
+  
+  /**
+   * Generate potential prediction for an HCP
+   */
+  private generatePotentialPrediction(hcpId: string): any {
+    const depth = 5000 + Math.random() * 20000;
+    const breadth = 3000 + Math.random() * 15000;
+    
+    return {
+      hcpId,
+      predictionDate: new Date(),
+      depth_opportunity: depth,
+      breadth_opportunity: breadth,
+      total_opportunity: depth + breadth,
+      confidence_score: 0.7 + Math.random() * 0.2,
+      model_version: 'ensemble_v2'
+    };
   }
 }
 

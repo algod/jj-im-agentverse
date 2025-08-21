@@ -517,7 +517,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Content Generation Agent"
+      agentName="Generation"
       agentIcon={Sparkles}
       agentColor={{ primary: '#6366F1', light: '#818CF8' }}
       moduleConfigs={moduleConfigs}

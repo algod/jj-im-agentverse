@@ -34,19 +34,19 @@ export interface HCPOpportunityPrediction {
   hcpName: string;
   depthOpportunity: {
     score: number; // 0-100
-    potentialRevenue: number; // USD
+    potentialTRx: number; // Total prescriptions (TRx count)
     confidence: number; // 0-1
     keyDrivers: string[];
     timeToRealization: number; // months
   };
   breadthOpportunity: {
     score: number; // 0-100
-    potentialRevenue: number; // USD
+    potentialTRx: number; // Total prescriptions (TRx count)
     confidence: number; // 0-1
     keyDrivers: string[];
     timeToRealization: number; // months
   };
-  totalOpportunity: number;
+  totalOpportunity: number; // Total TRx
   riskFactors: string[];
   recommendedActions: string[];
   predictionDate: Date;
@@ -227,8 +227,8 @@ export class PotentialPredictionEngine {
     // Predict breadth opportunity (new patient acquisition)
     const breadthPrediction = this.predictBreadthOpportunity(features, config);
     
-    // Calculate total opportunity
-    const totalOpportunity = depthPrediction.potentialRevenue + breadthPrediction.potentialRevenue;
+    // Calculate total opportunity in TRx
+    const totalOpportunity = depthPrediction.potentialTRx + breadthPrediction.potentialTRx;
     
     // Identify risk factors
     const riskFactors = this.identifyRiskFactors(features, barrierProfile);
@@ -354,11 +354,12 @@ export class PotentialPredictionEngine {
     // Cap at 100
     score = Math.min(score, 100);
     
-    // Calculate potential revenue (depth = more Rx per patient)
-    const avgRxValue = 5000; // $5K per prescription
-    const currentPatients = Math.max(currentVolume / 2, 10); // Estimate patients
-    const depthIncrease = score / 100 * 0.5; // Up to 50% increase in Rx per patient
-    const potentialRevenue = currentPatients * avgRxValue * depthIncrease;
+    // Calculate potential TRx (depth = more prescriptions per existing patient)
+    const avgTRxPerPatient = 12; // Average 12 TRx per patient per year
+    const currentPatients = Math.max(currentVolume / avgTRxPerPatient, 50); // Estimate patients from volume
+    const depthIncrease = score / 100 * 0.3; // Up to 30% increase in TRx per patient (adherence/refills)
+    const additionalTRxPerPatient = avgTRxPerPatient * depthIncrease;
+    const potentialTRx = Math.round(currentPatients * additionalTRxPerPatient);
     
     // Calculate confidence based on data quality
     const confidence = this.calculatePredictionConfidence(features, 'depth');
@@ -368,7 +369,7 @@ export class PotentialPredictionEngine {
     
     return {
       score: Math.round(score),
-      potentialRevenue: Math.round(potentialRevenue),
+      potentialTRx: potentialTRx,
       confidence,
       keyDrivers: keyDrivers.slice(0, 3), // Top 3 drivers
       timeToRealization: Math.round(timeToRealization)
@@ -429,11 +430,12 @@ export class PotentialPredictionEngine {
     // Cap at 100
     score = Math.min(score, 100);
     
-    // Calculate potential revenue (breadth = new patients)
-    const avgRxValue = 5000; // $5K per prescription
-    const newPatientsPerMonth = score / 100 * 10; // Up to 10 new patients/month
-    const avgTreatmentDuration = 6; // months
-    const potentialRevenue = newPatientsPerMonth * 12 * avgTreatmentDuration * avgRxValue * 0.3; // Conservative estimate
+    // Calculate potential TRx (breadth = new patients)
+    const avgTRxPerNewPatient = 10; // New patients typically get 10 TRx in first year
+    const territorySize = features.territory_density > 0.7 ? 500 : 300; // Estimate territory patient pool
+    const captureRate = score / 100 * 0.15; // Up to 15% new patient capture
+    const newPatients = Math.round(territorySize * captureRate);
+    const potentialTRx = Math.round(newPatients * avgTRxPerNewPatient);
     
     // Calculate confidence
     const confidence = this.calculatePredictionConfidence(features, 'breadth');
@@ -443,7 +445,7 @@ export class PotentialPredictionEngine {
     
     return {
       score: Math.round(score),
-      potentialRevenue: Math.round(potentialRevenue),
+      potentialTRx: potentialTRx,
       confidence,
       keyDrivers: keyDrivers.slice(0, 3), // Top 3 drivers
       timeToRealization: Math.round(timeToRealization)
@@ -590,11 +592,13 @@ export class PotentialPredictionEngine {
   private determineSegmentIndex(prediction: HCPOpportunityPrediction): number {
     const depthScore = prediction.depthOpportunity.score;
     const breadthScore = prediction.breadthOpportunity.score;
+    const scoreDifference = depthScore - breadthScore;
     
-    if (depthScore >= 70 && breadthScore < 50) return 0; // High Depth
-    if (breadthScore >= 70 && depthScore < 50) return 1; // High Breadth
-    if (depthScore >= 60 && breadthScore >= 60) return 2; // Balanced Opportunity
-    return 3; // Limited Opportunity
+    // Segment based on relative strengths rather than absolute thresholds
+    if (scoreDifference > 20 && depthScore >= 60) return 0; // High Depth - significantly higher depth
+    if (scoreDifference < -20 && breadthScore >= 60) return 1; // High Breadth - significantly higher breadth
+    if (depthScore >= 60 && breadthScore >= 60) return 2; // Balanced Opportunity - both high
+    return 3; // Limited Opportunity - both low or moderate
   }
 
   /**
@@ -703,7 +707,7 @@ export class PotentialPredictionEngine {
     // Total opportunity insight
     const totalOpportunity = predictions.reduce((sum, p) => sum + p.totalOpportunity, 0);
     insights.push(
-      `**Total Opportunity**: $${(totalOpportunity / 1000000).toFixed(1)}M across ${predictions.length} HCPs`
+      `**Total Opportunity**: ${totalOpportunity.toLocaleString()} TRx across ${predictions.length} HCPs`
     );
     
     // Segment distribution
@@ -752,6 +756,181 @@ export class PotentialPredictionEngine {
   }
 
   /**
+   * Update model weights for depth vs breadth focus
+   */
+  updateModelWeights(depthWeight: number, breadthWeight: number): ModelConfiguration {
+    // Normalize weights to sum to 1
+    const total = depthWeight + breadthWeight;
+    this.defaultConfig.depthWeight = depthWeight / total;
+    this.defaultConfig.breadthWeight = breadthWeight / total;
+    return { ...this.defaultConfig };
+  }
+
+  /**
+   * Update feature flags
+   */
+  updateFeatureFlags(features: Partial<ModelConfiguration['features']>): ModelConfiguration {
+    this.defaultConfig.features = { ...this.defaultConfig.features, ...features };
+    return { ...this.defaultConfig };
+  }
+
+  /**
+   * Set confidence threshold
+   */
+  setConfidenceThreshold(threshold: number): ModelConfiguration {
+    this.defaultConfig.minConfidenceThreshold = Math.max(0, Math.min(1, threshold));
+    return { ...this.defaultConfig };
+  }
+
+  /**
+   * Get current configuration (alias for consistency with API)
+   */
+  getCurrentConfiguration(): ModelConfiguration {
+    return this.getConfiguration();
+  }
+
+  /**
+   * Complete rerun analysis with new configuration
+   */
+  async rerunAnalysis(config: {
+    depthWeight?: number;
+    breadthWeight?: number;
+    features?: Partial<ModelConfiguration['features']>;
+    minConfidenceThreshold?: number;
+    modelType?: 'random_forest' | 'xgboost' | 'ensemble';
+  }): Promise<PotentialAnalysisResult> {
+    // Apply configuration updates
+    if (config.depthWeight !== undefined && config.breadthWeight !== undefined) {
+      this.updateModelWeights(config.depthWeight, config.breadthWeight);
+    }
+    
+    if (config.features) {
+      this.updateFeatureFlags(config.features);
+    }
+    
+    if (config.minConfidenceThreshold !== undefined) {
+      this.setConfidenceThreshold(config.minConfidenceThreshold);
+    }
+    
+    if (config.modelType) {
+      this.defaultConfig.modelType = config.modelType;
+    }
+    
+    // Run analysis with updated configuration
+    return this.analyzePotential();
+  }
+
+  /**
+   * Generate dynamic feature importance based on current configuration
+   */
+  calculateDynamicFeatureImportance(config: ModelConfiguration): Array<{ feature: string; importance: number }> {
+    const baseImportance: Record<string, number> = {
+      'Historical Performance': 0.25,
+      'Barrier Profile': 0.20,
+      'Territory Factors': 0.18,
+      'HCP Characteristics': 0.15,
+      'Engagement Quality': 0.12,
+      'Market Dynamics': 0.10
+    };
+    
+    // Adjust importance based on depth/breadth weights
+    if (config.depthWeight > 0.6) {
+      // Depth-focused: emphasize historical performance and engagement
+      baseImportance['Historical Performance'] *= 1.3;
+      baseImportance['Engagement Quality'] *= 1.2;
+      baseImportance['Territory Factors'] *= 0.7;
+      baseImportance['Market Dynamics'] *= 0.8;
+    } else if (config.breadthWeight > 0.6) {
+      // Breadth-focused: emphasize territory and market factors
+      baseImportance['Territory Factors'] *= 1.3;
+      baseImportance['Market Dynamics'] *= 1.2;
+      baseImportance['Historical Performance'] *= 0.7;
+      baseImportance['Engagement Quality'] *= 0.8;
+    }
+    
+    // Normalize to sum to 1
+    const total = Object.values(baseImportance).reduce((sum, val) => sum + val, 0);
+    
+    return Object.entries(baseImportance)
+      .map(([feature, importance]) => ({
+        feature,
+        importance: Math.round((importance / total) * 100) / 100
+      }))
+      .sort((a, b) => b.importance - a.importance);
+  }
+
+  /**
+   * Get top drivers analysis for depth and breadth predictions
+   */
+  getTopDriversAnalysis(predictionType: 'depth' | 'breadth', config?: ModelConfiguration): Array<{
+    driver: string;
+    impact: number;
+    description: string;
+  }> {
+    const activeConfig = config || this.defaultConfig;
+    
+    if (predictionType === 'depth') {
+      const drivers = [
+        { 
+          driver: 'Historical Rx Volume', 
+          impact: 35 * activeConfig.depthWeight,
+          description: 'Current prescription patterns indicate expansion potential'
+        },
+        { 
+          driver: 'Market Share Gap', 
+          impact: 25 * activeConfig.depthWeight,
+          description: 'Low market share presents depth opportunity'
+        },
+        { 
+          driver: 'CEI Score', 
+          impact: 20 * activeConfig.depthWeight,
+          description: 'High engagement quality supports deeper penetration'
+        },
+        { 
+          driver: 'Claims Approval Rate', 
+          impact: 15 * activeConfig.depthWeight,
+          description: 'Efficient reimbursement enables volume growth'
+        },
+        { 
+          driver: 'Barrier Resolution', 
+          impact: 5 * activeConfig.depthWeight,
+          description: 'Removing barriers increases per-patient prescriptions'
+        }
+      ];
+      return drivers.sort((a, b) => b.impact - a.impact);
+    } else {
+      const drivers = [
+        { 
+          driver: 'Territory Penetration', 
+          impact: 40 * activeConfig.breadthWeight,
+          description: 'Low penetration indicates new patient opportunity'
+        },
+        { 
+          driver: 'Referral Networks', 
+          impact: 30 * activeConfig.breadthWeight,
+          description: 'Strong referral pathways drive patient acquisition'
+        },
+        { 
+          driver: 'HCP Tier', 
+          impact: 15 * activeConfig.breadthWeight,
+          description: 'High-tier HCPs have broader patient reach'
+        },
+        { 
+          driver: 'Specialist Density', 
+          impact: 10 * activeConfig.breadthWeight,
+          description: 'Dense specialist networks amplify breadth potential'
+        },
+        { 
+          driver: 'Practice Size', 
+          impact: 5 * activeConfig.breadthWeight,
+          description: 'Larger practices offer more new patient capacity'
+        }
+      ];
+      return drivers.sort((a, b) => b.impact - a.impact);
+    }
+  }
+
+  /**
    * Process natural language queries about potential predictions
    */
   async processQuery(query: string, predictions?: HCPOpportunityPrediction[]): Promise<{
@@ -785,7 +964,7 @@ export class PotentialPredictionEngine {
       if (predictions && predictions.length > 0) {
         const topHCP = predictions.sort((a, b) => b.totalOpportunity - a.totalOpportunity)[0];
         return {
-          response: `The top opportunity HCP (${topHCP.hcpName}) shows $${Math.round(topHCP.totalOpportunity/1000)}K potential because: ${topHCP.depthOpportunity.keyDrivers.join(', ')}. ${topHCP.breadthOpportunity.keyDrivers.join(', ')}.`,
+          response: `The top opportunity HCP (${topHCP.hcpName}) shows ${topHCP.totalOpportunity.toLocaleString()} TRx potential because: ${topHCP.depthOpportunity.keyDrivers.join(', ')}. ${topHCP.breadthOpportunity.keyDrivers.join(', ')}.`,
           requiresReanalysis: false
         };
       }

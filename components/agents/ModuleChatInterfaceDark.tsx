@@ -7,6 +7,7 @@ import { appleTheme } from '@/components/design-system/AppleTheme';
 import { AppleButton } from '@/components/design-system/AppleButton';
 import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useAgenticState } from '@/lib/contexts/AgenticStateContext';
 
 // Helper function to format markdown-style responses
 function formatMarkdownResponse(text: string): string {
@@ -127,6 +128,7 @@ interface ModuleChatInterfaceDarkProps {
   onParameterUpdate: (params: any) => void;
   onRerunRequest?: (config: any) => void; // Callback for module re-run
   onVisualizationRequest?: (type: string, data: any) => void; // Callback for new visualizations
+  onAnalysisUpdate?: (update: any) => void; // Callback for analysis updates with visualizations
   sessionId?: string;
 }
 
@@ -138,8 +140,12 @@ export function ModuleChatInterfaceDark({
   onParameterUpdate,
   onRerunRequest,
   onVisualizationRequest,
+  onAnalysisUpdate,
   sessionId 
 }: ModuleChatInterfaceDarkProps) {
+  // Always call the hook (it's imported, so it's always defined)
+  const agenticState = useAgenticState();
+  
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -172,9 +178,9 @@ export function ModuleChatInterfaceDark({
   const getModuleQuestions = (module: string): string[] => {
     const questions: Record<string, string[]> = {
       persona: [
-        "What's the ROI on removing formulary barriers?",
-        "Which HCPs drive 80% of revenue?",
-        "Show top 3 barrier combinations"
+        "Add oral vs. injectable preference as a new barrier",
+        "Increase formulary barrier weight by 30% and rerun",
+        "Add telehealth adoption barrier for PCPs"
       ],
       performance: [
         "Which KPIs are driving the segmentation?",
@@ -182,19 +188,19 @@ export function ModuleChatInterfaceDark({
         "Remove patient retention from KPIs"
       ],
       potential: [
-        "Break down $45M opportunity",
-        "What's the quick win strategy?",
-        "ROI timeline for expansion"
+        "Focus more on depth opportunities (increase to 80%)",
+        "Show only high-confidence predictions (>85%)",
+        "Disable competitive intelligence features"
       ],
       preference: [
-        "Optimal spend per HCP segment?",
-        "Which channels are saturated?",
-        "Cost per conversion by channel"
+        "Set high affinity threshold to 80% for channels",
+        "Apply digital-first strategy",
+        "Show HCPs with low email engagement"
       ],
       microsegmentation: [
+        "Increase persona weight to 40% and rerun analysis",
         "Compare Growth vs Efficiency ROI",
-        "Which strategy maximizes Q1?",
-        "Custom segment for oncology"
+        "Adjust weights: 30% persona, 30% performance, 20% potential, 20% preference"
       ],
       'field-suggestions': [
         "Show overall completion rate",
@@ -245,30 +251,54 @@ export function ModuleChatInterfaceDark({
         workflowContext
       };
 
-      // Determine the correct API endpoint based on moduleId
-      const apiEndpoint = (moduleId === 'field-suggestions' || moduleId === 'suggestions' || moduleId === 'feedback' || moduleId === 'configuration')
-        ? '/api/agents/chat/field-suggestions'
-        : moduleId.startsWith('persona') || moduleId.startsWith('performance') || moduleId.startsWith('potential') || moduleId.startsWith('preference') || moduleId.startsWith('microsegment')
-        ? '/api/agents/chat/customer'
-        : `/api/agents/chat/${moduleId}`;
+      // Helper function to determine agent ID from module
+      const getAgentId = (modId: string): string => {
+        if (['persona', 'performance', 'potential', 'preference', 'microsegmentation'].includes(modId)) {
+          return 'customer';
+        }
+        if (['budget', 'channel', 'roi'].includes(modId)) {
+          return 'engagement';
+        }
+        if (['content', 'gap', 'planning'].includes(modId)) {
+          return 'content-planning';
+        }
+        if (['field-suggestions', 'suggestions', 'feedback', 'configuration'].includes(modId)) {
+          return 'suggestions';
+        }
+        return 'customer'; // default
+      };
       
-      // Call the actual API endpoint
+      // Always use comprehensive gemini-contextual-chat endpoint
+      const apiEndpoint = '/api/agents/gemini-contextual-chat';
+      const requestBody = {
+        query: query,
+        agentId: getAgentId(moduleId),
+        moduleId: moduleId,
+        sessionId: sessionId || workflowContext?.workflowId || 'demo-session',
+        contextData,
+        stream: false
+      };
+      
+      // Log the request being sent to Gemini
+      console.log('[CLIENT] Sending query to Gemini:', {
+        query: query,
+        moduleId: moduleId,
+        currentSegments: contextData?.moduleResults?.segments?.map((s: any) => ({
+          name: s.name,
+          count: s.count,
+          percentage: ((s.count / (contextData?.moduleResults?.totalHCPs || 2847)) * 100).toFixed(1) + '%'
+        })),
+        currentKPIs: contextData?.moduleResults?.selectedKPIs?.filter((k: any) => k.enabled).map((k: any) => k.name),
+        totalHCPs: contextData?.moduleResults?.totalHCPs
+      });
+      
+      // Call the API endpoint
       const response = await fetch(apiEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          message: query,
-          conversationHistory: messages
-            .filter(m => m.id !== '1') // Filter out the initial welcome message
-            .map(m => ({
-              role: m.role === 'assistant' ? 'model' : m.role,
-              parts: [{ text: m.content }]
-            })),
-          contextData,
-          stream: false
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
@@ -277,17 +307,107 @@ export function ModuleChatInterfaceDark({
 
       const data = await response.json();
       
-      // Check if re-analysis is required
+      // Log the response from Gemini
+      console.log('[CLIENT] Received response from Gemini:', {
+        hasExecutionResult: !!data.executionResult,
+        hasAnalysisUpdate: !!data.executionResult?.analysisUpdate,
+        hasSegmentData: !!data.executionResult?.newSegments,
+        modifications: data.executionResult?.modifications,
+        newSegments: data.executionResult?.newSegments?.map((s: any) => ({
+          name: s.name,
+          count: s.count,
+          percentage: ((s.count / (data.executionResult?.totalHCPs || 2847)) * 100).toFixed(1) + '%'
+        }))
+      });
+      
+      // Handle analysis updates with visualizations
+      if (data.executionResult?.analysisUpdate && onAnalysisUpdate) {
+        console.log('Received analysis update with visualizations:', data.executionResult.analysisUpdate);
+        // Pass the rich update to parent for rendering
+        onAnalysisUpdate(data.executionResult.analysisUpdate);
+      }
+      
+      // Handle modifications from Gemini's agentic capabilities
+      if (data.modifications) {
+        console.log('Gemini suggested modifications:', data.modifications);
+        
+        // Update agentic state if available
+        if (agenticState && data.executionResult?.success) {
+          // Apply the modification to global state
+          agenticState.applyModification({
+            type: data.modifications.intent === 'add_barrier' ? 'barrier_added' : 
+                  data.modifications.intent === 'adjust_parameters' ? 'parameter_updated' : 
+                  'threshold_modified',
+            timestamp: new Date(),
+            data: data.modifications.barrier || data.modifications.parameters || data.modifications.thresholds,
+            impact: {
+              affectedHCPs: data.executionResult.affectedHCPs,
+              opportunityChange: data.executionResult.opportunityChange,
+              segmentShifts: data.executionResult.segmentShifts
+            }
+          });
+          
+          // Apply visualization updates to state
+          if (data.visualizationUpdates) {
+            data.visualizationUpdates.updates?.forEach((update: any) => {
+              agenticState.applyVisualizationUpdate(update);
+            });
+          }
+        }
+        
+        // Show modification execution status
+        if (data.executionResult?.success) {
+          const modMessage = `✅ Applied: ${data.modifications.intent}. ${data.executionResult.affectedHCPs || 0} HCPs affected.`;
+          setMessages(prev => [...prev, {
+            id: Date.now().toString() + '-mod',
+            role: 'assistant',
+            content: modMessage,
+            timestamp: new Date()
+          }]);
+        }
+        
+        // Trigger visualization updates
+        if (data.visualizationUpdates && onVisualizationRequest) {
+          onVisualizationRequest('update', data.visualizationUpdates);
+        }
+        
+        // Trigger rerun with the new analysis data if modifications require it
+        if (onRerunRequest && data.executionResult?.analysis) {
+          onRerunRequest({
+            moduleId,
+            modifications: data.modifications,
+            analysisData: data.executionResult.analysis,
+            sessionId: sessionId || 'demo-session'
+          });
+        } else if (onRerunRequest) {
+          onRerunRequest({
+            moduleId,
+            modifications: data.modifications,
+            sessionId: sessionId || 'demo-session'
+          });
+        }
+        
+        // Update parameters with execution result and visualization updates
+        onParameterUpdate({
+          modified: true,
+          timestamp: new Date(),
+          modifications: data.modifications,
+          executionResult: data.executionResult,
+          visualizationUpdates: data.visualizationUpdates
+        });
+      }
+      
+      // Check if re-analysis is required (backward compatibility)
       if (data.requiresReanalysis && onRerunRequest) {
         onRerunRequest(data.configChanges || {});
       }
       
-      // Check if new visualization is requested
+      // Check if new visualization is requested (backward compatibility)
       if (data.visualizationType && onVisualizationRequest) {
         onVisualizationRequest(data.visualizationType, data.visualizationData);
       }
       
-      // Process the response for ZAIDYN structured data
+      // Process the response - now with Gemini's contextual understanding
       let processedContent = data.response || data.fallbackMessage || getModuleResponse(moduleId, query);
       
       // Check if this is a ZAIDYN structured response (for any field suggestions module)
@@ -385,32 +505,9 @@ export function ModuleChatInterfaceDark({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Sample Questions */}
-      {sampleQuestions.length > 0 && messages.length <= 1 && (
-        <div className="p-4 border-b border-gray-700">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="w-4 h-4 text-blue-400" />
-            <span className="text-sm font-medium text-gray-400">
-              Suggested Questions
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {sampleQuestions.slice(0, 3).map((question, index) => (
-              <button
-                key={index}
-                onClick={() => handleSend(question)}
-                className="text-left p-2 rounded-lg text-sm transition-all hover:scale-105 bg-gray-800 text-gray-300 border border-gray-600 hover:bg-gray-700"
-              >
-                {question}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto space-y-3 p-3">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 p-3">
         <AnimatePresence mode="popLayout">
           {messages.map((message) => (
             <motion.div
@@ -430,7 +527,7 @@ export function ModuleChatInterfaceDark({
               )}
               
               <div 
-                className={`max-w-[80%] px-4 py-2 rounded-xl ${
+                className={`max-w-[80%] px-4 py-2 rounded-xl break-words ${
                   message.role === 'user' ? 'ml-auto' : ''
                 }`}
                 style={{
@@ -449,6 +546,9 @@ export function ModuleChatInterfaceDark({
                         color: appleTheme.colors.text.primary,
                         fontSize: '13px',
                         lineHeight: '1.6',
+                        wordBreak: 'break-word',
+                        overflowWrap: 'break-word',
+                        whiteSpace: 'pre-wrap',
                       }}
                       dangerouslySetInnerHTML={{ 
                         __html: formatMarkdownResponse(message.content) 
@@ -537,6 +637,40 @@ export function ModuleChatInterfaceDark({
 
       {/* Input Area */}
       <div className="p-3 border-t" style={{ borderColor: appleTheme.colors.border.default }}>
+        {/* Suggested Questions */}
+        {sampleQuestions.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {sampleQuestions.slice(0, 3).map((question, index) => (
+              <motion.button
+                key={index}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setInput(question);
+                  // Auto-send for certain questions
+                  if (question.includes('Show') || question.includes('What')) {
+                    setTimeout(() => {
+                      setInput(question);
+                      handleSend();
+                    }, 100);
+                  }
+                }}
+                className="px-3 py-1.5 text-xs rounded-full transition-all"
+                style={{
+                  border: `1px solid ${appleTheme.colors.border.default}`,
+                  backgroundColor: appleTheme.colors.background.tertiary,
+                  color: appleTheme.colors.text.secondary
+                }}
+              >
+                {question}
+              </motion.button>
+            ))}
+          </div>
+        )}
+        
         <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
           <input
             type="text"

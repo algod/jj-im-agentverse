@@ -9,7 +9,14 @@ import { motion } from 'framer-motion';
 import { PHARMA_BARRIERS } from '@/lib/types/pharma';
 import { PerformanceMetricsEngine } from '@/lib/agents/customer-planning/performance-metrics-engine';
 import { PotentialPredictionEngine } from '@/lib/agents/customer-planning/potential-prediction-engine';
-import { MicrosegmentationEngine } from '@/lib/agents/customer-planning/microsegmentation-engine';
+import { useAgenticState } from '@/lib/contexts/AgenticStateContext';
+import { useCustomerPlanningSession } from '@/hooks/useSessionPersistence';
+import { ThresholdSlider } from '@/components/agents/preference/ThresholdSlider';
+import { PresetStrategies } from '@/components/agents/preference/PresetStrategies';
+import { FourPHeatmap } from '@/components/agents/microsegmentation/FourPHeatmap';
+import { SegmentDetailCard } from '@/components/agents/microsegmentation/SegmentDetailCard';
+import { ExecutiveInsights } from '@/components/agents/microsegmentation/ExecutiveInsights';
+import { AnalysisUpdateCard } from './AnalysisUpdateCard';
 import {
   BarChart, Bar, LineChart, Line, PieChart as RePieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -66,50 +73,430 @@ interface CustomerPlanningWorkflowProps {
 }
 
 export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandContext }: CustomerPlanningWorkflowProps) {
+  // Use session persistence
+  const session = useCustomerPlanningSession();
+  
+  // Clear stale session data on mount to prevent quota issues
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const keys = Object.keys(sessionStorage);
+        let cleared = 0;
+        
+        keys.forEach(key => {
+          if (key.includes('customer_planning_') || key.includes('_config')) {
+            try {
+              const data = sessionStorage.getItem(key);
+              if (data) {
+                const parsed = JSON.parse(data);
+                // Remove if older than 30 minutes
+                if (Date.now() - (parsed.timestamp || 0) > 30 * 60 * 1000) {
+                  sessionStorage.removeItem(key);
+                  cleared++;
+                }
+              }
+            } catch (e) {
+              // Remove corrupted data
+              sessionStorage.removeItem(key);
+              cleared++;
+            }
+          }
+        });
+        
+        if (cleared > 0) {
+          console.log(`Cleared ${cleared} stale session entries on mount`);
+        }
+      } catch (error) {
+        console.error('Error during session cleanup:', error);
+      }
+    }
+  }, []);
+  
+  // Use agentic state management - handle optional hook properly
+  let agenticState = null;
+  try {
+    if (typeof useAgenticState !== 'undefined') {
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      agenticState = useAgenticState();
+    }
+  } catch (e) {
+    // Hook not available
+    agenticState = null;
+  }
+  
   // Use props if provided, otherwise fall back to defaults
   const [internalWorkflow, setInternalWorkflow] = useState(workflow || customerPriorityWorkflow);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
   // Removed auto-populate notification
 
-  const [performanceAnalysis, setPerformanceAnalysis] = useState<any>(null);
-  const [selectedKPIs, setSelectedKPIs] = useState<string[]>(['historical_rx_volume', 'historical_market_sales', 'cei_score']);
-  const [performanceData, setPerformanceData] = useState<any>(null);
-  const [potentialAnalysis, setPotentialAnalysis] = useState<any>(null);
-  const [potentialData, setPotentialData] = useState<any>(null);
+  // Initialize states with session data if available
+  const [performanceAnalysis, setPerformanceAnalysis] = useState<any>(() => 
+    session.getModuleState('performance')?.analysis || null
+  );
+  const [selectedKPIs, setSelectedKPIs] = useState<string[]>(() => 
+    session.getModuleState('performance')?.selectedKPIs || 
+    ['historical_rx_volume', 'historical_market_sales', 'cei_score']
+  );
+  const [performanceData, setPerformanceData] = useState<any>(() => 
+    session.getModuleState('performance')?.data || null
+  );
+  const [performanceConfig, setPerformanceConfig] = useState<any>(() => 
+    session.getModuleState('performance')?.config || {
+      kpiIds: ['historical_rx_volume', 'historical_market_sales', 'cei_score'],
+      timeframe: 6,
+      thresholds: {
+        highPerformer: 75,
+        growthPotential: 50,
+        maintain: 25
+      }
+    }
+  );
+  const [potentialAnalysis, setPotentialAnalysis] = useState<any>(() => 
+    session.getModuleState('potential')?.analysis || null
+  );
+  const [potentialData, setPotentialData] = useState<any>(() => 
+    session.getModuleState('potential')?.data || null
+  );
+  
+  // Store persona results from backend
+  const [personaResults, setPersonaResults] = useState<any>(() => 
+    session.getModuleState('persona') || null
+  );
+  
+  // Function to handle backend modifications
+  const applyBackendModification = async (params: any) => {
+    // Backend has already executed the modification
+    // We just need to trigger a refresh to get the updated data
+    if (params.executionResult?.success && params.visualizationUpdates) {
+      // The visualization updates are already in the params
+      // We'll fetch fresh data from backend when generateModuleResults is called
+      console.log('Backend modification applied:', params.executionResult);
+    }
+    
+    // Handle potential module modifications
+    if (currentWorkflow?.steps[currentWorkflow.currentStep]?.module === 'potential') {
+      const intent = params.modifications?.intent || params.executionResult?.action;
+      
+      if (intent === 'analyze_drivers' || intent === 'explain_drivers') {
+        // Check if we have an analysisUpdate from backend
+        if (params.executionResult?.analysisUpdate) {
+          console.log('Received potential analysis update from backend:', params.executionResult.analysisUpdate);
+          setPotentialAnalysisUpdates(prev => {
+            const newUpdates = [...prev, params.executionResult.analysisUpdate];
+            // Keep only last 5 updates to prevent storage overflow
+            return newUpdates.slice(-5);
+          });
+        } else {
+          console.log('Driver analysis handled but no analysisUpdate received');
+        }
+      } else if (intent === 'adjust_model_weights' || intent === 'focus_analysis') {
+        // Handle weight adjustments
+        const result = await handlePotentialConfigUpdate(
+          params.modifications?.focus ? 'focus_analysis' : 'adjust_weights',
+          {
+            depthWeight: params.modifications?.depthWeight,
+            breadthWeight: params.modifications?.breadthWeight,
+            focus: params.modifications?.focus,
+            query: params.modifications?.query
+          }
+        );
+        if (result) {
+          console.log('Model weights updated successfully');
+          // Check if we have an analysisUpdate from backend
+          if (params.executionResult?.analysisUpdate) {
+            setPotentialAnalysisUpdates(prev => {
+              const newUpdates = [...prev, params.executionResult.analysisUpdate];
+              // Keep only last 5 updates to prevent storage overflow
+              return newUpdates.slice(-5);
+            });
+          }
+        }
+      } else if (intent === 'toggle_features' || intent === 'update_features') {
+        // Handle feature toggles
+        const result = await handlePotentialConfigUpdate('toggle_features', {
+          features: params.modifications?.features,
+          query: params.modifications?.query
+        });
+        if (result) {
+          console.log('Features updated successfully');
+          // Check if we have an analysisUpdate from backend
+          if (params.executionResult?.analysisUpdate) {
+            setPotentialAnalysisUpdates(prev => {
+              const newUpdates = [...prev, params.executionResult.analysisUpdate];
+              // Keep only last 5 updates to prevent storage overflow
+              return newUpdates.slice(-5);
+            });
+          }
+        }
+      } else if (intent === 'modify_confidence') {
+        // Handle confidence threshold
+        const result = await handlePotentialConfigUpdate('set_confidence', {
+          threshold: params.modifications?.threshold,
+          query: params.modifications?.query
+        });
+        if (result) {
+          console.log('Confidence threshold updated successfully');
+          // Check if we have an analysisUpdate from backend
+          if (params.executionResult?.analysisUpdate) {
+            setPotentialAnalysisUpdates(prev => {
+              const newUpdates = [...prev, params.executionResult.analysisUpdate];
+              // Keep only last 5 updates to prevent storage overflow
+              return newUpdates.slice(-5);
+            });
+          }
+        }
+      }
+    }
+    
+    // Handle preference module modifications
+    if (params.modifications?.intent === 'adjust_affinity_buckets' && currentWorkflow?.steps[currentWorkflow.currentStep]?.module === 'preference') {
+      // Check if we have an analysisUpdate from backend
+      if (params.executionResult?.analysisUpdate) {
+        console.log('Received preference analysis update from backend:', params.executionResult.analysisUpdate);
+        setPreferenceAnalysisUpdates(prev => {
+          const newUpdates = [...prev, params.executionResult.analysisUpdate];
+          // Keep only last 5 updates to prevent storage overflow
+          return newUpdates.slice(-5);
+        });
+      }
+      
+      // Update thresholds and trigger reanalysis
+      const result = await handlePreferenceConfigUpdate('update_thresholds', {
+        channelThresholds: params.modifications.channelThresholds,
+        contentThresholds: params.modifications.contentThresholds
+      });
+      
+      // The result will be picked up by generateModuleResults
+      if (result) {
+        console.log('Preference thresholds updated successfully');
+      }
+    }
+  };
+  
+  // Helper function to fetch persona results from backend
+  const fetchPersonaResultsFromBackend = async (sessionId: string) => {
+    try {
+      // Fetch barriers from backend MockDataService
+      const response = await fetch(`/api/analytics/barriers?sessionId=${sessionId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch barriers');
+      }
+      const data = await response.json();
+      return data.personaAnalysis;
+    } catch (error) {
+      console.error('Error fetching persona results:', error);
+      // Fallback to default data
+      return {
+        total_hcps: 2847,
+        total_barrier_instances: 6241,
+        avg_barriers_per_hcp: '2.2',
+        barriers_identified: PHARMA_BARRIERS.map((b, i) => ({
+          barrier: b.name,
+          count: [1542, 897, 1289, 1823, 690][i],
+          unique_hcps: [1542, 897, 1289, 1823, 690][i],
+          percentage: [54, 31, 45, 64, 24][i]
+        })),
+        barrier_combinations: [
+          { combination: 'Formulary + Referral', count: 892 },
+          { combination: 'Formulary + Insurance', count: 743 }
+        ],
+        confidence: 85
+      };
+    }
+  };
+  
+  // Potential configuration state for rerun capability
+  const [potentialConfig, setPotentialConfig] = useState<any>(() => 
+    session.getModuleState('potential')?.config || {
+      modelType: 'ensemble',
+      depthWeight: 0.6,
+      breadthWeight: 0.4,
+      barrierImpactWeight: 0.3,
+      performanceWeight: 0.4,
+      minConfidenceThreshold: 0.7,
+      features: {
+        useBarrierProfile: true,
+        usePerformanceHistory: true,
+        useEngagementData: true,
+        useTerritoryFactors: true,
+        useCompetitiveIntel: false
+      }
+    }
+  );
+  const [potentialAnalysisUpdates, setPotentialAnalysisUpdates] = useState<any[]>([]);
+  const [preferenceAnalysisUpdates, setPreferenceAnalysisUpdates] = useState<any[]>([]);
   
   // Preference configuration state for rerun capability
-  const [preferenceConfig, setPreferenceConfig] = useState<any>({
-    analysisMethod: 'hybrid',
-    channelWeights: {
-      field: 0.25,
-      email: 0.20,
-      virtual: 0.15,
-      web: 0.15,
-      digital: 0.15,
-      conference: 0.10
-    },
-    contentWeights: {
-      clinicalData: 0.30,
-      caseStudies: 0.25,
-      guidelines: 0.20,
-      patientResources: 0.15,
-      peerInsights: 0.10
-    },
-    engagementFactors: {
-      recencyWeight: 0.35,
-      frequencyWeight: 0.25,
-      responseRateWeight: 0.25,
-      barrierAlignmentWeight: 0.15
-    },
-    minEngagementThreshold: 3,
-    lookbackMonths: 12
-  });
-  const [preferenceResults, setPreferenceResults] = useState<any>(null);
+  const [preferenceConfig, setPreferenceConfig] = useState<any>(() => 
+    session.getModuleState('preference')?.config || {
+      analysisMethod: 'hybrid',
+      channelWeights: {
+        field: 0.25,
+        email: 0.20,
+        virtual: 0.15,
+        web: 0.15,
+        digital: 0.15,
+        conference: 0.10
+      },
+      contentWeights: {
+        clinicalData: 0.30,
+        caseStudies: 0.25,
+        guidelines: 0.20,
+        patientResources: 0.15,
+        peerInsights: 0.10
+      },
+      engagementFactors: {
+        recencyWeight: 0.35,
+        frequencyWeight: 0.25,
+        responseRateWeight: 0.25,
+        barrierAlignmentWeight: 0.15
+      },
+      minEngagementThreshold: 3,
+      lookbackMonths: 12,
+      channelThresholds: { low: 40, high: 70 },
+      contentThresholds: { low: 40, high: 70 }
+    }
+  );
+  const [preferenceResults, setPreferenceResults] = useState<any>(() => 
+    session.getModuleState('preference')?.results || null
+  );
+  const [preferenceThresholds, setPreferenceThresholds] = useState<any>(() =>
+    session.getModuleState('preference')?.thresholds || {
+      channels: { low: 40, high: 70 },
+      content: { low: 40, high: 70 }
+    }
+  );
+  const [activePreset, setActivePreset] = useState<string | null>(() =>
+    session.getModuleState('preference')?.activePreset || null
+  );
+
+  // Clean up old session data on mount to prevent accumulation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    try {
+      const keys = Object.keys(sessionStorage);
+      let cleaned = 0;
+      
+      keys.forEach(key => {
+        if (key.includes('customer_planning_session')) {
+          try {
+            const data = sessionStorage.getItem(key);
+            if (data) {
+              const parsed = JSON.parse(data);
+              // Check if it contains large prediction arrays
+              if (parsed.data?.analysis?.predictions?.length > 100) {
+                sessionStorage.removeItem(key);
+                cleaned++;
+              }
+            }
+          } catch (e) {
+            // Remove corrupted data
+            if (key.includes('potential')) {
+              sessionStorage.removeItem(key);
+              cleaned++;
+            }
+          }
+        }
+      });
+      
+      if (cleaned > 0) {
+        console.log(`Cleaned ${cleaned} old session entries with large data`);
+      }
+    } catch (error) {
+      console.error('Error cleaning session storage:', error);
+    }
+  }, []); // Run only on mount
+
+  // Save states to session storage when they change
+  useEffect(() => {
+    if (performanceAnalysis || performanceData || performanceConfig) {
+      // Optimize performance data before saving
+      const dataToSave = {
+        analysis: performanceAnalysis ? {
+          segments: performanceAnalysis.segments?.slice(0, 5),
+          insights: performanceAnalysis.insights?.slice(0, 5),
+          totalHCPs: performanceAnalysis.totalHCPs,
+          selectedKPIs: performanceAnalysis.selectedKPIs
+        } : performanceAnalysis,
+        data: performanceData,
+        config: performanceConfig,
+        selectedKPIs: selectedKPIs?.slice(0, 10) // Limit KPIs saved
+      };
+      
+      try {
+        const dataSize = JSON.stringify(dataToSave).length;
+        if (dataSize < 500000) { // Only save if under 500KB
+          session.saveModuleState('performance', dataToSave);
+        } else {
+          console.warn(`Performance module data too large (${Math.round(dataSize/1024)}KB), skipping SessionStorage save`);
+        }
+      } catch (e) {
+        console.error('Error saving performance module state:', e);
+      }
+    }
+  }, [performanceAnalysis, performanceData, performanceConfig, selectedKPIs]);
+
+  useEffect(() => {
+    if (potentialAnalysis || potentialData || potentialConfig) {
+      // Extract only essential summary data, not full predictions which can be very large
+      const summaryAnalysis = potentialAnalysis ? {
+        totalOpportunity: potentialAnalysis.totalOpportunity,
+        avgConfidence: potentialAnalysis.avgConfidence,
+        modelMetrics: potentialAnalysis.modelMetrics,
+        insights: potentialAnalysis.insights?.slice(0, 5), // Keep only first 5 insights
+        segments: potentialAnalysis.segments?.slice(0, 5), // Keep only first 5 segments
+        // Exclude predictions array - it contains 2,847 HCP records which is too large
+        // Exclude scatterData array - also too large
+      } : null;
+      
+      // Check data size before saving (SessionStorage has 5-10MB limit)
+      const dataToSave = {
+        analysis: summaryAnalysis,
+        data: potentialData,
+        config: potentialConfig
+      };
+      
+      try {
+        const dataSize = JSON.stringify(dataToSave).length;
+        if (dataSize < 500000) { // Only save if under 500KB
+          session.saveModuleState('potential', dataToSave);
+        } else {
+          console.warn(`Potential module data too large (${Math.round(dataSize/1024)}KB), skipping SessionStorage save`);
+        }
+      } catch (e) {
+        console.error('Error saving potential module state:', e);
+      }
+    }
+  }, [potentialAnalysis, potentialData, potentialConfig]);
+
+  useEffect(() => {
+    if (preferenceConfig || preferenceResults || preferenceThresholds || activePreset) {
+      session.saveModuleState('preference', {
+        config: preferenceConfig,
+        results: preferenceResults,
+        thresholds: preferenceThresholds,
+        activePreset: activePreset
+      });
+    }
+  }, [preferenceConfig, preferenceResults, preferenceThresholds, activePreset]);
+
+
+  useEffect(() => {
+    if (personaResults) {
+      session.saveModuleState('persona', personaResults);
+    }
+  }, [personaResults]);
 
   // Load performance data when needed
   useEffect(() => {
     const loadPerformanceData = async () => {
+      // Skip if we already have data from session
+      if (performanceData && performanceAnalysis) {
+        return;
+      }
+      
       try {
         const engine = PerformanceMetricsEngine.getInstance();
         const analysis = await engine.analyzePerformance({
@@ -144,17 +531,26 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
   // Load potential prediction data when needed
   useEffect(() => {
     const loadPotentialData = async () => {
+      // Skip if we already have data from session
+      if (potentialData && potentialAnalysis) {
+        return;
+      }
+      
       try {
         const engine = PotentialPredictionEngine.getInstance();
         const analysis = await engine.analyzePotential();
         
         setPotentialAnalysis(analysis);
+        // Calculate actual depth and breadth TRx from predictions
+        const depthTRx = analysis.predictions.reduce((sum: number, p: any) => sum + (p.depthOpportunity.potentialTRx || 0), 0);
+        const breadthTRx = analysis.predictions.reduce((sum: number, p: any) => sum + (p.breadthOpportunity.potentialTRx || 0), 0);
+        
         setPotentialData({
           opportunity_data: [
-            { name: 'Depth', value: analysis.segments.reduce((sum, s) => sum + s.avgDepthScore, 0) * 1000, color: '#8B5CF6' },
-            { name: 'Breadth', value: analysis.segments.reduce((sum, s) => sum + s.avgBreadthScore, 0) * 1000, color: '#3B82F6' }
+            { name: 'Depth', value: depthTRx, color: '#8B5CF6' },
+            { name: 'Breadth', value: breadthTRx, color: '#3B82F6' }
           ],
-          total_opportunity: `$${(analysis.totalOpportunity / 1000).toFixed(0)}K`,
+          total_opportunity: `${analysis.totalOpportunity.toLocaleString()} TRx`,
           model_accuracy: Math.round(analysis.modelMetrics.accuracy * 100),
           high_opportunity_hcps: analysis.segments.reduce((sum, s) => sum + s.hcpCount, 0),
           scatter_data: analysis.scatterData,
@@ -166,13 +562,13 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         });
       } catch (error) {
         console.error('Potential prediction analysis error:', error);
-        // Fallback to mock data
+        // Fallback to mock data with TRx units
         setPotentialData({
           opportunity_data: [
-            { name: 'Depth', value: 285000, color: '#8B5CF6' },
-            { name: 'Breadth', value: 142000, color: '#3B82F6' }
+            { name: 'Depth', value: 125000, color: '#8B5CF6' },
+            { name: 'Breadth', value: 160000, color: '#3B82F6' }
           ],
-          total_opportunity: '$427K',
+          total_opportunity: '285,000 TRx',
           model_accuracy: 94,
           high_opportunity_hcps: 423,
           scatter_data: generateScatterData(),
@@ -184,9 +580,23 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     loadPotentialData();
   }, []);
 
-  const generateModuleResults = async (moduleId: string) => {
+  const generateModuleResults = async (moduleId: string): Promise<any> => {
+    // Load persona data from backend
+    if (moduleId === 'persona') {
+      // Fetch fresh results from backend with current session
+      const sessionId = currentWorkflow?.id || 'demo-session';
+      const results = await fetchPersonaResultsFromBackend(sessionId);
+      setPersonaResults(results);
+      return results;
+    }
+    
     // Load preference data with comprehensive analysis
     if (moduleId === 'preference') {
+      // If we have recently updated results from handlePreferenceConfigUpdate, return those
+      if (preferenceResults && preferenceResults.channel_effectiveness) {
+        return preferenceResults;
+      }
+      
       try {
         // Call API instead of using engine directly
         const response = await fetch('/api/agents/customer-planning/preference', {
@@ -290,136 +700,179 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     // Load microsegmentation data
     if (moduleId === 'microsegmentation') {
       try {
-        const engine = MicrosegmentationEngine.getInstance();
-        const analysis = await engine.analyzeMicrosegmentation();
+        // Call API instead of using engine directly
+        const response = await fetch('/api/agents/customer-planning/microsegmentation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'analyze',
+            sessionId: currentWorkflow?.id || 'demo-session'
+          })
+        });
         
-        // Format for display
+        if (!response.ok) {
+          throw new Error('Failed to analyze microsegmentation');
+        }
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+          throw new Error(result.error || 'Analysis failed');
+        }
+        
+        const analysis = result.data;
+        
+        // Ensure all 5 segments are represented in the distribution
+        const allSegments = ['Champions', 'Growers', 'Converters', 'Maintainers', 'Defenders'];
+        const segmentMap = new Map(analysis.segmentDistribution.map((s: any) => [s.name, s.value]));
+        
+        const completeDistribution = allSegments.map(name => ({
+          name,
+          value: segmentMap.get(name) || 0
+        }));
+        
+        // Format for display with full segment details
         return {
           segments_created: analysis.strategicSegments.length,
-          options: analysis.strategyOptions.map(opt => ({
+          segments: analysis.strategicSegments, // Full segment data for detail cards
+          options: analysis.strategyOptions.map((opt: any) => ({
             name: opt.name,
             impact: opt.expectedImpact.growth,
             priority_hcps: opt.totalHCPs,
             color: opt.name === 'Growth Focus' ? '#10B981' : 
-                   opt.name === 'Efficiency Focus' ? '#3B82F6' : '#F59E0B'
+                   opt.name === 'Efficiency Focus' ? '#3B82F6' : '#F59E0B',
+            expectedImpact: opt.expectedImpact,
+            resourceAllocation: opt.resourceAllocation
           })),
           recommendation: `${analysis.recommendedStrategy.name} strategy recommended`,
-          segment_distribution: analysis.segmentDistribution.map(s => ({
-            name: s.name,
-            value: s.value
-          })),
+          recommendedStrategy: analysis.recommendedStrategy,
+          segment_distribution: completeDistribution,
           fourPAnalysis: analysis.fourPAnalysis,
           insights: analysis.insights,
-          confidence: Math.round(analysis.analysisConfidence * 100)
+          confidence: Math.round(analysis.analysisConfidence * 100),
+          totalOpportunity: analysis.strategicSegments.reduce((sum: number, s: any) => 
+            sum + (s.expectedOutcomes?.revenueImpact || 0), 0
+          )
         };
       } catch (error) {
         console.error('Error loading microsegmentation data:', error);
+        // Return fallback data with full segment details
+        return {
+          segments_created: 5,
+          segments: [
+            {
+              id: 'champions',
+              name: 'Champions',
+              hcpCount: 423,
+              avgFourPScores: { persona: 85, performance: 90, potential: 88, preference: 82, composite: 86 },
+              characteristics: ['High performers', 'Brand advocates', 'Early adopters'],
+              targetedBarriers: ['B001', 'B004'],
+              recommendedChannels: ['Field', 'Conference', 'Peer Programs'],
+              expectedOutcomes: { revenueImpact: 25000000, rxGrowth: 45, marketShareGain: 12, timeToImpact: 6 },
+              resourceRequirements: { budget: 5000000, fieldFTE: 15, digitalResources: 200 },
+              topHCPs: []
+            },
+            {
+              id: 'growers',
+              name: 'Growers',
+              hcpCount: 567,
+              avgFourPScores: { persona: 72, performance: 55, potential: 85, preference: 68, composite: 70 },
+              characteristics: ['High potential', 'Increasing adoption', 'Receptive to education'],
+              targetedBarriers: ['B002', 'B005'],
+              recommendedChannels: ['Field', 'Virtual', 'Email'],
+              expectedOutcomes: { revenueImpact: 18000000, rxGrowth: 35, marketShareGain: 8, timeToImpact: 9 },
+              resourceRequirements: { budget: 3500000, fieldFTE: 10, digitalResources: 150 },
+              topHCPs: []
+            }
+          ],
+          options: [
+            { name: 'Growth Focus', impact: '+45%', priority_hcps: 423, color: '#10B981' },
+            { name: 'Efficiency Focus', impact: '+32%', priority_hcps: 500, color: '#3B82F6' },
+            { name: 'Balanced Approach', impact: '+28%', priority_hcps: 650, color: '#F59E0B' }
+          ],
+          recommendation: 'Growth Focus strategy recommended',
+          recommendedStrategy: { name: 'Growth Focus', expectedImpact: { roi: 3.2 } },
+          segment_distribution: [
+            { name: 'Champions', value: 423 },
+            { name: 'Growers', value: 567 },
+            { name: 'Converters', value: 445 },
+            { name: 'Maintainers', value: 892 },
+            { name: 'Defenders', value: 520 }
+          ],
+          fourPAnalysis: { dominantFactor: 'Potential', balanceScore: 75, correlations: {} },
+          insights: ['High growth opportunity identified', '45% of HCPs show strong potential'],
+          confidence: 85,
+          totalOpportunity: 43000000
+        };
       }
     }
     
+    // Always load fresh performance data from backend
+    if (moduleId === 'performance') {
+      try {
+        console.log('[generateModuleResults] Fetching fresh performance data from backend...');
+        const response = await fetch('/api/agents/customer-planning/performance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'analyze',
+            config: performanceConfig,
+            sessionId: currentWorkflow?.id || 'demo-session'
+          })
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          const analysis = result.data;
+          
+          console.log('[generateModuleResults] Performance API returned:', {
+            segments: analysis.segments?.map((s: any) => ({ name: s.name, count: s.count })),
+            totalHCPs: analysis.totalHCPs,
+            kpiCount: analysis.selectedKPIs?.filter((k: any) => k.enabled).length
+          });
+          
+          // Update state
+          setPerformanceAnalysis(analysis);
+          const formattedData = {
+            segments: analysis.segments,
+            kpis: analysis.selectedKPIs.filter((k: any) => k.enabled).map((k: any) => k.name),
+            selectedKPIs: analysis.selectedKPIs,
+            trend_data: analysis.trendData,
+            insights: analysis.insights,
+            confidence: analysis.analysisConfidence,
+            totalHCPs: analysis.totalHCPs
+          };
+          setPerformanceData(formattedData);
+          
+          // Return the fresh data immediately
+          return formattedData;
+        } else {
+          console.error('[generateModuleResults] Performance API failed:', response.status);
+          // Return null to show loading state rather than stale data
+          return null;
+        }
+      } catch (error) {
+        console.error('Error loading performance data:', error);
+        // Return null to show loading state rather than stale data
+        return null;
+      }
+    }
+    
+    // Default results for other modules
     const results: Record<string, any> = {
-      persona: {
-        total_hcps: 2847,
-        total_barrier_instances: 6241, // Total HCP-barrier associations
-        avg_barriers_per_hcp: 2.2,
-        barriers_identified: [
-          { barrier: PHARMA_BARRIERS[3].name, count: 1823, unique_hcps: 1823, percentage: 64 }, // B004: Formulary
-          { barrier: PHARMA_BARRIERS[0].name, count: 1542, unique_hcps: 1542, percentage: 54 }, // B001: Referral
-          { barrier: PHARMA_BARRIERS[2].name, count: 1289, unique_hcps: 1289, percentage: 45 }, // B003: Insurance
-          { barrier: PHARMA_BARRIERS[1].name, count: 897, unique_hcps: 897, percentage: 31 },   // B002: Side Effects
-          { barrier: PHARMA_BARRIERS[4].name, count: 690, unique_hcps: 690, percentage: 24 }    // B005: Diagnostic
-        ],
-        barrier_combinations: [
-          { combination: 'Formulary + Referral', count: 892 },
-          { combination: 'Formulary + Insurance', count: 756 },
-          { combination: 'Referral + Side Effects', count: 423 }
-        ],
-        confidence: 89
-      },
-      performance: performanceData || {
-        segments: [
-          { 
-            name: 'High Performers', 
-            count: 423, 
-            avgScore: 85,
-            kpiBreakdown: {
-              'historical_rx_volume': 85,
-              'historical_market_sales': 78,
-              'cei_score': 88
-            },
-            topHCPs: [
-              { id: 'HCP-001', name: 'Dr. Johnson', score: 95, territory: 'North' },
-              { id: 'HCP-002', name: 'Dr. Smith', score: 92, territory: 'North' },
-              { id: 'HCP-003', name: 'Dr. Williams', score: 89, territory: 'East' }
-            ]
-          },
-          { 
-            name: 'Growth Potential', 
-            count: 892, 
-            avgScore: 65,
-            kpiBreakdown: {
-              'historical_rx_volume': 65,
-              'historical_market_sales': 58,
-              'cei_score': 72
-            },
-            topHCPs: [
-              { id: 'HCP-101', name: 'Dr. Brown', score: 72, territory: 'South' },
-              { id: 'HCP-102', name: 'Dr. Davis', score: 70, territory: 'West' },
-              { id: 'HCP-103', name: 'Dr. Miller', score: 68, territory: 'South' }
-            ]
-          },
-          { 
-            name: 'Maintain', 
-            count: 1532, 
-            avgScore: 45,
-            kpiBreakdown: {
-              'historical_rx_volume': 45,
-              'historical_market_sales': 38,
-              'cei_score': 48
-            },
-            topHCPs: [
-              { id: 'HCP-201', name: 'Dr. Wilson', score: 52, territory: 'East' },
-              { id: 'HCP-202', name: 'Dr. Moore', score: 50, territory: 'North' },
-              { id: 'HCP-203', name: 'Dr. Taylor', score: 48, territory: 'West' }
-            ]
-          }
-        ],
-        kpis: ['Product Prescription Volume', 'Market Prescription Volume', 'Customer Engagement Index'],
-        selectedKPIs: [
-          { id: 'historical_rx_volume', name: 'Historical Product Prescription Volume', enabled: true, weight: 0.34, unit: 'number', higherIsBetter: true, isLagging: true },
-          { id: 'historical_market_sales', name: 'Market Prescription Volume', enabled: true, weight: 0.33, unit: 'number', higherIsBetter: true, isLagging: true },
-          { id: 'cei_score', name: 'Customer Engagement Index', enabled: true, weight: 0.33, unit: 'index', higherIsBetter: true, isLagging: true }
-        ],
-        trend_data: [
-          { month: 'Jan', product_rx_volume: 120, market_rx_volume: 85, cei_score: 72, market_share: 14.1 },
-          { month: 'Feb', product_rx_volume: 135, market_rx_volume: 89, cei_score: 74, market_share: 15.2 },
-          { month: 'Mar', product_rx_volume: 145, market_rx_volume: 92, cei_score: 76, market_share: 15.8 },
-          { month: 'Apr', product_rx_volume: 162, market_rx_volume: 98, cei_score: 78, market_share: 16.6 },
-          { month: 'May', product_rx_volume: 178, market_rx_volume: 102, cei_score: 80, market_share: 17.5 },
-          { month: 'Jun', product_rx_volume: 195, market_rx_volume: 108, cei_score: 82, market_share: 18.1 }
-        ],
-        insights: [
-          '**423 High Performers** (15% of universe) generated highest historical sales with 85% performance score',
-          '**892 HCPs** showed consistent engagement (CEI > 70) but lower sales conversion in past 12 months',
-          'Customer Engagement Index correlates strongly with prescription volume (r=0.72) based on 24-month analysis',
-          'HCPs with >80% claims approval rate generated 2.3x higher prescription volume historically'
-        ],
-        confidence: 89,
-        totalHCPs: 2847
-      },
       potential: potentialData || {
         opportunity_data: [
-          { name: 'Depth', value: 285000, color: '#8B5CF6' },
-          { name: 'Breadth', value: 142000, color: '#3B82F6' }
+          { name: 'Depth', value: 125000, color: '#8B5CF6' },
+          { name: 'Breadth', value: 160000, color: '#3B82F6' }
         ],
-        total_opportunity: '$427K',
+        total_opportunity: '285,000 TRx',
         model_accuracy: 94,
         high_opportunity_hcps: 423,
         scatter_data: generateScatterData(),
         confidence: 91
       },
-      preference: null, // Will be loaded dynamically from PreferenceMappingEngine
-      microsegmentation: {
+      preference: null,
+      microsegmentation: potentialData ? {
         segments_created: 5,
         options: [
           { name: 'Growth Focus', impact: '+45%', priority_hcps: 423, color: '#10B981' },
@@ -434,12 +887,278 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
           { name: 'Maintainers', value: 892 },
           { name: 'Defenders', value: 520 }
         ]
-      }
+      } : null
     };
 
     return results[moduleId];
   };
 
+  // Handle potential configuration updates from chat interface
+  const handlePotentialConfigUpdate = async (configType: string, data?: any) => {
+    let newConfig = { ...potentialConfig };
+    
+    switch (configType) {
+      case 'adjust_weights':
+        // Modify depth/breadth balance
+        if (data?.depthWeight !== undefined && data?.breadthWeight !== undefined) {
+          newConfig.depthWeight = data.depthWeight;
+          newConfig.breadthWeight = data.breadthWeight;
+        }
+        break;
+        
+      case 'toggle_features':
+        // Enable/disable feature sets
+        if (data?.features) {
+          newConfig.features = { ...newConfig.features, ...data.features };
+        }
+        break;
+        
+      case 'set_confidence':
+        // Update confidence threshold
+        if (data?.threshold !== undefined) {
+          newConfig.minConfidenceThreshold = data.threshold;
+        }
+        break;
+        
+      case 'focus_analysis':
+        // Quick presets for depth/breadth/balanced focus
+        if (data?.focus === 'depth') {
+          newConfig.depthWeight = 0.8;
+          newConfig.breadthWeight = 0.2;
+        } else if (data?.focus === 'breadth') {
+          newConfig.depthWeight = 0.2;
+          newConfig.breadthWeight = 0.8;
+        } else {
+          newConfig.depthWeight = 0.5;
+          newConfig.breadthWeight = 0.5;
+        }
+        break;
+        
+      case 'analyze_drivers':
+        // This is a read-only analysis, no config change needed
+        // Just generate the driver analysis visualization
+        try {
+          const engine = PotentialPredictionEngine.getInstance();
+          const depthDrivers = engine.getTopDriversAnalysis('depth', potentialConfig);
+          const breadthDrivers = engine.getTopDriversAnalysis('breadth', potentialConfig);
+          
+          const analysisUpdate = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            query: data?.query || "What are the top drivers of depth and breadth prediction?",
+            summary: {
+              title: "Prediction Driver Analysis",
+              narrative: "Feature importance analysis reveals key factors driving opportunity predictions based on current model configuration",
+              metrics: {
+                before: {},
+                after: {
+                  topDepthDriver: depthDrivers[0]?.driver || 'Historical Rx Volume',
+                  topBreadthDriver: breadthDrivers[0]?.driver || 'Territory Penetration',
+                  depthWeight: Math.round(potentialConfig.depthWeight * 100) + '%',
+                  breadthWeight: Math.round(potentialConfig.breadthWeight * 100) + '%'
+                }
+              }
+            },
+            visualizations: [
+              {
+                type: 'radar',
+                title: 'Depth Prediction Drivers',
+                data: depthDrivers.slice(0, 5).map(d => ({
+                  kpi: d.driver.length > 15 ? d.driver.substring(0, 15) + '...' : d.driver,
+                  weight: Math.round(d.impact),
+                  fullName: d.driver
+                }))
+              },
+              {
+                type: 'radar',
+                title: 'Breadth Prediction Drivers',
+                data: breadthDrivers.slice(0, 5).map(d => ({
+                  kpi: d.driver.length > 15 ? d.driver.substring(0, 15) + '...' : d.driver,
+                  weight: Math.round(d.impact),
+                  fullName: d.driver
+                }))
+              }
+            ],
+            insights: [
+              `Depth predictions rely heavily on ${depthDrivers[0]?.driver} (${Math.round(depthDrivers[0]?.impact)}% weight)`,
+              `Breadth predictions prioritize ${breadthDrivers[0]?.driver} (${Math.round(breadthDrivers[0]?.impact)}% weight)`,
+              depthDrivers[0]?.description || 'Historical performance drives depth opportunities',
+              breadthDrivers[0]?.description || 'Market dynamics drive breadth opportunities'
+            ]
+          };
+          
+          setPotentialAnalysisUpdates(prev => {
+            const newUpdates = [...prev, analysisUpdate];
+            // Keep only last 5 updates to prevent storage overflow
+            return newUpdates.slice(-5);
+          });
+          return analysisUpdate;
+        } catch (error) {
+          console.error('Failed to analyze drivers:', error);
+          return null;
+        }
+        
+      case 'custom':
+        // Custom configuration update
+        if (data) {
+          newConfig = { ...newConfig, ...data };
+        }
+        break;
+        
+      default:
+        break;
+    }
+    
+    // Only update config and rerun if there was an actual config change
+    if (configType !== 'analyze_drivers') {
+      // Update configuration
+      setPotentialConfig(newConfig);
+      
+      // Rerun analysis with new configuration via API
+      try {
+        const response = await fetch('/api/agents/customer-planning/potential', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            action: 'rerun',
+            config: newConfig,
+            sessionId: currentWorkflow?.id || 'demo-session'
+          })
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to rerun potential analysis');
+        }
+        
+        const result = await response.json();
+        const analysis = result.data;
+        
+        // Update potential data with new analysis
+        setPotentialAnalysis(analysis);
+        
+        // Calculate actual depth and breadth TRx from predictions
+        const depthTRx = analysis.predictions.reduce((sum: number, p: any) => sum + (p.depthOpportunity.potentialTRx || 0), 0);
+        const breadthTRx = analysis.predictions.reduce((sum: number, p: any) => sum + (p.breadthOpportunity.potentialTRx || 0), 0);
+        
+        setPotentialData({
+          opportunity_data: [
+            { name: 'Depth', value: depthTRx, color: '#8B5CF6' },
+            { name: 'Breadth', value: breadthTRx, color: '#3B82F6' }
+          ],
+          total_opportunity: `${analysis.totalOpportunity.toLocaleString()} TRx`,
+          model_accuracy: Math.round(analysis.modelMetrics.accuracy * 100),
+          high_opportunity_hcps: analysis.segments.reduce((sum: number, s: any) => sum + s.hcpCount, 0),
+          scatter_data: analysis.scatterData,
+          segments: analysis.segments,
+          insights: analysis.insights,
+          confidence: Math.round(analysis.avgConfidence * 100),
+          predictions: analysis.predictions,
+          modelMetrics: analysis.modelMetrics
+        });
+        
+        // Create an analysis update card for the configuration change
+        const analysisUpdate = {
+          id: Date.now().toString(),
+          timestamp: new Date().toISOString(),
+          query: data?.query || `Configuration updated: ${configType}`,
+          summary: {
+            title: configType === 'adjust_weights' ? "Model Weights Adjusted" :
+                   configType === 'toggle_features' ? "Feature Configuration Updated" :
+                   configType === 'set_confidence' ? "Confidence Threshold Updated" :
+                   configType === 'focus_analysis' ? `Analysis Focused on ${data?.focus || 'balanced'} opportunities` :
+                   "Configuration Updated",
+            narrative: configType === 'adjust_weights' ? 
+              `Depth weight adjusted to ${Math.round(newConfig.depthWeight * 100)}%, breadth weight to ${Math.round(newConfig.breadthWeight * 100)}%` :
+              configType === 'focus_analysis' ?
+              `Model refocused to prioritize ${data?.focus || 'balanced'} opportunity identification` :
+              "Model configuration updated and analysis rerun with new parameters",
+            metrics: {
+              before: {
+                depthWeight: Math.round(potentialConfig.depthWeight * 100),
+                breadthWeight: Math.round(potentialConfig.breadthWeight * 100),
+                totalOpportunity: potentialData?.total_opportunity || '0 TRx',
+                highOpportunityHCPs: potentialData?.high_opportunity_hcps || 0
+              },
+              after: {
+                depthWeight: Math.round(newConfig.depthWeight * 100),
+                breadthWeight: Math.round(newConfig.breadthWeight * 100),
+                totalOpportunity: `${analysis.totalOpportunity.toLocaleString()} TRx`,
+                highOpportunityHCPs: analysis.segments.reduce((sum: number, s: any) => sum + s.hcpCount, 0)
+              }
+            }
+          },
+          visualizations: [
+            {
+              type: 'comparison',
+              title: 'Configuration Impact',
+              data: [
+                {
+                  label: 'Total Opportunity',
+                  before: potentialData?.total_opportunity || '0 TRx',
+                  after: `${analysis.totalOpportunity.toLocaleString()} TRx`,
+                  change: Math.round(((analysis.totalOpportunity - parseInt(potentialData?.total_opportunity?.replace(/[^0-9]/g, '') || '0')) / 
+                    Math.max(parseInt(potentialData?.total_opportunity?.replace(/[^0-9]/g, '') || '1'), 1)) * 100)
+                },
+                {
+                  label: 'High Opportunity HCPs',
+                  before: potentialData?.high_opportunity_hcps || 0,
+                  after: analysis.segments.reduce((sum: number, s: any) => sum + s.hcpCount, 0),
+                  change: Math.round(((analysis.segments.reduce((sum: number, s: any) => sum + s.hcpCount, 0) - 
+                    (potentialData?.high_opportunity_hcps || 0)) / (potentialData?.high_opportunity_hcps || 1)) * 100)
+                },
+                {
+                  label: 'Model Confidence',
+                  before: potentialData?.confidence || 0,
+                  after: Math.round(analysis.avgConfidence * 100),
+                  change: Math.round((Math.round(analysis.avgConfidence * 100) - (potentialData?.confidence || 0)))
+                },
+                {
+                  label: 'Depth Focus',
+                  before: Math.round(potentialConfig.depthWeight * 100) + '%',
+                  after: Math.round(newConfig.depthWeight * 100) + '%',
+                  change: Math.round((newConfig.depthWeight - potentialConfig.depthWeight) * 100)
+                }
+              ]
+            }
+          ],
+          insights: analysis.insights.slice(0, 4),
+          impact: {
+            positive: [
+              configType === 'adjust_weights' && newConfig.depthWeight > 0.6 ? 
+                "Model optimized for maximizing prescription depth per patient" :
+                configType === 'adjust_weights' && newConfig.breadthWeight > 0.6 ?
+                "Model optimized for new patient acquisition opportunities" :
+                "Balanced approach to depth and breadth opportunities",
+              `${analysis.segments[0].hcpCount} HCPs identified in highest opportunity segment`
+            ].filter(Boolean),
+            considerations: [
+              configType === 'adjust_weights' && newConfig.depthWeight > 0.7 ?
+                "Strong depth focus may miss breadth expansion opportunities" :
+                configType === 'adjust_weights' && newConfig.breadthWeight > 0.7 ?
+                "Strong breadth focus may overlook deepening existing relationships" :
+                null
+            ].filter(Boolean)
+          }
+        };
+        
+        setPotentialAnalysisUpdates(prev => {
+          const newUpdates = [...prev, analysisUpdate];
+          // Keep only last 5 updates to prevent storage overflow
+          return newUpdates.slice(-5);
+        });
+        
+        // Return updated results for display
+        return {
+          ...analysis,
+          analysisUpdate
+        };
+      } catch (error) {
+        console.error('Failed to update potential configuration:', error);
+        return null;
+      }
+    }
+  };
+  
   // Handle preference configuration updates from chat interface
   const handlePreferenceConfigUpdate = async (configType: string, data?: any) => {
     let newConfig = { ...preferenceConfig };
@@ -455,6 +1174,9 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
           virtual: 0.10,
           conference: 0.05
         };
+        newConfig.channelThresholds = { low: 30, high: 60 };
+        newConfig.contentThresholds = { low: 35, high: 65 };
+        setActivePreset('digital-first');
         break;
         
       case 'field_priority':
@@ -467,6 +1189,9 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
           digital: 0.10,
           conference: 0.05
         };
+        newConfig.channelThresholds = { low: 40, high: 75 };
+        newConfig.contentThresholds = { low: 40, high: 70 };
+        setActivePreset('field-priority');
         break;
         
       case 'barrier_optimized':
@@ -477,11 +1202,40 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
           frequencyWeight: 0.20,
           responseRateWeight: 0.15
         };
+        setActivePreset('balanced');
+        break;
+        
+      case 'update_thresholds':
+        if (data?.channelThresholds) {
+          newConfig.channelThresholds = data.channelThresholds;
+          setPreferenceThresholds((prev: any) => ({ ...prev, channels: data.channelThresholds }));
+        }
+        if (data?.contentThresholds) {
+          newConfig.contentThresholds = data.contentThresholds;
+          setPreferenceThresholds((prev: any) => ({ ...prev, content: data.contentThresholds }));
+        }
+        break;
+        
+      case 'apply_preset':
+        if (data?.preset) {
+          newConfig = { 
+            ...newConfig, 
+            ...data.preset.config,
+            channelThresholds: data.preset.channelThresholds,
+            contentThresholds: data.preset.contentThresholds
+          };
+          setActivePreset(data.preset.id);
+          setPreferenceThresholds({
+            channels: data.preset.channelThresholds,
+            content: data.preset.contentThresholds
+          });
+        }
         break;
         
       case 'custom':
         if (data) {
           newConfig = { ...newConfig, ...data };
+          setActivePreset(null);
         }
         break;
         
@@ -531,22 +1285,117 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
       // Store results
       setPreferenceResults(transformedAnalysis);
       
-      // Return updated results for display
-      return {
-        channels: transformedAnalysis.channelEffectiveness,
-        content_preferences: transformedAnalysis.contentEffectiveness,
-        optimal_frequency: transformedAnalysis.optimalMix.frequency,
-        optimal_channel_mix: transformedAnalysis.optimalMix.channels,
-        optimal_sequencing: transformedAnalysis.optimalMix.sequencing,
-        segments: transformedAnalysis.segments,
-        insights: transformedAnalysis.insights,
+      // Format results for immediate visualization refresh
+      const updatedResults = {
+        channel_effectiveness: analysis.channel_effectiveness || analysis.channelEffectiveness,
+        content_effectiveness: analysis.content_effectiveness || analysis.contentEffectiveness,
+        frequency_distribution: analysis.frequency_distribution || analysis.frequencyDistribution,
+        collaborative_insights: analysis.collaborative_insights || analysis.collaborativeInsights,
+        optimal_mix: analysis.optimal_mix || analysis.optimalMix,
+        segments: analysis.segments,
+        sampleProfiles: analysis.sampleProfiles,
+        insights: analysis.insights,
         confidence: analysis.confidence || 85,
         configuration: newConfig,
-        totalHCPs: analysis.totalHCPs || 0
+        totalHCPs: analysis.totalHCPs || 2847
       };
+      
+      // Store the updated results so they can be returned by generateModuleResults
+      setPreferenceResults(updatedResults);
+      
+      // Return updated results for display
+      return updatedResults;
     } catch (error) {
       console.error('Failed to update preference configuration:', error);
       // toast.error('Failed to update preference configuration');
+      return null;
+    }
+  };
+
+  // Handle performance configuration updates from chat interface
+  const handlePerformanceConfigUpdate = async (configType: string, data?: any) => {
+    let newConfig = { ...performanceConfig };
+    
+    switch (configType) {
+      case 'add_kpi':
+        // Add a new KPI to the configuration
+        if (data?.kpiId && !newConfig.kpiIds.includes(data.kpiId)) {
+          newConfig.kpiIds.push(data.kpiId);
+        }
+        break;
+        
+      case 'remove_kpi':
+        // Remove a KPI from the configuration
+        if (data?.kpiId) {
+          newConfig.kpiIds = newConfig.kpiIds.filter((id: string) => id !== data.kpiId);
+        }
+        break;
+        
+      case 'adjust_thresholds':
+        // Adjust segmentation thresholds
+        if (data?.thresholds) {
+          newConfig.thresholds = { ...newConfig.thresholds, ...data.thresholds };
+        }
+        break;
+        
+      case 'custom':
+        // Custom configuration update
+        if (data) {
+          newConfig = { ...newConfig, ...data };
+        }
+        break;
+        
+      default:
+        break;
+    }
+    
+    // Update configuration
+    setPerformanceConfig(newConfig);
+    
+    // Rerun analysis with new configuration via API
+    try {
+      const response = await fetch('/api/agents/customer-planning/performance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          action: 'rerun',
+          config: newConfig,
+          sessionId: 'demo-session'
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to rerun performance analysis');
+      }
+      
+      const result = await response.json();
+      const analysis = result.data;
+      
+      // Update performance data with new analysis
+      setPerformanceAnalysis(analysis);
+      setPerformanceData({
+        segments: analysis.segments,
+        kpis: analysis.selectedKPIs.filter((k: any) => k.enabled).map((k: any) => k.name),
+        selectedKPIs: analysis.selectedKPIs,
+        trend_data: analysis.trendData,
+        insights: analysis.insights,
+        confidence: analysis.analysisConfidence,
+        totalHCPs: analysis.totalHCPs
+      });
+      
+      // Return updated results for display
+      return {
+        segments: analysis.segments,
+        kpis: analysis.selectedKPIs.filter((k: any) => k.enabled).map((k: any) => k.name),
+        selectedKPIs: analysis.selectedKPIs,
+        trend_data: analysis.trendData,
+        insights: analysis.insights,
+        confidence: analysis.analysisConfidence,
+        totalHCPs: analysis.totalHCPs,
+        configuration: newConfig
+      };
+    } catch (error) {
+      console.error('Failed to update performance configuration:', error);
       return null;
     }
   };
@@ -565,7 +1414,19 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
 
   const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
 
-  const renderModuleVisualization = (moduleId: string, results: any) => {
+  const renderModuleVisualization = (moduleId: string, results: any, analysisUpdates?: any[]) => {
+    // Show loading state for performance module if no data yet
+    if (moduleId === 'performance' && !results) {
+      return (
+        <div className="flex flex-col items-center justify-center p-8">
+          <div className="animate-pulse">
+            <div className="w-12 h-12 rounded-full border-4 border-gray-600 border-t-blue-500 animate-spin"></div>
+          </div>
+          <p className="mt-4 text-sm text-gray-400">Loading performance data from backend...</p>
+        </div>
+      );
+    }
+    
     if (!results) return null;
 
     switch (moduleId) {
@@ -601,10 +1462,17 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
               
               {/* Barrier Distribution */}
               <div className="space-y-3">
-                {results.barriers_identified.map((item: any) => (
+                {results.barriers_identified && results.barriers_identified.map((item: any) => (
                   <div key={item.barrier} className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span style={{ color: zsColors.neutral.gray }}>{item.barrier}</span>
+                      <span style={{ color: zsColors.neutral.gray }}>
+                        {item.barrier}
+                        {item.source === 'gemini' && (
+                          <span className="ml-2 px-2 py-0.5 bg-purple-600 text-white rounded-full text-xs">
+                            AI Added
+                          </span>
+                        )}
+                      </span>
                       <span style={{ color: moduleConfigs.persona.color.primary }}>
                         {item.unique_hcps} HCPs ({item.percentage}%)
                       </span>
@@ -679,31 +1547,41 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
             </div>
 
             {/* Performance Segmentation with Enhanced Visualization */}
-            <div>
-              <h4 className="text-sm font-medium mb-2" style={{ color: '#ffffff' }}>
-                Historical Performance Distribution
-              </h4>
-              <ResponsiveContainer width="100%" height={140}>
-                <BarChart data={results.segments.map((seg: any) => ({
-                  ...seg,
-                  segment: seg.name,
-                  percentOfTotal: Math.round((seg.count / results.totalHCPs) * 100)
-                }))}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="segment" tick={{ fontSize: 11, fill: '#D1D5DB' }} angle={-20} textAnchor="end" height={60} />
-                  <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
-                    labelStyle={{ color: '#fff' }}
-                    formatter={(value: any, name: any) => {
-                      if (name === 'count') return [`${value} HCPs`, 'Count'];
-                      if (name === 'avgScore') return [`${value}%`, 'Avg Score'];
-                      if (name === 'percentOfTotal') return [`${value}%`, '% of Total'];
-                      return [value, name];
-                    }}
-                  />
-                  <Bar dataKey="count" fill={moduleConfigs.performance.color.primary}>
-                    {results.segments.map((entry: any, index: number) => (
+            {(() => {
+              console.log('[renderModuleVisualization] Performance module data:', {
+                hasResults: !!results,
+                hasSegments: !!results.segments,
+                segmentsLength: results.segments?.length,
+                resultKeys: Object.keys(results || {})
+              });
+              return null;
+            })()}
+            {results.segments && results.segments.length > 0 ? (
+              <div>
+                <h4 className="text-sm font-medium mb-2" style={{ color: '#ffffff' }}>
+                  Historical Performance Distribution
+                </h4>
+                <ResponsiveContainer width="100%" height={140}>
+                  <BarChart data={results.segments.map((seg: any) => ({
+                    ...seg,
+                    segment: seg.name,
+                    percentOfTotal: Math.round((seg.count / (results.totalHCPs || 2847)) * 100)
+                  }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                    <XAxis dataKey="segment" tick={{ fontSize: 11, fill: '#D1D5DB' }} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
+                      labelStyle={{ color: '#fff' }}
+                      formatter={(value: any, name: any) => {
+                        if (name === 'count') return [`${value} HCPs`, 'Count'];
+                        if (name === 'avgScore') return [`${value}%`, 'Avg Score'];
+                        if (name === 'percentOfTotal') return [`${value}%`, '% of Total'];
+                        return [value, name];
+                      }}
+                    />
+                    <Bar dataKey="count" fill={moduleConfigs.performance.color.primary}>
+                      {results.segments.map((entry: any, index: number) => (
                       <Cell key={`cell-${index}`} fill={
                         index === 0 ? moduleConfigs.performance.color.dark :
                         index === results.segments.length - 1 ? moduleConfigs.performance.color.light :
@@ -717,7 +1595,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 {results.segments.map((seg: any, idx: number) => (
                   <div key={idx} className="text-center">
                     <p className="text-xs font-medium" style={{ color: '#ffffff' }}>
-                      {Math.round((seg.count / results.totalHCPs) * 100)}%
+                      {Math.round((seg.count / (results.totalHCPs || 2847)) * 100)}%
                     </p>
                     <p className="text-xs" style={{ color: '#D1D5DB' }}>
                       of HCPs
@@ -726,23 +1604,29 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 ))}
               </div>
             </div>
+            ) : (
+              <div className="p-4 rounded-lg bg-gray-800 text-center">
+                <p className="text-sm text-gray-400">Updating analysis with new KPI configuration...</p>
+              </div>
+            )}
 
-            {/* KPI Comparison Radar */}
-            <div>
-              <h4 className="text-sm font-medium mb-2" style={{ color: '#ffffff' }}>
-                KPI Performance Comparison
-              </h4>
-              <ResponsiveContainer width="100%" height={180}>
-                <RadarChart data={selectedKPIs.filter((k: any) => k.enabled).map((kpi: any) => {
-                  // Calculate average scores for each KPI across segments
-                  const avgScore = results.segments.reduce((acc: number, seg: any) => 
-                    acc + (seg.kpiBreakdown?.[kpi.id] || 0), 0) / results.segments.length;
-                  return {
-                    kpi: kpi.name.length > 15 ? kpi.name.substring(0, 15) + '...' : kpi.name,
-                    score: Math.round(avgScore),
-                    fullName: kpi.name
-                  };
-                })}>
+            {/* KPI Comparison Radar - Hidden */}
+            {/* {selectedKPIs.length > 0 && results.segments && results.segments.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-2" style={{ color: '#ffffff' }}>
+                  KPI Performance Comparison
+                </h4>
+                <ResponsiveContainer width="100%" height={180}>
+                  <RadarChart data={selectedKPIs.filter((k: any) => k.enabled).map((kpi: any) => {
+                    // Calculate average scores for each KPI across segments
+                    const avgScore = results.segments.reduce((acc: number, seg: any) => 
+                      acc + (seg.kpiBreakdown?.[kpi.id] || 0), 0) / results.segments.length;
+                    return {
+                      kpi: kpi.name.length > 15 ? kpi.name.substring(0, 15) + '...' : kpi.name,
+                      score: Math.round(avgScore),
+                      fullName: kpi.name
+                    };
+                  })}>
                   <PolarGrid stroke="#374151" />
                   <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 10, fill: '#D1D5DB' }} />
                   <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: '#9CA3AF' }} />
@@ -764,6 +1648,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 </RadarChart>
               </ResponsiveContainer>
             </div>
+            )} */}
 
             {/* Performance Trend Line Chart */}
             {results.trend_data && (
@@ -817,6 +1702,26 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 Analysis Confidence: {results.confidence || 89}%
               </p>
             </div>
+            
+            {/* Analysis Updates with Visualizations */}
+            {analysisUpdates && analysisUpdates.length > 0 && (
+              <div className="mt-6">
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
+                  Analysis Updates
+                </h4>
+                {analysisUpdates.map((update, idx) => {
+                  // eslint-disable-next-line @typescript-eslint/no-require-imports
+                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
+                  return (
+                    <AnalysisUpdateCard 
+                      key={update.id || idx} 
+                      update={update}
+                      moduleColor={moduleConfigs.performance.color}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
 
@@ -832,33 +1737,35 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <ResponsiveContainer width="50%" height={150}>
                   <RePieChart>
                     <Pie
-                      data={results.opportunity_data}
+                      data={results.opportunity_data || []}
                       cx="50%"
                       cy="50%"
                       outerRadius={60}
                       fill="#8884d8"
                       dataKey="value"
                     >
-                      {results.opportunity_data.map((entry: any, index: number) => (
+                      {results.opportunity_data?.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
+                      )) || null}
                     </Pie>
                     <Tooltip 
-                      formatter={(value: any) => [`$${(value/1000).toFixed(0)}K`, 'Opportunity']}
+                      formatter={(value: any) => [`${value.toLocaleString()} TRx`, 'Opportunity']}
                     />
                   </RePieChart>
                 </ResponsiveContainer>
                 
                 <div className="flex-1">
                   <div className="space-y-2">
-                    {results.opportunity_data.map((item: any) => (
+                    {results.opportunity_data?.map((item: any) => (
                       <div key={item.name} className="flex justify-between">
                         <span className="text-xs" style={{ color: zsColors.neutral.gray }}>
                           {item.name} Opportunity
                         </span>
-                        <span className="font-medium">${(item.value/1000).toFixed(0)}K</span>
+                        <span className="font-medium">{item.value.toLocaleString()} TRx</span>
                       </div>
-                    ))}
+                    )) || (
+                      <div className="text-sm text-gray-400">No opportunity data available</div>
+                    )}
                   </div>
                   <div className="mt-4 pt-4 border-t">
                     <p className="text-2xl font-bold" style={{ color: moduleConfigs.potential.color.primary }}>
@@ -918,7 +1825,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                         </p>
                       </div>
                       <span className="text-sm font-bold" style={{ color: moduleConfigs.potential.color.primary }}>
-                        ${(segment.totalOpportunity / 1000).toFixed(0)}K
+                        {segment.totalOpportunity.toLocaleString()} TRx
                       </span>
                     </div>
                   ))}
@@ -940,6 +1847,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     type="number" 
                     domain={[0, 100]}
                     tick={{ fontSize: 10 }}
+                    label={{ value: 'Depth Opportunity (Prescription Volume per Patient)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fill: '#9CA3AF', fontSize: 11 } }}
                   />
                   <YAxis 
                     dataKey="y" 
@@ -947,11 +1855,12 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     type="number" 
                     domain={[0, 100]}
                     tick={{ fontSize: 10 }}
+                    label={{ value: 'Breadth Opportunity (Patient Count)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: '#9CA3AF', fontSize: 11 } }}
                   />
                   <Tooltip 
                     cursor={{ strokeDasharray: '3 3' }}
                     formatter={(value: any, name: any) => [
-                      name === 'z' ? `$${(value/1000).toFixed(0)}K` : `${value}%`,
+                      name === 'z' ? `${value.toLocaleString()} TRx` : `${value}%`,
                       name === 'x' ? 'Depth Score' : name === 'y' ? 'Breadth Score' : 'Total Opportunity'
                     ]}
                     labelFormatter={(value: any, payload: any) => 
@@ -981,6 +1890,26 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 ))}
               </div>
             )}
+            
+            {/* Analysis Updates Section - Appended at end */}
+            {potentialAnalysisUpdates && potentialAnalysisUpdates.length > 0 && (
+              <div className="mt-6">
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
+                  Analysis Updates
+                </h4>
+                {potentialAnalysisUpdates.map((update, idx) => {
+                  // eslint-disable-next-line @typescript-eslint/no-require-imports
+                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
+                  return (
+                    <AnalysisUpdateCard 
+                      key={update.id || idx} 
+                      update={update}
+                      moduleColor={moduleConfigs.potential.color}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
 
@@ -989,6 +1918,25 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         
         return (
           <div className="space-y-6">
+            {/* Note: Preset strategies and threshold controls are now available through chat interface */}
+            {/* Users can ask to adjust thresholds or apply presets via natural language queries */}
+            
+            {/* Display any analysis updates from chat interactions */}
+            {preferenceAnalysisUpdates.length > 0 && (
+              <div className="space-y-4">
+                {preferenceAnalysisUpdates.map((update: any) => {
+                  console.log('Rendering preference analysis update:', update);
+                  return (
+                    <AnalysisUpdateCard
+                      key={update.id}
+                      update={update}
+                      moduleColor={moduleConfigs.preference.color}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            
             {/* Channel Preference Distribution Table */}
             <div>
               <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
@@ -1247,30 +2195,66 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                   Preference-Based Segments
                 </h4>
-                <ResponsiveContainer width="100%" height={150}>
-                  <RePieChart>
-                    <Pie
-                      data={results.segments.map((seg: any) => ({
-                        name: seg.name,
-                        value: seg.hcpCount,
-                        score: seg.avgEngagementScore
-                      }))}
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={60}
-                      fill="#8884d8"
-                      dataKey="value"
-                      label={({name, value}) => `${name}: ${value}`}
-                    >
-                      {results.segments.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                <div className="flex items-center gap-6">
+                  <ResponsiveContainer width="50%" height={150}>
+                    <RePieChart>
+                      <Pie
+                        data={results.segments.map((seg: any) => ({
+                          name: seg.name,
+                          value: seg.hcpCount,
+                          score: seg.avgEngagementScore
+                        }))}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={60}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {results.segments.map((entry: any, index: number) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value: any, name: any, props: any) => 
+                        [`${value} HCPs`, `Engagement: ${props.payload.score}%`]
+                      } />
+                    </RePieChart>
+                  </ResponsiveContainer>
+                  
+                  {/* Legend */}
+                  <div className="flex-1">
+                    <div className="space-y-2">
+                      {results.segments.map((seg: any, index: number) => (
+                        <div key={seg.name} className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="w-3 h-3 rounded-full" 
+                              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                            />
+                            <span className="text-xs" style={{ color: '#E5E7EB' }}>
+                              {seg.name}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-xs font-medium" style={{ color: '#FFFFFF' }}>
+                              {seg.hcpCount} HCPs
+                            </span>
+                            <span className="text-xs ml-2" style={{ color: zsColors.neutral.gray }}>
+                              ({Math.round((seg.hcpCount / 2847) * 100)}%)
+                            </span>
+                          </div>
+                        </div>
                       ))}
-                    </Pie>
-                    <Tooltip formatter={(value: any, name: any, props: any) => 
-                      [`${value} HCPs`, `Engagement: ${props.payload.score}%`]
-                    } />
-                  </RePieChart>
-                </ResponsiveContainer>
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-gray-700">
+                      <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        Total HCPs: {results.segments.reduce((sum: number, seg: any) => sum + seg.hcpCount, 0)}
+                      </p>
+                      <p className="text-xs mt-1" style={{ color: zsColors.neutral.gray }}>
+                        Avg Engagement: {Math.round(results.segments.reduce((sum: number, seg: any) => sum + seg.avgEngagementScore, 0) / results.segments.length)}%
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1306,8 +2290,21 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         );
 
       case 'microsegmentation':
+        // Show loading state if no results yet
+        if (!results) {
+          return (
+            <div className="flex flex-col items-center justify-center p-8">
+              <div className="animate-pulse">
+                <div className="w-12 h-12 rounded-full border-4 border-gray-600 border-t-red-500 animate-spin"></div>
+              </div>
+              <p className="mt-4 text-sm text-gray-400">Analyzing microsegmentation data...</p>
+            </div>
+          );
+        }
+        
         return (
           <div className="space-y-6">
+            {/* Prioritization Options */}
             <div>
               <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
                 Prioritization Options
@@ -1319,18 +2316,19 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     initial={{ x: -20, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: index * 0.1 }}
-                    className="p-3 rounded-lg border cursor-pointer hover:shadow-md transition-all"
+                    className="p-4 rounded-lg border cursor-pointer hover:shadow-md transition-all"
                     style={{ 
-                      borderColor: index === 0 ? moduleConfigs.microsegmentation.color.primary : zsColors.neutral.lightGray,
-                      backgroundColor: index === 0 ? `${option.color}10` : 'white'
+                      borderColor: index === 0 ? option.color : 'rgba(156, 163, 175, 0.3)',
+                      backgroundColor: 'rgba(31, 41, 55, 0.5)',
+                      backdropFilter: 'blur(10px)'
                     }}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-medium text-sm" style={{ color: zsColors.neutral.charcoal }}>
-                          {option.name}
+                        <p className="font-medium text-sm" style={{ color: '#F3F4F6' }}>
+                          {option.name || 'Growth Focus'}
                         </p>
-                        <p className="text-xs" style={{ color: zsColors.neutral.gray }}>
+                        <p className="text-xs" style={{ color: '#9CA3AF' }}>
                           {option.priority_hcps} priority HCPs
                         </p>
                       </div>
@@ -1343,26 +2341,111 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
               </div>
             </div>
 
-            <div>
-              <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
-                Final Segment Distribution
-              </h4>
-              <ResponsiveContainer width="100%" height={150}>
-                <BarChart data={results.segment_distribution}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="value" fill={moduleConfigs.microsegmentation.color.primary} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {/* 4P Performance Matrix */}
+            {results.segments && results.segments.length > 0 && (
+              <FourPHeatmap 
+                segments={results.segments.map((seg: any) => ({
+                  name: seg.name,
+                  count: seg.hcpCount,
+                  scores: seg.avgFourPScores || {
+                    persona: 50,
+                    performance: 50,
+                    potential: 50,
+                    preference: 50,
+                    composite: 50
+                  },
+                  dominantFactor: results.fourPAnalysis?.dominantFactor
+                }))}
+                balanceScore={results.fourPAnalysis?.balanceScore || 0}
+              />
+            )}
 
-            <div className="p-3 rounded-lg" style={{ backgroundColor: zsColors.primary.lightBlue }}>
-              <p className="text-xs font-medium" style={{ color: zsColors.neutral.charcoal }}>
-                ✓ {results.recommendation}
-              </p>
-            </div>
+            {/* Segment Detail Cards */}
+            {results.segments && results.segments.length > 0 && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                  Segment Deep Dive
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {results.segments.map((segment: any, index: number) => (
+                    <SegmentDetailCard 
+                      key={segment.id}
+                      segment={segment}
+                      index={index}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Executive Insights */}
+            <ExecutiveInsights 
+              data={{
+                segments: results.segments || [],
+                strategyOptions: results.options || [],
+                fourPAnalysis: results.fourPAnalysis || {},
+                totalOpportunity: results.totalOpportunity || 0,
+                recommendedStrategy: results.recommendedStrategy || results.options?.[0]
+              }}
+            />
+
+            {/* Simple Bar Chart as Backup */}
+            {(!results.segments || results.segments.length === 0) && (
+              <div>
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#E5E7EB' }}>
+                  Segment Distribution
+                </h4>
+                <ResponsiveContainer width="100%" height={150}>
+                  <BarChart data={results.segment_distribution}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                    <XAxis 
+                      dataKey="name" 
+                      tick={{ fontSize: 11, fill: '#D1D5DB' }}
+                      angle={-20}
+                      textAnchor="end"
+                      height={60}
+                    />
+                    <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
+                      labelStyle={{ color: '#fff' }}
+                      formatter={(value: any) => [`${value} HCPs`, 'Count']}
+                    />
+                    <Bar dataKey="value" fill={moduleConfigs.microsegmentation.color.primary}>
+                      {results.segment_distribution?.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={
+                          entry.name === 'Champions' ? '#10B981' :
+                          entry.name === 'Growers' ? '#3B82F6' :
+                          entry.name === 'Converters' ? '#F59E0B' :
+                          entry.name === 'Maintainers' ? '#8B5CF6' :
+                          '#EF4444'
+                        } />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+
+            {/* Analysis Updates Section */}
+            {analysisUpdates && analysisUpdates.length > 0 && (
+              <div className="mt-6">
+                <h4 className="text-sm font-medium mb-3" style={{ color: '#ffffff' }}>
+                  Analysis Updates
+                </h4>
+                {analysisUpdates.map((update, idx) => {
+                  // eslint-disable-next-line @typescript-eslint/no-require-imports
+                  const { AnalysisUpdateCard } = require('./AnalysisUpdateCard');
+                  return (
+                    <AnalysisUpdateCard 
+                      key={update.id || idx} 
+                      update={update}
+                      moduleColor={moduleConfigs.microsegmentation.color}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
 
@@ -1383,6 +2466,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         brandContext={brandContext}
         renderModuleVisualization={renderModuleVisualization}
         generateModuleResults={generateModuleResults}
+        onGeminiModification={applyBackendModification}
       />
     </>
   );

@@ -1002,7 +1002,7 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Content Planning Agent"
+      agentName="Planning"
       agentIcon={FileText}
       agentColor={{ primary: '#8B5CF6', light: '#A78BFA' }}
       moduleConfigs={moduleConfigs}

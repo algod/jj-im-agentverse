@@ -22,7 +22,13 @@
       "Bash(npm run build:*)",
       "Bash(npx tsc:*)",
       "Bash(cd:*)",
-      "WebFetch(domain:bert-analytics.vercel.app)"
+      "WebFetch(domain:bert-analytics.vercel.app)",
+      "WebSearch",
+      "Bash(curl:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npm run lint:*)",
+      "Bash(node:*)",
+      "Bash(env)"
     ],
     "deny": [],
     "additionalDirectories": [

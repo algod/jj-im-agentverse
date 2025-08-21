@@ -543,7 +543,7 @@ export function ContentApprovalWorkflow({ workflow, onWorkflowUpdate, brandConte
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Content Approval Agent"
+      agentName="Approval"
       agentIcon={Shield}
       agentColor={{ primary: '#002B5C', light: '#0075BE' }}
       moduleConfigs={moduleConfigs}

@@ -379,7 +379,7 @@ export function StandaloneAgentReasoning({
   const getReasoningSteps = () => {
     const steps: Record<string, string[]> = {
       persona: [
-        'Accessing comprehensive HCP database (2,847 HCPs)',
+        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics',
         'Analyzing prescribing patterns and KPIs for barrier signals',
         'Running probabilistic barrier inference models',
         'Defining barrier based customer persona',

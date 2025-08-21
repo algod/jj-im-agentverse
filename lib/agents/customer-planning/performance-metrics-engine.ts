@@ -83,7 +83,7 @@ export class PerformanceMetricsEngine {
       name: 'Historical Brand Sales',
       description: 'Actual brand sales revenue from past 24 months',
       weight: 0.20,
-      enabled: true,
+      enabled: false,  // Disabled by default
       unit: 'currency',
       higherIsBetter: true,
       isLagging: true
@@ -93,7 +93,7 @@ export class PerformanceMetricsEngine {
       name: 'Historical Market Sales',
       description: 'Total market sales including competitors (historical)',
       weight: 0.15,
-      enabled: true,
+      enabled: true,  // One of the 3 default KPIs
       unit: 'currency',
       higherIsBetter: true,
       isLagging: true
@@ -103,7 +103,7 @@ export class PerformanceMetricsEngine {
       name: 'Customer Engagement Index (CEI)',
       description: 'Historical engagement quality score (0-100)',
       weight: 0.15,
-      enabled: true,
+      enabled: true,  // One of the 3 default KPIs
       unit: 'index',
       higherIsBetter: true,
       isLagging: true
@@ -113,7 +113,7 @@ export class PerformanceMetricsEngine {
       name: 'Claims Initiated',
       description: 'Historical insurance claims submitted',
       weight: 0.10,
-      enabled: true,
+      enabled: false,  // Disabled by default
       unit: 'number',
       higherIsBetter: true,
       isLagging: true
@@ -123,7 +123,7 @@ export class PerformanceMetricsEngine {
       name: 'Referrals Initiated',
       description: 'Historical patient referrals made',
       weight: 0.10,
-      enabled: true,
+      enabled: false,  // Disabled by default
       unit: 'number',
       higherIsBetter: true,
       isLagging: true
@@ -133,7 +133,7 @@ export class PerformanceMetricsEngine {
       name: 'Historical Prescription Volume',
       description: 'Actual prescriptions written (historical)',
       weight: 0.15,
-      enabled: true,
+      enabled: true,  // One of the 3 default KPIs
       unit: 'number',
       higherIsBetter: true,
       isLagging: true
@@ -143,7 +143,7 @@ export class PerformanceMetricsEngine {
       name: 'Historical Market Share',
       description: 'Actual percentage of market captured (historical)',
       weight: 0.15,
-      enabled: true,
+      enabled: false,  // Disabled by default
       unit: 'percentage',
       higherIsBetter: true,
       isLagging: true
@@ -245,10 +245,25 @@ export class PerformanceMetricsEngine {
     territory?: string;
     timeframe?: number; // months
   }): Promise<PerformanceAnalysisResult> {
-    // Use provided KPIs or default to enabled ones
-    const selectedKPIs = options?.kpiIds 
-      ? this.availableKPIs.filter(kpi => options.kpiIds!.includes(kpi.id))
-      : this.availableKPIs.filter(kpi => kpi.enabled);
+    // If specific KPIs are provided, use only those and enable them
+    let selectedKPIs: KPI[];
+    
+    if (options?.kpiIds && options.kpiIds.length > 0) {
+      // First, disable all KPIs
+      this.availableKPIs.forEach(kpi => kpi.enabled = false);
+      
+      // Then enable only the requested KPIs
+      selectedKPIs = this.availableKPIs.filter(kpi => {
+        if (options.kpiIds!.includes(kpi.id)) {
+          kpi.enabled = true;
+          return true;
+        }
+        return false;
+      });
+    } else {
+      // Use currently enabled KPIs
+      selectedKPIs = this.availableKPIs.filter(kpi => kpi.enabled);
+    }
 
     if (selectedKPIs.length === 0) {
       throw new Error('At least one KPI must be selected for analysis');
@@ -318,24 +333,35 @@ export class PerformanceMetricsEngine {
     return hcpPerformanceData;
   }
   
-  // Generate mock performance history
+  // Generate mock performance history with better distribution
   private generateMockPerformanceHistory(months: number): PerformanceHistoryRecord[] {
     const history: PerformanceHistoryRecord[] = [];
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
+    // Create a performance tier for this HCP (high, medium, low)
+    const performanceTier = Math.random();
+    const isHighPerformer = performanceTier > 0.85;
+    const isMediumPerformer = performanceTier > 0.45;
+    
     for (let i = 0; i < months; i++) {
+      // Base values depend on performance tier
+      const brandSalesBase = isHighPerformer ? 120000 : isMediumPerformer ? 70000 : 30000;
+      const marketSalesBase = isHighPerformer ? 600000 : isMediumPerformer ? 400000 : 250000;
+      const ceiBase = isHighPerformer ? 85 : isMediumPerformer ? 70 : 55;
+      const rxVolumeBase = isHighPerformer ? 180 : isMediumPerformer ? 100 : 40;
+      
       history.push({
         month: monthNames[i % 12],
-        historicalBrandSales: Math.random() * 100000 + 50000,
-        historicalMarketSales: Math.random() * 500000 + 200000,
-        customerEngagementIndex: Math.random() * 40 + 60,
+        historicalBrandSales: brandSalesBase + Math.random() * 30000,
+        historicalMarketSales: marketSalesBase + Math.random() * 100000,
+        customerEngagementIndex: ceiBase + Math.random() * 15,
         claimsInitiated: Math.floor(Math.random() * 100) + 20,
         referralsInitiated: Math.floor(Math.random() * 50) + 10,
-        historicalPrescriptionVolume: Math.floor(Math.random() * 200) + 50,
-        historicalMarketShare: Math.random() * 30 + 10,
+        historicalPrescriptionVolume: rxVolumeBase + Math.floor(Math.random() * 50),
+        historicalMarketShare: (isHighPerformer ? 25 : isMediumPerformer ? 15 : 8) + Math.random() * 10,
         claimsApproved: Math.floor(Math.random() * 80) + 15,
         referralsCompleted: Math.floor(Math.random() * 40) + 8,
-        historicalDiscontinuationRate: Math.random() * 20 + 5,
+        historicalDiscontinuationRate: (isHighPerformer ? 5 : isMediumPerformer ? 10 : 15) + Math.random() * 10,
         priorAuthApprovals: Math.floor(Math.random() * 60) + 10,
         priorAuthDenials: Math.floor(Math.random() * 20) + 5
       });
@@ -399,7 +425,8 @@ export class PerformanceMetricsEngine {
 
   private calculateHCPScores(hcpData: any[], selectedKPIs: KPI[]): any[] {
     return hcpData.map(hcp => {
-      let totalScore = 0;
+      let weightedSum = 0;
+      let totalWeight = 0;
       const kpiScores: Record<string, number> = {};
       
       selectedKPIs.forEach(kpi => {
@@ -413,12 +440,16 @@ export class PerformanceMetricsEngine {
         }
         
         kpiScores[kpi.id] = normalizedScore;
-        totalScore += normalizedScore * kpi.weight;
+        weightedSum += normalizedScore * kpi.weight;
+        totalWeight += kpi.weight;
       });
+      
+      // Ensure score is in 0-100 range by dividing by total weight
+      const performanceScore = totalWeight > 0 ? (weightedSum / totalWeight) : 0;
       
       return {
         ...hcp,
-        performanceScore: totalScore,
+        performanceScore: Math.round(performanceScore),
         kpiScores
       };
     });
@@ -463,17 +494,16 @@ export class PerformanceMetricsEngine {
       }
     ];
 
-    // Segment based on percentiles
+    // Segment based on performance scores using dynamic thresholds
     sorted.forEach((hcp, index) => {
-      const percentile = (index / sorted.length) * 100;
       let segment: PerformanceSegment;
       
-      if (percentile < 15) {
-        segment = segments[0]; // High Performers (top 15%)
-      } else if (percentile < 45) {
-        segment = segments[1]; // Growth Potential (next 30%)
+      if (hcp.performanceScore >= this.segmentThresholds.highPerformer) {
+        segment = segments[0]; // High Performers
+      } else if (hcp.performanceScore >= this.segmentThresholds.growthPotential) {
+        segment = segments[1]; // Growth Potential
       } else {
-        segment = segments[2]; // Maintain (remaining 55%)
+        segment = segments[2]; // Maintain
       }
       
       segment.count++;
@@ -654,4 +684,117 @@ export class PerformanceMetricsEngine {
              (kpi.id === 'script_depth' && lowerQuery.includes('script depth'));
     });
   }
+
+  // New methods for dynamic KPI configuration
+  updateKPIConfiguration(config: {
+    kpiId: string;
+    weight?: number;
+    enabled?: boolean;
+  }[]): KPI[] {
+    config.forEach(update => {
+      const kpi = this.availableKPIs.find(k => k.id === update.kpiId);
+      if (kpi) {
+        if (update.weight !== undefined) kpi.weight = update.weight;
+        if (update.enabled !== undefined) kpi.enabled = update.enabled;
+      }
+    });
+    
+    this.normalizeKPIWeights();
+    return this.getKPIConfiguration();
+  }
+
+  // Add custom KPI
+  addCustomKPI(kpi: {
+    name: string;
+    description: string;
+    unit: 'percentage' | 'number' | 'currency' | 'ratio' | 'index';
+    higherIsBetter: boolean;
+    weight?: number;
+  }): KPI {
+    const customKPI: KPI = {
+      id: `custom_${kpi.name.toLowerCase().replace(/\s+/g, '_')}`,
+      name: kpi.name,
+      description: kpi.description,
+      weight: kpi.weight || 0.1,
+      enabled: true,
+      unit: kpi.unit,
+      higherIsBetter: kpi.higherIsBetter,
+      isLagging: true // All custom KPIs are lagging indicators
+    };
+    
+    this.availableKPIs.push(customKPI);
+    this.normalizeKPIWeights();
+    
+    return customKPI;
+  }
+
+  // Remove custom KPI
+  removeCustomKPI(kpiId: string): boolean {
+    const index = this.availableKPIs.findIndex(k => k.id === kpiId && k.id.startsWith('custom_'));
+    if (index !== -1) {
+      this.availableKPIs.splice(index, 1);
+      this.normalizeKPIWeights();
+      return true;
+    }
+    return false;
+  }
+
+  // Adjust segmentation thresholds
+  adjustSegmentationThresholds(thresholds: {
+    highPerformer?: number;
+    growthPotential?: number;
+    maintain?: number;
+  }): void {
+    if (thresholds.highPerformer !== undefined) {
+      this.segmentThresholds.highPerformer = thresholds.highPerformer;
+    }
+    if (thresholds.growthPotential !== undefined) {
+      this.segmentThresholds.growthPotential = thresholds.growthPotential;
+    }
+    if (thresholds.maintain !== undefined) {
+      this.segmentThresholds.maintain = thresholds.maintain;
+    }
+  }
+
+  // Get current segmentation thresholds
+  getSegmentationThresholds() {
+    return { ...this.segmentThresholds };
+  }
+
+  // Rerun analysis with new configuration
+  async rerunAnalysis(config: {
+    kpiUpdates?: Array<{ kpiId: string; weight?: number; enabled?: boolean }>;
+    thresholdUpdates?: { highPerformer?: number; growthPotential?: number; maintain?: number };
+    customKPIs?: Array<{ name: string; description: string; unit: any; higherIsBetter: boolean }>;
+    territory?: string;
+    timeframe?: number;
+  }): Promise<PerformanceAnalysisResult> {
+    // Apply KPI updates if provided
+    if (config.kpiUpdates) {
+      this.updateKPIConfiguration(config.kpiUpdates);
+    }
+    
+    // Apply threshold updates if provided
+    if (config.thresholdUpdates) {
+      this.adjustSegmentationThresholds(config.thresholdUpdates);
+    }
+    
+    // Add custom KPIs if provided
+    if (config.customKPIs) {
+      config.customKPIs.forEach(kpi => this.addCustomKPI(kpi));
+    }
+    
+    // Run analysis with new configuration
+    return this.analyzePerformance({
+      territory: config.territory,
+      timeframe: config.timeframe
+    });
+  }
+
+  // Initialize segmentation thresholds in constructor
+  private segmentThresholds = {
+    highPerformer: 75,
+    growthPotential: 50,
+    maintain: 25
+  };
 }

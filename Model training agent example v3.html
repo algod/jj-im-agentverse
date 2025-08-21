@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Model Training Workflow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .agent-log {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            font-family: 'monospace';
+            font-size: 0.875rem;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #334155;
+        }
+        .agent-log .log-entry {
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .plan-step {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .plan-step.pending { border-left-color: #64748b; }
+        .plan-step.running { background-color: #e0f2fe; border-left-color: #0ea5e9; }
+        .plan-step.completed { background-color: #f0fdf4; border-left-color: #22c55e; }
+        .plan-step.failed { background-color: #fff1f2; border-left-color: #f43f5e; }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            transform: scale(0.95);
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: scale(1);
+        }
+        .reason-box {
+            background-color: #f3f4f6;
+            border-left: 4px solid #6366f1;
+            padding: 0.75rem 1rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Agentic Model Training Workflow</h1>
+            <p class="text-md md:text-lg text-gray-600 mt-2">The agent will create and execute a plan based on your goal.</p>
+        </header>
+
+        <div id="initialView">
+            <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+                <label for="goalInput" class="block text-lg font-semibold text-gray-700 mb-2">Define Your Goal:</label>
+                <div class="flex space-x-4">
+                    <input type="text" id="goalInput" class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" value="Train an NBE model for G9 Adult">
+                    <button id="startBtn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 transition-transform transform hover:scale-105">
+                        <i class="fas fa-play mr-2"></i>Start Agent
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="main-content">
+            <!-- Main Agent Workspace -->
+            <div id="workspaceSection" class="hidden grid md:grid-cols-2 gap-8">
+                <!-- Left Panel: Plan -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center"><i class="fas fa-list-check mr-3 text-blue-500"></i>Agent's Plan</h2>
+                    <div id="planContainer" class="space-y-3"></div>
+                </div>
+                <!-- Right Panel: Agent Log -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 flex items-center"><i class="fas fa-terminal mr-3 text-gray-500"></i>Agent's Log</h2>
+                    <div id="agentLog" class="agent-log"></div>
+                </div>
+            </div>
+             <!-- Performance Report -->
+            <div id="reportSection" class="hidden bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                 <!-- Report will be injected here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <div id="configModal" class="modal-overlay">
+        <div class="modal-content max-w-2xl">
+             <h2 class="text-2xl font-bold mb-6">Training Configuration</h2>
+             <div class="space-y-6">
+                 <div>
+                    <label class="font-semibold text-gray-700">1. What is the target variable for this model?</label>
+                    <select id="targetVariable" class="w-full mt-2 p-2 border rounded-md bg-white">
+                        <option value="CEI">CEI (Customer Engagement Index)</option>
+                        <option value="Sales">Sales</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-semibold text-gray-700">2. Which time periods of data to use?</label>
+                    <input type="text" id="timePeriod" class="w-full mt-2 p-2 border rounded-md" value="Q1 2025 - Q3 2025">
+                </div>
+                <div>
+                    <label class="font-semibold text-gray-700">3. Are there changes to model inputs, channels, or content purpose?</label>
+                    <textarea id="modelChanges" class="w-full mt-2 p-2 border rounded-md" rows="3">Adding 'Virtual Engagement' channel as a new input. Deprecate 'Legacy Email' channel.</textarea>
+                </div>
+                <div>
+                     <label class="font-semibold text-gray-700">4. What are the model performance goals?</label>
+                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
+                         <div>
+                            <label for="rSquare" class="block text-sm font-medium text-gray-700 mb-1">R-Square</label>
+                            <input type="text" id="rSquare" class="w-full p-2 border rounded-md" value="0.75" placeholder="> 0.7">
+                         </div>
+                         <div>
+                            <label for="mape" class="block text-sm font-medium text-gray-700 mb-1">MAPE</label>
+                            <input type="text" id="mape" class="w-full p-2 border rounded-md" value="15%" placeholder="< 15%">
+                         </div>
+                         <div>
+                            <label for="mae" class="block text-sm font-medium text-gray-700 mb-1">MAE</label>
+                            <input type="text" id="mae" class="w-full p-2 border rounded-md" value="5" placeholder="< 5">
+                         </div>
+                         <div>
+                            <label for="overfitting" class="block text-sm font-medium text-gray-700 mb-1">Overfitting</label>
+                            <input type="text" id="overfitting" class="w-full p-2 border rounded-md" value="5%" placeholder="< 5%">
+                         </div>
+                     </div>
+                </div>
+             </div>
+             <div class="mt-8 flex justify-end">
+                <button id="submitConfigBtn" class="bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700">Submit & Plan</button>
+             </div>
+        </div>
+    </div>
+
+    <div id="validationModal" class="modal-overlay">
+        <div class="modal-content max-w-4xl">
+            <h2 id="modalTitle" class="text-2xl font-bold mb-4 flex items-center"></h2>
+            <div id="modalBody" class="text-gray-600"></div>
+            <div id="feedbackSection" class="hidden mt-4">
+                <textarea id="feedbackText" class="w-full p-2 border rounded-md" rows="3" placeholder="e.g., 'The drop in Veeva deliveries needs to be investigated before proceeding...'"></textarea>
+                <button id="submitFeedbackBtn" class="w-full mt-2 bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-700 transition">Submit Feedback</button>
+            </div>
+            <div id="modalFooter" class="mt-6 flex justify-end space-x-4"></div>
+        </div>
+    </div>
+
+    <script>
+    class AgentWorkflow {
+        constructor() {
+            this.plan = [];
+            this.currentStep = 0;
+            this.logContainer = document.getElementById('agentLog');
+            this.planContainer = document.getElementById('planContainer');
+            this.isRunning = false;
+            this.config = {};
+        }
+
+        async start(goal, config) {
+            if (this.isRunning) return;
+            this.isRunning = true;
+            this.config = config;
+            this.resetUI();
+            
+            document.getElementById('initialView').classList.add('hidden');
+            document.getElementById('workspaceSection').classList.remove('hidden');
+
+            await this.log("system", `Goal received: "${goal}" to predict ${config.targetVariable}.`);
+            await this.log("system", `Configuration loaded. Data: ${config.timePeriod}. Goals: R²=${config.rSquare}, MAPE=${config.mape}, MAE=${config.mae}.`);
+            
+            await this.sleep(500);
+            await this.log("agent", "Thinking... Generating a plan based on goal and configuration.");
+            
+            this.generatePlan();
+            await this.sleep(1000);
+            this.renderPlan();
+            
+            await this.log("agent", "Plan generated. Starting execution.");
+            this.executePlan();
+        }
+
+        generatePlan() {
+            this.plan = [
+                { 
+                    name: 'Perform Data Quality Check', 
+                    tool: 'DataQualityCheckTool', 
+                    status: 'pending', 
+                    needsValidation: true,
+                    validationDetails: {
+                        prompt: 'The initial Data Quality Management (DQM) report is ready. Please review the automated checks and provide sign-off to proceed.',
+                        reason: "Ensuring data integrity is the most critical first step. This check validates the incoming data against historical patterns and identifies potential issues that could compromise model performance.",
+                        isChecklist: true,
+                        data: [
+                            { check: 'Deviation from historical pulls', status: 'OK', details: 'Data volume within 2% of 6-month average.' },
+                            { check: 'Vendor Channel Deliveries', status: 'Warning', details: 'Veeva Email deliveries -15% vs. previous period. Potential data lag.' },
+                            { check: 'Content Purpose Engagements', status: 'OK', details: 'Engagement rates for "Clinical Update" content are stable.' },
+                            { check: 'Target List Variations', status: 'OK', details: 'Target list size consistent with prior cycle (+/- 1%).' },
+                            { check: 'Missing Data Inputs', status: 'Alert', details: '"Legacy Email" channel data is missing as expected (deprecated). No other missing inputs.' }
+                        ],
+                        options: ['Approve Data Quality', 'Flag Issue for Review']
+                    }
+                },
+                { name: 'Assess & Recommend Features', tool: 'FeatureEngineerTool', status: 'pending', needsValidation: true, validationDetails: { 
+                    prompt: 'I have identified key features based on historical data and your input about the new channel. Do you approve?', 
+                    reason: `These features show the highest correlation with the target variable (${this.config.targetVariable}). 'Virtual Engagement' was added as per your configuration to capture new interaction patterns.`,
+                    data: { title: 'Recommended Features', items: ['HCP Engagement Score', 'Digital Affinity', 'Channel Preference', 'Virtual Engagement (New)'] }, 
+                    options: ['Approve Features', 'Provide Feedback'] 
+                }},
+                { name: 'Select Optimal Model Architecture', tool: 'ModelSelectionTool', status: 'pending', needsValidation: true, multiStage: true, validationDetails: { 
+                    stage1: {
+                        prompt: 'Please select a deep learning algorithm for modeling the sequence of HCP interactions.',
+                        reason: "To understand the sequence of marketing touchpoints and content, a deep learning architecture is best. CNNs are efficient at finding local patterns, while BERT provides deeper contextual understanding.",
+                        data: { title: 'Recommended Algorithms', items: ['CNN (Convolutional Neural Network)', 'BERT (Bidirectional Encoder Representations from Transformers)'] }, 
+                        options: ['Select CNN', 'Select BERT'] 
+                    },
+                    stage2: {
+                        prompt: 'Excellent. Now, please validate the proposed mapping for sequence and dense variables.',
+                        reason: "Mapping touchpoint history as a sequence allows the model to learn from the order of events, while static HCP attributes are best used as dense features.",
+                        options: ['Approve Mapping', 'Provide Feedback']
+                    }
+                }},
+                { name: 'Tune Hyperparameters', tool: 'HyperparameterTuningTool', status: 'pending', needsValidation: false },
+                { name: 'Train Final Model', tool: 'TrainingTool', status: 'pending', needsValidation: false },
+                { name: 'Run Model Stability Tests', tool: 'StabilityTestTool', status: 'pending', needsValidation: false },
+                { name: 'Complete Model Training', tool: 'FinalizationTool', status: 'pending', needsValidation: false },
+                { name: 'Publish Report for Review', tool: 'ReportingTool', status: 'pending', needsValidation: false, isFinalStep: true }
+            ];
+        }
+
+        async executePlan() {
+            if (this.currentStep >= this.plan.length) {
+                await this.log("system", "Workflow complete.");
+                this.isRunning = false;
+                document.getElementById('initialView').classList.remove('hidden');
+                return;
+            }
+
+            const step = this.plan[this.currentStep];
+            await this.log("agent", `Executing step: ${step.name}`);
+            this.updatePlanStep(this.currentStep, 'running', 'fa-solid fa-spinner fa-spin');
+            
+            await this.sleep(1500);
+            await this.log("tool", `Calling ${step.tool}...`);
+            await this.sleep(1500);
+
+            if (step.needsValidation) {
+                this.showValidationModal(step);
+            } else if (step.isFinalStep) {
+                 await this.log("tool", `${step.tool} completed successfully.`);
+                 this.updatePlanStep(this.currentStep, 'completed', 'fa-solid fa-check-circle text-green-500');
+                 this.showPerformanceReport();
+            }
+            else {
+                await this.log("tool", `${step.tool} completed successfully.`);
+                this.updatePlanStep(this.currentStep, 'completed', 'fa-solid fa-check-circle text-green-500');
+                this.currentStep++;
+                this.executePlan();
+            }
+        }
+        
+        showPerformanceReport() {
+            document.getElementById('workspaceSection').classList.add('hidden');
+            const reportSection = document.getElementById('reportSection');
+            reportSection.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold">Model Performance Report: G9 Adult ${this.config.targetVariable}</h2>
+                    <button id="resetWorkflowBtn" class="bg-gray-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-gray-600">Start New Workflow</button>
+                </div>
+                 <div class="mb-8 p-6 bg-indigo-50 rounded-lg border-l-4 border-indigo-500">
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2">Key Insights</h3>
+                    <p class="text-indigo-700">The model <strong>exceeded all performance goals</strong>, with a stable R-Square of 0.78 across various data splits. The new 'Virtual Engagement' feature is a top-5 predictor, confirming its high impact. Overfitting is minimal at 3.2%, indicating a robust and generalizable model.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-4 rounded-lg shadow"><div class="text-sm text-gray-500">R-Square</div><div class="text-3xl font-bold">0.78</div><div class="text-sm text-green-600">Goal: >${this.config.rSquare || '0.7'} <i class="fas fa-check-circle"></i></div></div>
+                    <div class="bg-white p-4 rounded-lg shadow"><div class="text-sm text-gray-500">MAPE</div><div class="text-3xl font-bold">12.4%</div><div class="text-sm text-green-600">Goal: <${this.config.mape || '15%'} <i class="fas fa-check-circle"></i></div></div>
+                    <div class="bg-white p-4 rounded-lg shadow"><div class="text-sm text-gray-500">MAE</div><div class="text-3xl font-bold">4.1</div><div class="text-sm text-green-600">Goal: <${this.config.mae || '5'} <i class="fas fa-check-circle"></i></div></div>
+                    <div class="bg-white p-4 rounded-lg shadow"><div class="text-sm text-gray-500">Overfitting</div><div class="text-3xl font-bold">3.2%</div><div class="text-sm text-green-600">Goal: <${this.config.overfitting || '5%'} <i class="fas fa-check-circle"></i></div></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow"><h3 class="text-xl font-semibold mb-4 text-center">Top 5 Feature Importance</h3><canvas id="featureImportanceChart"></canvas></div>
+                    <div class="bg-white p-6 rounded-lg shadow"><h3 class="text-xl font-semibold mb-4 text-center">Historical Performance (R-Square)</h3><canvas id="historicalChart"></canvas></div>
+                    <div class="bg-white p-6 rounded-lg shadow"><h3 class="text-xl font-semibold mb-4 text-center">Model Stability (Train/Test Splits)</h3><canvas id="stabilityChart"></canvas></div>
+                </div>
+            `;
+            reportSection.classList.remove('hidden');
+            document.getElementById('resetWorkflowBtn').addEventListener('click', () => this.resetUI(true));
+
+            new Chart(document.getElementById('featureImportanceChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['HCP Engagement Score', 'Virtual Engagement (New)', 'Digital Affinity', 'Channel Preference', 'Content Consumption'],
+                    datasets: [{ label: 'Importance', data: [0.85, 0.72, 0.65, 0.58, 0.45], backgroundColor: 'rgba(75, 192, 192, 0.7)' }]
+                },
+                options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+            });
+            new Chart(document.getElementById('historicalChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Jan 2024', 'Apr 2024', 'Jul 2024', 'Oct 2024', 'Current'],
+                    datasets: [{ label: 'Model R-Square', data: [0.72, 0.74, 0.73, 0.75, 0.78], fill: true, borderColor: 'rgb(75, 192, 192)', tension: 0.1, backgroundColor: 'rgba(75, 192, 192, 0.1)' }]
+                },
+                options: { responsive: true, scales: { y: { suggestedMin: 0.7 } } }
+            });
+             new Chart(document.getElementById('stabilityChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Split 1', 'Split 2', 'Split 3', 'Split 4', 'Split 5'],
+                    datasets: [{ label: 'Test Set R-Square', data: [0.78, 0.77, 0.79, 0.78, 0.76], fill: false, borderColor: 'rgb(255, 99, 132)', tension: 0.1, }]
+                },
+                options: { responsive: true, scales: { y: { suggestedMin: 0.75, suggestedMax: 0.8 } } }
+            });
+        }
+        
+        renderPlan() {
+            this.planContainer.innerHTML = '';
+            this.plan.forEach((step, index) => {
+                const stepEl = document.createElement('div');
+                stepEl.id = `plan-step-${index}`;
+                stepEl.className = `plan-step ${step.status}`;
+                stepEl.innerHTML = `<span class="mr-3 text-lg"><i class="fa-regular fa-circle"></i></span><span>${step.name}</span>`;
+                this.planContainer.appendChild(stepEl);
+            });
+        }
+
+        updatePlanStep(index, status, icon) {
+            const stepEl = document.getElementById(`plan-step-${index}`);
+            stepEl.className = `plan-step ${status}`;
+            stepEl.querySelector('i').className = icon;
+        }
+
+        resumeExecution() {
+             this.updatePlanStep(this.currentStep, 'completed', 'fa-solid fa-check-circle text-green-500');
+             this.currentStep++;
+             this.executePlan();
+        }
+        
+        showValidationModal(step) {
+            this.currentModalStep = step;
+            if (step.multiStage) {
+                this.renderModalContent(step.validationDetails.stage1, 'stage1');
+            } else {
+                this.renderModalContent(step.validationDetails, 'final');
+            }
+            document.getElementById('validationModal').classList.add('visible');
+        }
+
+        renderModalContent(details, stage) {
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            const modalFooter = document.getElementById('modalFooter');
+            const feedbackSection = document.getElementById('feedbackSection');
+
+            modalTitle.innerHTML = `<i class="fas fa-user-check mr-3 text-yellow-500"></i> ${this.currentModalStep.name}`;
+            
+            let dataHtml = '';
+            if (details.isChecklist) {
+                 dataHtml = `<div class="mt-4 border rounded-lg overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            ${details.data.map(item => `
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.check}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                        item.status === 'OK' ? 'bg-green-100 text-green-800' :
+                                        item.status === 'Warning' ? 'bg-yellow-100 text-yellow-800' :
+                                        'bg-red-100 text-red-800'
+                                    }">${item.status}</span></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.details}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            } else if (details.data) {
+                 dataHtml = `<div class="mt-4 p-4 bg-gray-50 rounded-md border text-left">
+                    <h4 class="font-semibold text-gray-700 mb-2">${details.data.title}</h4>
+                    <ul class="list-disc list-inside text-gray-600 space-y-1">${details.data.items.map(item => `<li>${item}</li>`).join('')}</ul>
+                 </div>`;
+            } else if (stage === 'stage2') {
+                 dataHtml = `<div class="grid grid-cols-2 gap-4 mt-4">
+                    <div class="p-4 bg-gray-50 rounded-md border"><h4 class="font-semibold text-gray-700 mb-2">Sequence Inputs</h4><ul class="list-disc list-inside text-gray-600 space-y-1"><li>Channel Touchpoints</li><li>Content Viewed Sequence</li><li>Email Open History</li></ul></div>
+                    <div class="p-4 bg-gray-50 rounded-md border"><h4 class="font-semibold text-gray-700 mb-2">Dense Variables</h4><ul class="list-disc list-inside text-gray-600 space-y-1"><li>HCP Digital Affinity</li><li>Years of Practice</li><li>Specialty</li></ul></div>
+                 </div>`;
+            }
+
+            let reasonHtml = details.reason ? `<div class="reason-box"><p class="text-sm text-gray-700"><strong>Agent's Reasoning:</strong> ${details.reason}</p></div>` : '';
+            modalBody.innerHTML = `<p>${details.prompt}</p>${reasonHtml}${dataHtml}`;
+            
+            modalFooter.innerHTML = '';
+            feedbackSection.classList.add('hidden');
+            document.getElementById('feedbackText').value = '';
+
+            details.options.forEach(optionText => {
+                const button = document.createElement('button');
+                const feedbackOptions = ['Provide Feedback', 'Flag Issue for Review'];
+                if (feedbackOptions.includes(optionText)) {
+                    button.className = 'bg-gray-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-gray-600 transition';
+                    button.onclick = () => {
+                        feedbackSection.classList.remove('hidden');
+                        modalFooter.classList.add('hidden');
+                    };
+                } else {
+                    button.className = 'bg-green-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-green-700 transition';
+                    button.onclick = () => this.handleValidationResponse({ stage: stage, choice: optionText });
+                }
+                button.textContent = optionText;
+                modalFooter.appendChild(button);
+});
+            modalFooter.classList.remove('hidden');
+        }
+
+        async handleValidationResponse({ stage, choice, feedback = null }) {
+            if (feedback) {
+                document.getElementById('validationModal').classList.remove('visible');
+                await this.log("human", `Provided feedback: "${feedback}"`);
+                await this.log("agent", "Thank you. Incorporating feedback and proceeding.");
+                this.resumeExecution();
+                return;
+            }
+
+            if (stage === 'stage1') {
+                await this.log("human", `Selected algorithm: ${choice.replace('Select ', '')}`);
+                this.renderModalContent(this.currentModalStep.validationDetails.stage2, 'stage2');
+            } else {
+                document.getElementById('validationModal').classList.remove('visible');
+                await this.log("human", `Approved: ${choice}`);
+                this.resumeExecution();
+            }
+        }
+        
+        async log(source, message) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry mb-2';
+            let sourceColor = "text-cyan-400";
+            if (source === "system") sourceColor = "text-yellow-400";
+            if (source === "tool") sourceColor = "text-lime-400";
+            if (source === "human") sourceColor = "text-pink-400";
+            
+            entry.innerHTML = `<span class="${sourceColor} font-bold">[${source.toUpperCase()}]</span>: ${message}`;
+            this.logContainer.appendChild(entry);
+            this.logContainer.scrollTop = this.logContainer.scrollHeight;
+            await this.sleep(100);
+        }
+        
+        sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        resetUI(fullReset = false) {
+            this.plan = [];
+            this.currentStep = 0;
+            if (fullReset) {
+                this.isRunning = false;
+                document.getElementById('initialView').classList.remove('hidden');
+            }
+            document.getElementById('workspaceSection').classList.add('hidden');
+            document.getElementById('reportSection').classList.add('hidden');
+            this.planContainer.innerHTML = '';
+            this.logContainer.innerHTML = '';
+        }
+    }
+
+    // --- Event Listeners & Initialization ---
+    const agent = new AgentWorkflow();
+    
+    document.getElementById('startBtn').addEventListener('click', () => {
+        document.getElementById('configModal').classList.add('visible');
+    });
+
+    document.getElementById('submitConfigBtn').addEventListener('click', () => {
+        document.getElementById('configModal').classList.remove('visible');
+        const goal = document.getElementById('goalInput').value;
+        const config = {
+            targetVariable: document.getElementById('targetVariable').value,
+            timePeriod: document.getElementById('timePeriod').value,
+            modelChanges: document.getElementById('modelChanges').value,
+            rSquare: document.getElementById('rSquare').value,
+            mape: document.getElementById('mape').value,
+            mae: document.getElementById('mae').value,
+            overfitting: document.getElementById('overfitting').value
+        };
+        agent.start(goal, config);
+    });
+    
+    document.getElementById('submitFeedbackBtn').addEventListener('click', () => {
+        const feedbackText = document.getElementById('feedbackText').value;
+        agent.handleValidationResponse({ feedback: feedbackText });
+    });
+    </script>
+</body>
+</html>

@@ -631,7 +631,7 @@ export function FieldSuggestionsWorkflow({ workflow, onWorkflowUpdate, brandCont
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Field Suggestions Agent"
+      agentName="Field Suggestions"
       agentIcon={Lightbulb}
       agentColor={{ primary: '#3B82F6', light: '#60A5FA' }}
       moduleConfigs={moduleConfigs}

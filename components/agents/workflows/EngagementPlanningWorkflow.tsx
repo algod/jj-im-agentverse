@@ -77,11 +77,11 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
           { channel: '3rd Party Emails', category: 'Digital', impact: 2, roi: 155 }
         ],
         segmentImpactable: [
-          { segment: 'Champions', total: 85, personal: 72, digital: 65 },
-          { segment: 'Growers', total: 78, personal: 68, digital: 60 },
-          { segment: 'Converters', total: 70, personal: 62, digital: 55 },
-          { segment: 'Maintainers', total: 60, personal: 52, digital: 45 },
-          { segment: 'Defenders', total: 45, personal: 38, digital: 32 }
+          { segment: 'Champions', total: 85, personal: 50, digital: 35 },
+          { segment: 'Growers', total: 78, personal: 46, digital: 32 },
+          { segment: 'Converters', total: 70, personal: 42, digital: 28 },
+          { segment: 'Maintainers', total: 60, personal: 36, digital: 24 },
+          { segment: 'Defenders', total: 45, personal: 28, digital: 17 }
         ]
       },
       response: {
@@ -985,7 +985,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Engagement Planning Agent"
+      agentName="Omni Engagement Strategy"
       agentIcon={TrendingUp}
       agentColor={{ primary: '#34d399', light: '#6ee7b7', dark: '#10b981' }}
       moduleConfigs={moduleConfigs}

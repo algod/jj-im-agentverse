@@ -280,45 +280,58 @@ async function main() {
   };
   const periods = generatePeriods();
   
-  await Promise.all(
-    hcps.flatMap(hcp => {
-      // Create consistent performance patterns based on tier
-      const baseVolume = hcp.tier === 'A' ? 150 : hcp.tier === 'B' ? 100 : hcp.tier === 'C' ? 50 : 20;
-      const baseShare = hcp.tier === 'A' ? 0.35 : hcp.tier === 'B' ? 0.25 : hcp.tier === 'C' ? 0.15 : 0.08;
-      const growthTrend = hcp.segment === 'Growth Potential' ? 0.02 : hcp.segment === 'High Prescriber' ? 0.01 : -0.005;
-      
-      return periods.map((period, index) => {
-        // Create realistic trends over time
-        const monthlyGrowth = growthTrend * (1 + Math.random() * 0.5 - 0.25);
-        const seasonalFactor = 1 + Math.sin(index * Math.PI / 6) * 0.1; // Seasonal variation
+  // Batch process HCPs to avoid connection pool issues
+  const batchSize = 50; // Process 50 HCPs at a time
+  for (let i = 0; i < hcps.length; i += batchSize) {
+    const batch = hcps.slice(i, i + batchSize);
+    
+    await Promise.all(
+      batch.flatMap(hcp => {
+        // Create consistent performance patterns based on tier
+        const baseVolume = hcp.tier === 'A' ? 150 : hcp.tier === 'B' ? 100 : hcp.tier === 'C' ? 50 : 20;
+        const baseShare = hcp.tier === 'A' ? 0.35 : hcp.tier === 'B' ? 0.25 : hcp.tier === 'C' ? 0.15 : 0.08;
+        const growthTrend = hcp.segment === 'Growth Potential' ? 0.02 : hcp.segment === 'High Prescriber' ? 0.01 : -0.005;
         
-        const prescriptionVolume = Math.floor(baseVolume * seasonalFactor * (1 + monthlyGrowth * index));
-        const marketShare = Math.min(0.6, Math.max(0.05, baseShare * (1 + monthlyGrowth * index)));
-        
-        return prisma.performanceMetrics.create({
-          data: {
-            hcpId: hcp.id,
-            period,
-            kpiScores: {
-              market_share: marketShare,
-              growth_rate: monthlyGrowth,
-              prescription_volume: prescriptionVolume,
-              patient_retention: 0.7 + Math.random() * 0.2,
-              new_patient_starts: Math.floor(prescriptionVolume * 0.3),
-              competitive_share: 1 - marketShare
-            },
-            quintile: (hcp.decile || 5) <= 2 ? 1 : (hcp.decile || 5) <= 4 ? 2 : (hcp.decile || 5) <= 6 ? 3 : (hcp.decile || 5) <= 8 ? 4 : 5,
-            trendData: Array.from({ length: 6 }, (_, i) => prescriptionVolume * (0.8 + Math.random() * 0.4))
-          }
+        return periods.map((period, index) => {
+          // Create realistic trends over time
+          const monthlyGrowth = growthTrend * (1 + Math.random() * 0.5 - 0.25);
+          const seasonalFactor = 1 + Math.sin(index * Math.PI / 6) * 0.1; // Seasonal variation
+          
+          const prescriptionVolume = Math.floor(baseVolume * seasonalFactor * (1 + monthlyGrowth * index));
+          const marketShare = Math.min(0.6, Math.max(0.05, baseShare * (1 + monthlyGrowth * index)));
+          
+          return prisma.performanceMetrics.create({
+            data: {
+              hcpId: hcp.id,
+              period,
+              kpiScores: {
+                market_share: marketShare,
+                growth_rate: monthlyGrowth,
+                prescription_volume: prescriptionVolume,
+                patient_retention: 0.7 + Math.random() * 0.2,
+                new_patient_starts: Math.floor(prescriptionVolume * 0.3),
+                competitive_share: 1 - marketShare
+              },
+              quintile: (hcp.decile || 5) <= 2 ? 1 : (hcp.decile || 5) <= 4 ? 2 : (hcp.decile || 5) <= 6 ? 3 : (hcp.decile || 5) <= 8 ? 4 : 5,
+              trendData: Array.from({ length: 6 }, (_, i) => prescriptionVolume * (0.8 + Math.random() * 0.4))
+            }
+          });
         });
-      });
-    })
-  );
+      })
+    );
+    
+    console.log(`  Processed ${Math.min(i + batchSize, hcps.length)} / ${hcps.length} HCPs...`);
+  }
 
   // Create Potential Predictions with intelligent ML-based calculations
   console.log('Creating ML-based potential predictions...');
-  await Promise.all(
-    hcps.map(async (hcp) => {
+  
+  // Batch process potential predictions
+  for (let i = 0; i < hcps.length; i += batchSize) {
+    const batch = hcps.slice(i, i + batchSize);
+    
+    await Promise.all(
+      batch.map(async (hcp) => {
       // Get performance data for intelligent prediction
       const perfData = await prisma.performanceMetrics.findFirst({
         where: { hcpId: hcp.id },
@@ -370,7 +383,10 @@ async function main() {
         }
       });
     })
-  );
+    );
+    
+    console.log(`  Processed predictions for ${Math.min(i + batchSize, hcps.length)} / ${hcps.length} HCPs...`);
+  }
 
   // Create Preference Mappings with intelligent channel and content affinity
   console.log('Creating intelligent preference mappings...');

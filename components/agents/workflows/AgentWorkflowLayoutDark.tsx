@@ -42,8 +42,9 @@ interface AgentWorkflowLayoutDarkProps {
     brand_name?: string;
     objectives?: string[];
   };
-  renderModuleVisualization: (moduleId: string, results: any) => React.ReactNode;
+  renderModuleVisualization: (moduleId: string, results: any, analysisUpdates?: any[]) => React.ReactNode;
   generateModuleResults?: (moduleId: string) => any;
+  onGeminiModification?: (intent: any) => void;
 }
 
 export function AgentWorkflowLayoutDark({ 
@@ -55,7 +56,8 @@ export function AgentWorkflowLayoutDark({
   moduleConfigs,
   brandContext,
   renderModuleVisualization,
-  generateModuleResults
+  generateModuleResults,
+  onGeminiModification
 }: AgentWorkflowLayoutDarkProps) {
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [showReasoningPanel, setShowReasoningPanel] = useState(true);
@@ -63,6 +65,7 @@ export function AgentWorkflowLayoutDark({
   const [processingModule, setProcessingModule] = useState(false);
   const [moduleResults, setModuleResults] = useState<Record<string, any>>({});
   const [additionalVisualizations, setAdditionalVisualizations] = useState<Record<string, any[]>>({});
+  const [analysisUpdates, setAnalysisUpdates] = useState<Record<string, any[]>>({});
   
   const processingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -131,6 +134,27 @@ export function AgentWorkflowLayoutDark({
 
   const handleRerunModule = (config?: any) => {
     setProcessingModule(true);
+    
+    // If config contains analysisData (from chat interface), use it directly
+    if (config?.analysisData && config?.moduleId) {
+      console.log('[handleRerunModule] Received analysis data:', {
+        moduleId: config.moduleId,
+        hasSegments: !!config.analysisData.segments,
+        segmentsLength: config.analysisData.segments?.length,
+        dataKeys: Object.keys(config.analysisData)
+      });
+      // Use the analysis data directly from the chat response
+      setModuleResults(prev => ({ ...prev, [config.moduleId]: config.analysisData }));
+      setProcessingModule(false);
+      
+      // Also trigger any visualization updates if provided
+      if (config.visualizationUpdates) {
+        handleVisualizationRequest('update', config.visualizationUpdates);
+      }
+      return;
+    }
+    
+    // Otherwise, regenerate through normal flow
     setTimeout(() => {
       const currentModule = currentStep?.module;
       if (currentModule && generateModuleResults) {
@@ -156,6 +180,17 @@ export function AgentWorkflowLayoutDark({
       setAdditionalVisualizations(prev => ({
         ...prev,
         [currentModule]: [...(prev[currentModule] || []), { type, data }]
+      }));
+    }
+  };
+  
+  const handleAnalysisUpdate = (update: any) => {
+    const currentModule = currentStep?.module;
+    if (currentModule) {
+      console.log('[handleAnalysisUpdate] Adding update for module:', currentModule, update);
+      setAnalysisUpdates(prev => ({
+        ...prev,
+        [currentModule]: [...(prev[currentModule] || []), update]
       }));
     }
   };
@@ -366,7 +401,7 @@ export function AgentWorkflowLayoutDark({
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.5 }}
                 >
-                  {renderModuleVisualization(currentStep.module, moduleResults[currentStep.module])}
+                  {renderModuleVisualization(currentStep.module, moduleResults[currentStep.module], analysisUpdates[currentStep.module])}
                   
                   {/* Additional visualizations requested via chat */}
                   {additionalVisualizations[currentStep.module]?.map((viz, index) => (
@@ -377,7 +412,7 @@ export function AgentWorkflowLayoutDark({
                       transition={{ delay: 0.1 * index }}
                       className="mt-6"
                     >
-                      {currentStep.module && renderModuleVisualization(currentStep.module, viz.data)}
+                      {currentStep.module && renderModuleVisualization(currentStep.module, viz.data, undefined)}
                     </motion.div>
                   ))}
                 </motion.div>
@@ -443,7 +478,7 @@ export function AgentWorkflowLayoutDark({
                 } : undefined}
               />
             </div>
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col">
               {currentModuleConfig && (
                 <ModuleChatInterfaceDark
                   moduleId={currentModuleConfig.id}
@@ -454,9 +489,23 @@ export function AgentWorkflowLayoutDark({
                     currentStep: workflow.currentStep,
                     brandContext
                   }}
-                  onParameterUpdate={() => {}}
+                  onParameterUpdate={(params) => {
+                    // Handle backend modifications
+                    if ((params.modifications || params.executionResult) && onGeminiModification) {
+                      onGeminiModification(params);
+                      
+                      // If we have visualization updates from backend, apply them
+                      if (params.visualizationUpdates && currentStep?.module) {
+                        const currentModule = currentStep.module;
+                        // The visualization updates contain the new data
+                        // Trigger a re-run to fetch the updated data
+                        handleRerunModule();
+                      }
+                    }
+                  }}
                   onRerunRequest={handleRerunModule}
                   onVisualizationRequest={handleVisualizationRequest}
+                  onAnalysisUpdate={handleAnalysisUpdate}
                 />
               )}
             </div>

@@ -3,6 +3,7 @@ import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import { DarkModeToggle } from "@/components/ui/DarkModeToggle";
 import { UserModeProvider } from "@/lib/contexts/UserModeContext";
 import { AgentDataProvider } from "@/lib/contexts/AgentDataContext";
+import { AgenticStateProvider } from "@/lib/contexts/AgenticStateContext";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -39,8 +40,10 @@ export default function RootLayout({
       >
         <UserModeProvider>
           <AgentDataProvider>
-            {children}
-            {/* <DarkModeToggle /> - Hidden for cleaner presentation */}
+            <AgenticStateProvider>
+              {children}
+              {/* <DarkModeToggle /> - Hidden for cleaner presentation */}
+            </AgenticStateProvider>
           </AgentDataProvider>
         </UserModeProvider>
       </body>

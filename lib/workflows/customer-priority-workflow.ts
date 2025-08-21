@@ -48,7 +48,7 @@ export const customerPriorityWorkflow: Workflow = {
       status: 'pending',
       module: 'persona',
       reasoning: [
-        'Accessing comprehensive HCP database (2,847 HCPs)',
+        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics',
         'Analyzing prescribing patterns and KPIs for barrier signals',
         'Running probabilistic barrier inference models',
         'Defining barrier based customer persona',
@@ -100,6 +100,7 @@ export const customerPriorityWorkflow: Workflow = {
       status: 'pending',
       module: 'preference',
       reasoning: [
+        'Analyzing inferred HCP metrics from access and affinity monitor',
         'Analyzing historical engagement data',
         'Running collaborative filtering algorithms',
         'Scoring channel preferences (Field, Email, Virtual, Web)',

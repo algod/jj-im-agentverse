@@ -15,8 +15,66 @@ import {
   TouchpointSequence,
   FieldSuggestion,
   NextBestAction,
-  PHARMA_BARRIERS
+  PHARMA_BARRIERS,
+  CustomBarrier
 } from '@/lib/types/pharma';
+
+// Additional interfaces for dynamic modifications
+interface StoredCustomBarrier {
+  id: string;
+  sessionId: string;
+  name: string;
+  description: string;
+  category: string;
+  severity: 'High' | 'Medium' | 'Low';
+  inferenceLogic: any;
+  kpiMapping: string[];
+  affectedHCPs?: number;
+  createdAt: Date;
+}
+
+interface ChatInteraction {
+  id: string;
+  sessionId: string;
+  agentId: string;
+  userQuery: string;
+  agentResponse: string;
+  queryIntent: any;
+  dataAccessed: any;
+  toolsInvoked: string[];
+  responseTimeMs: number;
+  createdAt: Date;
+}
+
+interface WorkflowSession {
+  id: string;
+  workflowId: string;
+  brandContext: any;
+  state: any;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface ModuleExecution {
+  id: string;
+  sessionId: string;
+  moduleId: string;
+  status: string;
+  inputData: any;
+  outputData: any;
+  createdAt: Date;
+}
+
+// Use global storage to persist data across API calls in Next.js
+const globalStorage = global as any;
+if (!globalStorage.mockDataPersistentStorage) {
+  globalStorage.mockDataPersistentStorage = {
+    customBarriers: new Map<string, StoredCustomBarrier>(),
+    chatInteractions: new Map<string, ChatInteraction>(),
+    workflowSessions: new Map<string, WorkflowSession>(),
+    moduleExecutions: new Map<string, ModuleExecution>()
+  };
+}
 
 export class MockDataService {
   private static instance: MockDataService;
@@ -24,6 +82,13 @@ export class MockDataService {
   private prescribingHistory: Map<string, PrescribingData[]> = new Map();
   private contentLibrary: Map<string, ContentAsset> = new Map();
   private journeyData: Map<string, CustomerJourney> = new Map();
+  
+  // Use global storage for dynamic modifications to persist across API calls
+  private customBarriers = globalStorage.mockDataPersistentStorage.customBarriers;
+  private chatInteractions = globalStorage.mockDataPersistentStorage.chatInteractions;
+  private workflowSessions = globalStorage.mockDataPersistentStorage.workflowSessions;
+  private moduleExecutions = globalStorage.mockDataPersistentStorage.moduleExecutions;
+  private hcpBarrierUpdates: Map<string, string[]> = new Map(); // HCP ID -> Barrier IDs
   
   // Key metrics for consistent data across agents
   private readonly TOTAL_HCPS = 2847;
@@ -807,6 +872,17 @@ export class MockDataService {
     return hcps;
   }
   
+  // Get HCPs with optional limit (alias for getHCPList with limit support)
+  async getHCPs(options?: { limit?: number; filters?: any }): Promise<HCP[]> {
+    let hcps = this.getHCPList(options?.filters);
+    
+    if (options?.limit && options.limit > 0) {
+      hcps = hcps.slice(0, options.limit);
+    }
+    
+    return hcps;
+  }
+  
   getPrescribingHistory(hcpId: string): PrescribingData[] {
     return this.prescribingHistory.get(hcpId) || [];
   }
@@ -882,6 +958,282 @@ export class MockDataService {
     simulation.overallROI = simulation.channels.reduce((sum, c) => sum + (c.roi * c.budget), 0) / totalBudget;
     
     return simulation;
+  }
+  
+  // ==================== Dynamic Modification Support ====================
+  
+  // Custom Barrier Operations
+  async createCustomBarrier(data: Omit<StoredCustomBarrier, 'id' | 'createdAt'>): Promise<StoredCustomBarrier> {
+    const barrier: StoredCustomBarrier = {
+      ...data,
+      id: `B${String(this.customBarriers.size + 6).padStart(3, '0')}`,
+      createdAt: new Date()
+    };
+    
+    this.customBarriers.set(barrier.id, barrier);
+    
+    // Calculate affected HCPs
+    const affectedCount = this.calculateAffectedHCPs(barrier);
+    barrier.affectedHCPs = affectedCount;
+    
+    console.log(`[MockDataService] Created custom barrier: ${barrier.name} affecting ${affectedCount} HCPs`);
+    
+    return barrier;
+  }
+  
+  private calculateAffectedHCPs(barrier: StoredCustomBarrier): number {
+    // Simulate logic-based HCP selection
+    let affected = 0;
+    
+    // Simple simulation based on barrier type
+    if (barrier.name.toLowerCase().includes('oral') || barrier.name.toLowerCase().includes('injectable')) {
+      // For oral/injectable preference, affect ~12% of HCPs
+      affected = Math.floor(this.TOTAL_HCPS * 0.12);
+    } else if (barrier.name.toLowerCase().includes('cost') || barrier.name.toLowerCase().includes('price')) {
+      // For cost-related barriers, affect ~18% of HCPs
+      affected = Math.floor(this.TOTAL_HCPS * 0.18);
+    } else {
+      // For other barriers, random percentage between 5-20%
+      const percentage = 0.05 + Math.random() * 0.15;
+      affected = Math.floor(this.TOTAL_HCPS * percentage);
+    }
+    
+    // Update HCP barrier profiles
+    const hcpArray = Array.from(this.hcpDatabase.values());
+    const selectedHCPs = hcpArray
+      .sort(() => Math.random() - 0.5)
+      .slice(0, affected);
+    
+    selectedHCPs.forEach(hcp => {
+      const currentBarriers = this.hcpBarrierUpdates.get(hcp.id) || [];
+      if (!currentBarriers.includes(barrier.id)) {
+        currentBarriers.push(barrier.id);
+        this.hcpBarrierUpdates.set(hcp.id, currentBarriers);
+      }
+    });
+    
+    return affected;
+  }
+  
+  async getCustomBarriers(sessionId?: string): Promise<StoredCustomBarrier[]> {
+    const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
+    if (sessionId) {
+      return barriers.filter(b => b.sessionId === sessionId);
+    }
+    return barriers;
+  }
+  
+  // Get all barriers (standard + custom)
+  getAllBarriers(sessionId?: string): any[] {
+    // Start with standard PHARMA_BARRIERS
+    const allBarriers = [...PHARMA_BARRIERS];
+    
+    // Add custom barriers
+    const customBarriers = sessionId 
+      ? Array.from(this.customBarriers.values()).filter((b: any) => b.sessionId === sessionId)
+      : Array.from(this.customBarriers.values());
+    
+    customBarriers.forEach((barrier: any) => {
+      allBarriers.push({
+        id: barrier.id,
+        name: barrier.name,
+        description: barrier.description,
+        category: barrier.category,
+        severity: barrier.severity,
+        kpiMapping: barrier.kpiMapping || [],
+        recommendedActions: [],
+        contentThemes: []
+      });
+    });
+    
+    return allBarriers;
+  }
+  
+  // Chat Interaction Operations
+  async createChatInteraction(data: Omit<ChatInteraction, 'id' | 'createdAt'>): Promise<ChatInteraction> {
+    const interaction: ChatInteraction = {
+      ...data,
+      id: `chat-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      createdAt: new Date()
+    };
+    
+    this.chatInteractions.set(interaction.id, interaction);
+    return interaction;
+  }
+  
+  // Workflow Session Operations
+  async getWorkflowSession(id: string): Promise<WorkflowSession | null> {
+    return this.workflowSessions.get(id) || null;
+  }
+  
+  async createWorkflowSession(data: Omit<WorkflowSession, 'id' | 'createdAt' | 'updatedAt'>): Promise<WorkflowSession> {
+    const session: WorkflowSession = {
+      ...data,
+      id: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    this.workflowSessions.set(session.id, session);
+    return session;
+  }
+  
+  async findOrCreateWorkflowSession(id: string): Promise<WorkflowSession> {
+    let session = this.workflowSessions.get(id);
+    if (!session) {
+      session = {
+        id,
+        workflowId: 'customer-planning',
+        brandContext: {
+          therapeutic_area: 'Oncology',
+          brand_name: 'BrandX',
+          objectives: ['Increase market share', 'Improve HCP engagement']
+        },
+        state: { status: 'active' },
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      this.workflowSessions.set(id, session);
+    }
+    return session;
+  }
+  
+  // Module Execution Operations
+  async createModuleExecution(data: Omit<ModuleExecution, 'id' | 'createdAt'>): Promise<ModuleExecution> {
+    const execution: ModuleExecution = {
+      ...data,
+      id: `exec-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      createdAt: new Date()
+    };
+    
+    this.moduleExecutions.set(execution.id, execution);
+    return execution;
+  }
+  
+  async getModuleExecutions(sessionId: string, moduleId?: string): Promise<ModuleExecution[]> {
+    const executions = Array.from(this.moduleExecutions.values())
+      .filter((e: any) => e.sessionId === sessionId) as ModuleExecution[];
+    
+    if (moduleId) {
+      return executions.filter((e: any) => e.moduleId === moduleId) as ModuleExecution[];
+    }
+    
+    return executions as ModuleExecution[];
+  }
+  
+  async getLatestModuleExecution(sessionId: string, moduleId: string): Promise<ModuleExecution | null> {
+    const executions = await this.getModuleExecutions(sessionId, moduleId);
+    if (executions.length === 0) return null;
+    
+    return executions.sort((a, b) => 
+      b.createdAt.getTime() - a.createdAt.getTime()
+    )[0];
+  }
+  
+  // Get barrier distribution including custom barriers
+  async getBarrierDistributionWithCustom(sessionId?: string): Promise<any> {
+    const distribution: Record<string, { count: number; percentage: number; name: string }> = {};
+    
+    // Standard barriers
+    PHARMA_BARRIERS.forEach(barrier => {
+      const hcpArray = Array.from(this.hcpDatabase.values());
+      const affectedCount = Math.floor(Math.random() * 1000) + 100; // Simulate
+      distribution[barrier.id] = {
+        name: barrier.name,
+        count: affectedCount,
+        percentage: (affectedCount / this.TOTAL_HCPS) * 100
+      };
+    });
+    
+    // Add custom barriers
+    const customBarriers = sessionId 
+      ? Array.from(this.customBarriers.values()).filter((b: any) => b.sessionId === sessionId)
+      : Array.from(this.customBarriers.values());
+    
+    customBarriers.forEach((barrier: any) => {
+      distribution[barrier.id] = {
+        name: barrier.name,
+        count: barrier.affectedHCPs || 0,
+        percentage: ((barrier.affectedHCPs || 0) / this.TOTAL_HCPS) * 100
+      };
+    });
+    
+    return distribution;
+  }
+  
+  // Performance Metrics with modifications
+  async getPerformanceMetrics(period?: string): Promise<any[]> {
+    // Return mock performance metrics
+    const metrics = [];
+    const hcpArray = Array.from(this.hcpDatabase.values()).slice(0, 100);
+    
+    for (const hcp of hcpArray) {
+      metrics.push({
+        hcp_id: hcp.id,
+        period: period || '2024-12',
+        kpi_scores: {
+          prescription_volume: Math.floor(Math.random() * 500),
+          market_share: Math.random() * 0.3,
+          cei_score: 30 + Math.random() * 70
+        }
+      });
+    }
+    
+    return metrics;
+  }
+  
+  // Potential Predictions with modifications
+  async getPotentialPredictions(limit?: number): Promise<any[]> {
+    const predictions = [];
+    const hcpArray = Array.from(this.hcpDatabase.values()).slice(0, limit || 100);
+    
+    for (const hcp of hcpArray) {
+      predictions.push({
+        hcp_id: hcp.id,
+        depth_opportunity: 50000 + Math.random() * 100000,
+        breadth_opportunity: 30000 + Math.random() * 70000,
+        total_opportunity: 80000 + Math.random() * 170000,
+        confidence_score: 0.6 + Math.random() * 0.3
+      });
+    }
+    
+    return predictions;
+  }
+  
+  // Get HCP count
+  async getHCPCount(): Promise<number> {
+    return this.TOTAL_HCPS;
+  }
+  
+  // Clear session data
+  clearSessionData(sessionId: string) {
+    // Clear custom barriers for session
+    Array.from(this.customBarriers.keys()).forEach(key => {
+      const barrier = this.customBarriers.get(key);
+      if (barrier?.sessionId === sessionId) {
+        this.customBarriers.delete(key);
+      }
+    });
+    
+    // Clear other session-specific data
+    Array.from(this.chatInteractions.keys()).forEach(key => {
+      const interaction = this.chatInteractions.get(key);
+      if (interaction?.sessionId === sessionId) {
+        this.chatInteractions.delete(key);
+      }
+    });
+  }
+  
+  // Get summary statistics
+  getSummaryStats() {
+    return {
+      totalHCPs: this.TOTAL_HCPS,
+      customBarriers: this.customBarriers.size,
+      chatInteractions: this.chatInteractions.size,
+      workflowSessions: this.workflowSessions.size,
+      moduleExecutions: this.moduleExecutions.size,
+      standardBarriers: PHARMA_BARRIERS.length
+    };
   }
 }
 

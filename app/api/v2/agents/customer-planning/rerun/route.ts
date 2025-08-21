@@ -26,8 +26,13 @@ export async function POST(req: NextRequest) {
       sessionId, 
       modifications, 
       preserveState = false,
-      reasoning 
+      reasoning,
+      sessionMetadata 
     } = body;
+    
+    // Track session metadata for 5-minute persistence
+    const sessionTimestamp = Date.now();
+    const sessionExpiry = sessionTimestamp + (5 * 60 * 1000); // 5 minutes
     
     // Validate request
     if (!moduleId || !sessionId) {
@@ -84,10 +89,16 @@ export async function POST(req: NextRequest) {
       sessionId,
       moduleId,
       result: formattedResult,
-      modifications: rerunRequest.modifications
+      modifications: rerunRequest.modifications,
+      sessionInfo: {
+        timestamp: sessionTimestamp,
+        expiresAt: sessionExpiry,
+        remainingSeconds: Math.floor((sessionExpiry - Date.now()) / 1000),
+        preserveState
+      }
     };
     
-    console.log('[Rerun API] Sending response:', response);
+    console.log('[Rerun API] Sending response with session info:', response);
     return NextResponse.json(response);
     
   } catch (error) {

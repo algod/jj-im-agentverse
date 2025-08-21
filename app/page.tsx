@@ -1,7 +1,7 @@
 'use client';
 
-import { FlowVisualizationClean } from '@/components/agent-verse/FlowVisualizationClean';
+import { FlowVisualizationApple } from '@/components/agent-verse/FlowVisualizationApple';
 
 export default function Home() {
-  return <FlowVisualizationClean />;
+  return <FlowVisualizationApple />;
 }

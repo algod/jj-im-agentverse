@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
                 inputParams: moduleParams || {},
                 outputData: analysis,
                 reasoningTrace: analysis.thinking || [
-                  'Accessing comprehensive HCP database (2,847 HCPs)',
+                  'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics',
                   'Analyzing prescribing patterns and KPIs for barrier signals',
                   'Running probabilistic barrier inference models',
                   'Defining barrier based customer persona',
@@ -234,6 +234,7 @@ export async function POST(req: NextRequest) {
                 inputParams: moduleParams || {},
                 outputData: preferenceAnalysis,
                 reasoningTrace: [
+                  'Analyzing inferred HCP metrics from access and affinity monitor',
                   'Analyzing historical engagement data',
                   'Running collaborative filtering algorithms',
                   'Scoring channel preferences',

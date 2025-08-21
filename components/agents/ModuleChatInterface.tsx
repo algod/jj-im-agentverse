@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Loader2, CheckCircle, HelpCircle } from 'lucide-react';
 import { zsColors } from '@/lib/design-system/zs-colors';
+import { useSessionPersistence } from '@/hooks/useSessionPersistence';
 
 interface Message {
   id: string;
@@ -29,6 +30,64 @@ interface ModuleChatInterfaceProps {
   moduleResults?: any;
 }
 
+// Helper function to get initial message for a module
+const getInitialMessage = (moduleId: string, moduleName: string): Message => {
+  const moduleMessages: Record<string, string> = {
+    persona: "Let's analyze the barrier landscape affecting your HCPs. I can help you understand barrier prevalence, adjust weights, and identify key patterns.",
+    performance: "I'll help you analyze historical performance metrics and identify high-value HCP segments based on KPIs.",
+    potential: "Let's explore ML-driven opportunity predictions to identify high-potential HCPs and revenue opportunities.",
+    preference: "I'll analyze channel preferences and engagement patterns to optimize your omnichannel strategy.",
+    microsegmentation: "Let's combine all 4P factors to create strategic microsegments and prioritization strategies."
+  };
+
+  return {
+    id: '1',
+    role: 'assistant',
+    content: moduleMessages[moduleId] || `Starting ${moduleName} analysis. I'll process the data and show you the results in real-time.`,
+    timestamp: new Date()
+  };
+};
+
+// Helper function to get suggested questions for each module
+const getSuggestedQuestions = (moduleId: string): string[] => {
+  const questions: Record<string, string[]> = {
+    persona: [
+      "What are the top barriers affecting HCPs?",
+      "Increase formulary weight by 30%",
+      "Show barrier combinations",
+      "How many HCPs have multiple barriers?"
+    ],
+    performance: [
+      "Which KPIs are most important?",
+      "Show performance trends over time",
+      "Adjust segmentation thresholds",
+      "Who are the top performers?"
+    ],
+    potential: [
+      "What's the total revenue opportunity?",
+      "Adjust model confidence threshold",
+      "Show high-opportunity HCPs",
+      "Explain depth vs breadth opportunity"
+    ],
+    preference: [
+      "What's the optimal channel mix?",
+      "Show engagement frequency recommendations",
+      "Adjust channel weights for digital focus",
+      "Which content types perform best?"
+    ],
+    microsegmentation: [
+      "Increase potential weight to 40%",
+      "Deep dive into Champions segment",
+      "Compare all three strategies",
+      "Show 4P correlations and mapping",
+      "How many HCPs in each segment?",
+      "Adjust weights: persona 30%, performance 20%, potential 35%, preference 15%"
+    ]
+  };
+
+  return questions[moduleId] || [];
+};
+
 export function ModuleChatInterface({
   moduleId,
   moduleName,
@@ -40,17 +99,53 @@ export function ModuleChatInterface({
   initialMessage,
   moduleResults
 }: ModuleChatInterfaceProps) {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      role: 'assistant',
-      content: initialMessage || `Starting ${moduleName} analysis. I'll process the data and show you the results in real-time.`,
-      timestamp: new Date()
+  // Use session persistence for chat history
+  const chatSession = useSessionPersistence<{ messages: Message[], modifications: any[] }>({
+    key: `chat_${moduleId}_${sessionId || 'default'}`,
+    expirationMinutes: 5
+  });
+
+  // Initialize messages from session or default
+  const [messages, setMessages] = useState<Message[]>(() => {
+    const sessionData = chatSession.data;
+    if (sessionData?.messages && sessionData.messages.length > 0) {
+      // Add a system message about restored session
+      return [
+        ...sessionData.messages,
+        {
+          id: Date.now().toString(),
+          role: 'system',
+          content: `✅ Restored previous session (${Math.floor(chatSession.getRemainingTime() / 60)} minutes remaining)`,
+          timestamp: new Date()
+        }
+      ];
     }
-  ]);
+    return [getInitialMessage(moduleId, moduleName)];
+  });
+
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
+  const [suggestedQuestions] = useState<string[]>(getSuggestedQuestions(moduleId));
+
+  // Reset chat when module changes
+  useEffect(() => {
+    // Clear chat and reset to initial state for new module
+    setMessages([getInitialMessage(moduleId, moduleName)]);
+    setInput('');
+    setIsProcessing(false);
+    setShowExplanation(false);
+  }, [moduleId, moduleName]);
+
+  // Save messages to session when they change
+  useEffect(() => {
+    if (messages.length > 1) { // Only save if there's more than the initial message
+      chatSession.updateData({ 
+        messages: messages.filter(m => m.role !== 'system' || !m.content.includes('Restored previous session')),
+        modifications: []
+      });
+    }
+  }, [messages]);
 
   const generateContextualResponse = (query: string) => {
     const lowerQuery = query.toLowerCase();
@@ -342,6 +437,146 @@ Would you like to:
             { type: 'adjust', label: 'Adjust Content Weights', data: { action: 'content_weights' } },
             { type: 'explain', label: 'Segment Analysis', data: { context: 'content_segments' } },
             { type: 'explain', label: 'Content Gap Analysis', data: { context: 'content_gaps' } }
+          ]
+        };
+      }
+      
+      // New: Handle content affinity by channel queries
+      if ((lowerQuery.includes('content') && lowerQuery.includes('channel')) || 
+          (lowerQuery.includes('affinity') && lowerQuery.includes('by channel')) ||
+          lowerQuery.includes('deep dive')) {
+        return {
+          content: `## Content Affinity Analysis by Channel
+
+Analyzing content performance across different engagement channels reveals strategic insights:
+
+### Channel-Specific Content Effectiveness:
+
+**Field Call Channel**
+• **Top Content**: Efficacy (85%), Safety (78%), Patient Stories (72%)
+• **Engagement Depth**: 15-20 minute discussions
+• **Best Practice**: Lead with efficacy data, follow with safety profile
+• **HCP Feedback**: "Prefer detailed clinical trial discussions"
+
+**E-Detail Channel**
+• **Top Content**: MOA (82%), Real-World Evidence (76%), Efficacy (71%)
+• **Engagement Pattern**: Interactive exploration, 8-12 minutes average
+• **Visual Preference**: Animated MOA, interactive data visualizations
+• **Completion Rate**: 68% view entire detail
+
+**HQ Email Channel**
+• **Top Content**: Guidelines (79%), Access Info (73%), Updates (68%)
+• **Open Rate**: 42% average, 58% for targeted segments
+• **Click-Through**: 18% on primary CTA
+• **Optimal Length**: 150-200 words with clear visual hierarchy
+
+**Virtual Call Channel**
+• **Top Content**: Efficacy Deep-Dive (81%), Q&A (77%), Case Reviews (70%)
+• **Session Duration**: 25-30 minutes average
+• **Engagement Features**: Screen sharing (89%), polls (45%), chat (62%)
+• **Follow-up Rate**: 73% request additional materials
+
+### Cross-Channel Content Synergies:
+• **Sequential Impact**: Efficacy via Field → MOA via E-Detail → Guidelines via Email
+• **Content Recycling**: 45% of Field content repurposed for digital channels
+• **Consistency Bonus**: +23% engagement when messaging aligned across channels
+
+### Content Affinity Heatmap:
+\`\`\`
+         | Efficacy | Safety | MOA | Guidelines | Access |
+---------|----------|--------|-----|------------|--------|
+Field    |   85%    |  78%   | 45% |    52%     |  38%   |
+E-Detail |   71%    |  54%   | 82% |    48%     |  42%   |
+Email    |   48%    |  45%   | 35% |    79%     |  73%   |
+Virtual  |   81%    |  68%   | 65% |    61%     |  55%   |
+\`\`\`
+
+Would you like to:
+1. Drill deeper into specific content-channel combinations?
+2. Adjust content distribution by channel?
+3. See personalization opportunities by segment?`,
+          actions: [
+            { type: 'explain', label: 'Content Personalization', data: { context: 'content_personalization' } },
+            { type: 'adjust', label: 'Optimize Content Mix', data: { action: 'content_channel_optimization' } },
+            { type: 'explain', label: 'Segment Analysis', data: { context: 'content_by_segment' } }
+          ]
+        };
+      }
+
+      // New: Handle threshold adjustment queries
+      if (lowerQuery.includes('threshold') || lowerQuery.includes('bucket') || 
+          (lowerQuery.includes('change') && (lowerQuery.includes('high') || lowerQuery.includes('low') || lowerQuery.includes('medium')))) {
+        return {
+          content: `## Affinity Threshold Configuration
+
+I can help you adjust the thresholds that define Low, Medium, and High affinity buckets. This will recalculate the distribution of HCPs across affinity levels.
+
+### Current Threshold Settings:
+• **Low Affinity**: < ${moduleResults?.thresholds?.channels?.low || 40}%
+• **Medium Affinity**: ${moduleResults?.thresholds?.channels?.low || 40}% - ${moduleResults?.thresholds?.channels?.high || 70}%
+• **High Affinity**: > ${moduleResults?.thresholds?.channels?.high || 70}%
+
+### Impact of Threshold Changes:
+
+**Raising High Threshold to 80%:**
+• Fewer HCPs classified as "High Affinity" (more selective)
+• Focus resources on truly engaged physicians
+• Expected: ~15% in High, 55% in Medium, 30% in Low
+
+**Lowering Low Threshold to 30%:**
+• More lenient classification for struggling HCPs
+• Opportunity to re-engage larger population
+• Expected: ~20% in Low, 50% in Medium, 30% in High
+
+### Quick Adjustment Options:
+1. **Conservative** (30/75): Identify only highly engaged HCPs
+2. **Balanced** (40/70): Standard distribution [Current]
+3. **Aggressive** (50/65): Broader high-affinity classification
+4. **Custom**: Specify your exact thresholds
+
+What threshold adjustment would you like to apply?`,
+          actions: [
+            { type: 'adjust', label: 'Conservative (30/75)', data: { action: 'update_thresholds', channelThresholds: { low: 30, high: 75 } } },
+            { type: 'adjust', label: 'Aggressive (50/65)', data: { action: 'update_thresholds', channelThresholds: { low: 50, high: 65 } } },
+            { type: 'adjust', label: 'Custom Thresholds', data: { action: 'custom_thresholds' } }
+          ]
+        };
+      }
+
+      // New: Handle visualization requests
+      if (lowerQuery.includes('visualiz') || lowerQuery.includes('show') || lowerQuery.includes('display')) {
+        return {
+          content: `## Preference Visualization Options
+
+I can generate various visualizations to help you understand preference patterns:
+
+### Available Visualizations:
+
+**1. Content Affinity by Channel Matrix**
+• Heatmap showing content performance across channels
+• Identifies optimal content-channel combinations
+• Highlights gaps and opportunities
+
+**2. HCP Preference Clusters**
+• Scatter plot of HCP segments by channel/content preference
+• Shows natural groupings and outliers
+• Enables targeted strategy development
+
+**3. Engagement Frequency Distribution**
+• Histogram of optimal touch frequency by segment
+• Response curves showing saturation points
+• ROI optimization opportunities
+
+**4. Channel Journey Flows**
+• Sankey diagram of multi-channel sequences
+• Conversion rates at each touchpoint
+• Drop-off analysis and optimization points
+
+Which visualization would be most helpful for your analysis?`,
+          actions: [
+            { type: 'explain', label: 'Content-Channel Matrix', data: { visualization: 'content_channel_matrix' } },
+            { type: 'explain', label: 'HCP Clusters', data: { visualization: 'preference_clusters' } },
+            { type: 'explain', label: 'Frequency Analysis', data: { visualization: 'frequency_distribution' } }
           ]
         };
       }
@@ -726,13 +961,67 @@ Would you like me to:
     
     // Microsegmentation responses
     if (moduleId === 'microsegmentation') {
+      // Handle weight adjustment queries  
+      if (lowerQuery.includes('weight') || lowerQuery.includes('increase') || lowerQuery.includes('decrease') || lowerQuery.includes('adjust')) {
+        return {
+          content: `## Processing 4P Weight Adjustment
+
+I'll adjust the weights and recalculate the microsegmentation. This will update:
+- HCP segment assignments
+- Prioritization scores
+- Resource allocation
+- ROI projections
+
+Please wait while I reanalyze...`,
+          actions: [
+            { type: 'adjust', label: 'Apply Changes', data: { action: 'adjust_weights', query } }
+          ]
+        };
+      }
+      
+      // Handle strategy comparison queries
+      if (lowerQuery.includes('compare') || lowerQuery.includes('strategy') || lowerQuery.includes('best')) {
+        return {
+          content: `## Comparing Strategic Options
+
+Let me analyze all three strategies for you:
+- Growth Focus: Maximum revenue potential
+- Efficiency Focus: Optimal ROI 
+- Balanced Approach: Risk diversification
+
+Running comparison analysis...`,
+          actions: [
+            { type: 'explain', label: 'View Comparison', data: { action: 'compare_strategies' } }
+          ]
+        };
+      }
+      
+      // Handle deep dive queries
+      if (lowerQuery.includes('deep dive') || lowerQuery.includes('4p') || lowerQuery.includes('correlation')) {
+        return {
+          content: `## 4P Deep Dive Analysis
+
+I'll analyze the relationships between the 4P factors and show:
+- Correlations between factors
+- Segment-specific 4P profiles
+- Impact on prioritization
+- Optimization opportunities
+
+Generating deep analysis...`,
+          actions: [
+            { type: 'explain', label: 'View Analysis', data: { action: 'deep_dive', query } }
+          ]
+        };
+      }
+      
+      // Default microsegmentation response
       if (lowerQuery.includes('segment') || lowerQuery.includes('priorit')) {
-        const options = moduleResults?.options || [
-          { name: 'Growth Focus', impact: '+45%', priority_hcps: 423 },
-          { name: 'Efficiency Focus', impact: '+32%', priority_hcps: 500 },
-          { name: 'Balanced Approach', impact: '+28%', priority_hcps: 650 }
+        const options = moduleResults?.strategyOptions || moduleResults?.options || [
+          { name: 'Growth Focus', expectedImpact: { growth: '+45%' }, totalHCPs: 423 },
+          { name: 'Efficiency Focus', expectedImpact: { growth: '+32%' }, totalHCPs: 500 },
+          { name: 'Balanced Approach', expectedImpact: { growth: '+28%' }, totalHCPs: 650 }
         ];
-        const segDist = moduleResults?.segment_distribution || [];
+        const segDist = moduleResults?.segmentDistribution || moduleResults?.segment_distribution || [];
         
         return {
           content: `## Strategic Microsegmentation & Prioritization Framework
@@ -863,6 +1152,50 @@ Would you like me to:
     };
   };
 
+  // Helper function to parse weights from query text
+  const parseWeightsFromQuery = (query: string): any => {
+    const weights = {
+      persona: 0.25,
+      performance: 0.25,
+      potential: 0.25,
+      preference: 0.25
+    };
+    
+    // Try to match full weight specification
+    const fullMatch = query.match(/persona[:\s]+(\d+)%?\s*performance[:\s]+(\d+)%?\s*potential[:\s]+(\d+)%?\s*preference[:\s]+(\d+)%?/i);
+    if (fullMatch) {
+      weights.persona = parseInt(fullMatch[1]) / 100;
+      weights.performance = parseInt(fullMatch[2]) / 100;
+      weights.potential = parseInt(fullMatch[3]) / 100;
+      weights.preference = parseInt(fullMatch[4]) / 100;
+    } else {
+      // Try to match single weight adjustment
+      const singleMatch = query.match(/(persona|performance|potential|preference)\s*(?:weight\s*)?(?:to\s*|by\s*)?(\d+)%?/i);
+      if (singleMatch) {
+        const factor = singleMatch[1].toLowerCase() as keyof typeof weights;
+        const value = parseInt(singleMatch[2]) / 100;
+        
+        // Adjust the specified weight and normalize others
+        weights[factor] = value;
+        const remaining = 1 - value;
+        const otherFactors = Object.keys(weights).filter(k => k !== factor) as (keyof typeof weights)[];
+        otherFactors.forEach(f => {
+          weights[f] = remaining / otherFactors.length;
+        });
+      }
+    }
+    
+    // Normalize to ensure sum equals 1
+    const sum = Object.values(weights).reduce((a, b) => a + b, 0);
+    if (sum > 0) {
+      Object.keys(weights).forEach(key => {
+        weights[key as keyof typeof weights] = weights[key as keyof typeof weights] / sum;
+      });
+    }
+    
+    return weights;
+  };
+
   const detectModificationRequest = (query: string): boolean => {
     const lowerQuery = query.toLowerCase();
     console.log('[detectModificationRequest] Checking query:', lowerQuery);
@@ -899,6 +1232,77 @@ Would you like me to:
     const lowerQuery = query.toLowerCase();
     const modifications: any = {};
     
+    // Special handling for microsegmentation module
+    if (moduleId === 'microsegmentation') {
+      // Parse weight adjustments
+      const weightPatterns = [
+        /increase (\w+) (?:weight )?(?:to |by )?(\d+)%?/i,
+        /set (\w+) (?:weight )?(?:to |at )?(\d+)%?/i,
+        /adjust weights?:?\s*persona[:\s]+(\d+)%?\s*performance[:\s]+(\d+)%?\s*potential[:\s]+(\d+)%?\s*preference[:\s]+(\d+)%?/i
+      ];
+      
+      for (const pattern of weightPatterns) {
+        const match = query.match(pattern);
+        if (match) {
+          // Call microsegmentation API directly
+          const apiResponse = await fetch('/api/agents/customer-planning/microsegmentation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'adjust_weights',
+              config: { weights: parseWeightsFromQuery(query) },
+              sessionId
+            })
+          });
+          
+          const data = await apiResponse.json();
+          if (data.success && onModuleUpdate) {
+            onModuleUpdate(data.data.analysis);
+            
+            const successMessage: Message = {
+              id: Date.now().toString(),
+              role: 'assistant',
+              content: data.data.message || '✅ Weights adjusted and microsegmentation recalculated.',
+              timestamp: new Date()
+            };
+            setMessages(prev => [...prev, successMessage]);
+          }
+          return;
+        }
+      }
+      
+      // Handle strategy changes
+      if (lowerQuery.includes('growth') || lowerQuery.includes('efficiency') || lowerQuery.includes('balanced')) {
+        const strategy = lowerQuery.includes('growth') ? 'growth_focus' : 
+                        lowerQuery.includes('efficiency') ? 'efficiency_focus' : 'balanced';
+        
+        const apiResponse = await fetch('/api/agents/customer-planning/microsegmentation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'change_strategy',
+            config: { strategy },
+            sessionId
+          })
+        });
+        
+        const data = await apiResponse.json();
+        if (data.success && onModuleUpdate) {
+          onModuleUpdate(data.data.analysis);
+          
+          const successMessage: Message = {
+            id: Date.now().toString(),
+            role: 'assistant',
+            content: data.data.message || `✅ Strategy changed to ${strategy}.`,
+            timestamp: new Date()
+          };
+          setMessages(prev => [...prev, successMessage]);
+        }
+        return;
+      }
+    }
+    
+    // Original modification handling for other modules
     // Detect barrier addition
     if (lowerQuery.includes('barrier')) {
       modifications.addBarrierText = query;
@@ -919,6 +1323,13 @@ Would you like me to:
         modifications.thresholds = { minBarrierScore: parseFloat(thresholdMatch[1]) };
       }
     }
+    
+    // Save modification to session
+    const currentMods = chatSession.data?.modifications || [];
+    chatSession.updateData({
+      messages: messages,
+      modifications: [...currentMods, { query, modifications, timestamp: Date.now() }]
+    });
     
     try {
       console.log('[ModuleChatInterface] Calling rerun API with:', {
@@ -1169,6 +1580,41 @@ Would you like me to:
 
       {/* Input */}
       <div className="p-3 border-t" style={{ borderColor: zsColors.neutral.lightGray }}>
+        {/* Suggested Questions */}
+        {suggestedQuestions.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {suggestedQuestions.slice(0, 3).map((question, index) => (
+              <motion.button
+                key={index}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                  setInput(question);
+                  // Optionally auto-send for certain questions
+                  if (question.includes('Show') || question.includes('What')) {
+                    setTimeout(() => {
+                      const event = { target: { value: question } } as any;
+                      setInput(question);
+                      handleSend();
+                    }, 100);
+                  }
+                }}
+                className="px-3 py-1.5 text-xs rounded-full border transition-all"
+                style={{
+                  borderColor: `${moduleColor.primary}40`,
+                  backgroundColor: `${moduleColor.primary}10`,
+                  color: moduleColor.primary
+                }}
+              >
+                {question}
+              </motion.button>
+            ))}
+          </div>
+        )}
+        
         <div className="flex gap-2">
           <input
             type="text"

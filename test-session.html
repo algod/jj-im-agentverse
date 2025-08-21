@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Persistence Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .output {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 3px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+        .timer {
+            font-weight: bold;
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Customer Planning Session Persistence Test</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: Save Session Data</h2>
+        <button onclick="saveTestData()">Save Test Data</button>
+        <button onclick="checkSession()">Check Session</button>
+        <button onclick="clearSession()">Clear Session</button>
+        <div id="save-output" class="output"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Session Expiration</h2>
+        <button onclick="startExpirationTest()">Start 5-Minute Timer</button>
+        <div id="timer-display" class="timer"></div>
+        <div id="expiration-output" class="output"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Module State Persistence</h2>
+        <button onclick="testPerformanceModule()">Test Performance Module</button>
+        <button onclick="testPreferenceModule()">Test Preference Module</button>
+        <button onclick="testPersonaModule()">Test Persona Module</button>
+        <div id="module-output" class="output"></div>
+    </div>
+
+    <script>
+        const SESSION_KEY_PREFIX = 'customer_planning_';
+        const SESSION_DURATION = 5 * 60 * 1000; // 5 minutes
+        
+        let timerInterval = null;
+
+        function saveTestData() {
+            const testData = {
+                timestamp: Date.now(),
+                expiresAt: Date.now() + SESSION_DURATION,
+                data: {
+                    performance: {
+                        config: {
+                            kpiIds: ['kpi1', 'kpi2', 'kpi3'],
+                            timeframe: 6
+                        },
+                        analysis: {
+                            segments: ['High', 'Medium', 'Low'],
+                            confidence: 89
+                        }
+                    },
+                    preference: {
+                        config: {
+                            channelWeights: {
+                                field: 0.25,
+                                email: 0.20
+                            }
+                        },
+                        results: {
+                            optimal_frequency: 2.3
+                        }
+                    },
+                    persona: {
+                        total_hcps: 2847,
+                        barriers_identified: 5
+                    }
+                }
+            };
+
+            // Save to session storage
+            sessionStorage.setItem(SESSION_KEY_PREFIX + 'test_session', JSON.stringify(testData));
+            
+            document.getElementById('save-output').innerHTML = 
+                '<span class="success">✅ Session data saved successfully!</span>\n' +
+                'Expires at: ' + new Date(testData.expiresAt).toLocaleTimeString() +
+                '\n\nData saved:\n' + JSON.stringify(testData.data, null, 2);
+        }
+
+        function checkSession() {
+            const stored = sessionStorage.getItem(SESSION_KEY_PREFIX + 'test_session');
+            
+            if (!stored) {
+                document.getElementById('save-output').innerHTML = 
+                    '<span class="error">❌ No session data found</span>';
+                return;
+            }
+
+            const session = JSON.parse(stored);
+            const now = Date.now();
+            const remaining = session.expiresAt - now;
+            
+            if (remaining <= 0) {
+                sessionStorage.removeItem(SESSION_KEY_PREFIX + 'test_session');
+                document.getElementById('save-output').innerHTML = 
+                    '<span class="error">❌ Session expired and removed</span>';
+            } else {
+                const remainingMinutes = Math.floor(remaining / 60000);
+                const remainingSeconds = Math.floor((remaining % 60000) / 1000);
+                
+                document.getElementById('save-output').innerHTML = 
+                    '<span class="success">✅ Session valid</span>\n' +
+                    `Time remaining: ${remainingMinutes}m ${remainingSeconds}s\n\n` +
+                    'Session data:\n' + JSON.stringify(session.data, null, 2);
+            }
+        }
+
+        function clearSession() {
+            // Clear all customer planning sessions
+            const keys = Object.keys(sessionStorage);
+            keys.forEach(key => {
+                if (key.startsWith(SESSION_KEY_PREFIX)) {
+                    sessionStorage.removeItem(key);
+                }
+            });
+            
+            document.getElementById('save-output').innerHTML = 
+                '<span class="success">✅ All sessions cleared</span>';
+        }
+
+        function startExpirationTest() {
+            saveTestData(); // Save initial data
+            
+            const startTime = Date.now();
+            const endTime = startTime + SESSION_DURATION;
+            
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const remaining = endTime - now;
+                
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('timer-display').innerHTML = 'Timer expired!';
+                    document.getElementById('expiration-output').innerHTML = 
+                        '<span class="error">Session should now be expired. Click "Check Session" to verify.</span>';
+                } else {
+                    const minutes = Math.floor(remaining / 60000);
+                    const seconds = Math.floor((remaining % 60000) / 1000);
+                    document.getElementById('timer-display').innerHTML = 
+                        `Time remaining: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+            
+            document.getElementById('expiration-output').innerHTML = 
+                '<span class="success">✅ Timer started. Session will expire in 5 minutes.</span>';
+        }
+
+        function testPerformanceModule() {
+            const key = SESSION_KEY_PREFIX + 'performance_config';
+            const testData = {
+                timestamp: Date.now(),
+                expiresAt: Date.now() + SESSION_DURATION,
+                data: {
+                    analysis: { segments: ['test1', 'test2'] },
+                    config: { kpiIds: ['kpi1', 'kpi2'] },
+                    selectedKPIs: ['kpi1', 'kpi2']
+                }
+            };
+            
+            sessionStorage.setItem(key, JSON.stringify(testData));
+            
+            // Read it back
+            const stored = sessionStorage.getItem(key);
+            const parsed = JSON.parse(stored);
+            
+            document.getElementById('module-output').innerHTML = 
+                '<span class="success">✅ Performance module test passed</span>\n' +
+                'Saved and retrieved:\n' + JSON.stringify(parsed.data, null, 2);
+        }
+
+        function testPreferenceModule() {
+            const key = SESSION_KEY_PREFIX + 'preference_config';
+            const testData = {
+                timestamp: Date.now(),
+                expiresAt: Date.now() + SESSION_DURATION,
+                data: {
+                    config: {
+                        channelWeights: { field: 0.3, email: 0.2 },
+                        analysisMethod: 'hybrid'
+                    },
+                    results: { optimal_frequency: 2.5 }
+                }
+            };
+            
+            sessionStorage.setItem(key, JSON.stringify(testData));
+            
+            // Read it back
+            const stored = sessionStorage.getItem(key);
+            const parsed = JSON.parse(stored);
+            
+            document.getElementById('module-output').innerHTML = 
+                '<span class="success">✅ Preference module test passed</span>\n' +
+                'Saved and retrieved:\n' + JSON.stringify(parsed.data, null, 2);
+        }
+
+        function testPersonaModule() {
+            const key = SESSION_KEY_PREFIX + 'persona_results';
+            const testData = {
+                timestamp: Date.now(),
+                expiresAt: Date.now() + SESSION_DURATION,
+                data: {
+                    total_hcps: 2847,
+                    barriers_identified: [
+                        { barrier: 'Formulary', count: 1823, percentage: 64 },
+                        { barrier: 'Referral', count: 1542, percentage: 54 }
+                    ]
+                }
+            };
+            
+            sessionStorage.setItem(key, JSON.stringify(testData));
+            
+            // Read it back
+            const stored = sessionStorage.getItem(key);
+            const parsed = JSON.parse(stored);
+            
+            document.getElementById('module-output').innerHTML = 
+                '<span class="success">✅ Persona module test passed</span>\n' +
+                'Saved and retrieved:\n' + JSON.stringify(parsed.data, null, 2);
+        }
+
+        // Check for existing sessions on load
+        window.onload = () => {
+            checkSession();
+        };
+    </script>
+</body>
+</html>

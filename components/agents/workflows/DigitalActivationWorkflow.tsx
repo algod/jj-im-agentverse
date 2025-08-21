@@ -582,7 +582,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Digital Activation Agent"
+      agentName="Digital Activation"
       agentIcon={Zap}
       agentColor={{ primary: '#10B981', light: '#34D399' }}
       moduleConfigs={moduleConfigs}

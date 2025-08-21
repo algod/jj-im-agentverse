@@ -669,7 +669,7 @@ export function FieldCopilotWorkflow({ workflow, onWorkflowUpdate, brandContext 
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="Field Copilot Agent"
+      agentName="Field Copilot"
       agentIcon={Bot}
       agentColor={{ primary: '#002B5C', light: '#0075BE' }}
       moduleConfigs={moduleConfigs}

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Shield, FileCheck, FileText, Library, Download, AlertCircle, Check, X } from 'lucide-react';
+import { MLRGuidelinesModule } from './MLRGuidelinesModule';
+import { AssetReviewModule } from './AssetReviewModule';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './AgentWorkflowLayoutDark';
 import { mlrAcceleratorWorkflow } from '@/lib/workflows/mlr-accelerator-workflow';
 import { zsColors } from '@/lib/design-system/zs-colors';
@@ -54,55 +56,227 @@ interface MLRAcceleratorWorkflowProps {
 
 export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContext }: MLRAcceleratorWorkflowProps) {
   const [internalWorkflow, setInternalWorkflow] = useState(workflow || mlrAcceleratorWorkflow);
-  const [selectedAsset, setSelectedAsset] = useState('Email_Template_v1');
-  const [showDetailedView, setShowDetailedView] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState('email_001');
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
+  
+  // State management for guideline selections
+  const [selectedGuidelines, setSelectedGuidelines] = useState<Record<string, boolean>>({
+    'Claim Superiority': true,
+    'Claim Exaggeration': true,
+    'Downplaying Safety Risks': true,
+    'Prescribing Information': true,
+    'Absolute Size Check': false,
+    'Relative Size Check': true,
+    'Claims And Reference Check': true,
+    'Superlative Check': true,
+    'Presence Of Disclaimer': true,
+    'Presence Of Copyright': false,
+    'Logo Dimension Checks': false,
+    'Font Type Check': false,
+    'Reference Format Check': true,
+    'Grammar And Spell Check': true,
+    'ISI Exact Match': true,
+    'Preceding Following Text Check': true
+  });
+  
+  // Track guideline weights
+  const [guidelineWeights, setGuidelineWeights] = useState<Record<string, number>>({
+    'Claim Superiority': 30,
+    'Claim Exaggeration': 25,
+    'Downplaying Safety Risks': 20,
+    'Prescribing Information': 15,
+    'Absolute Size Check': 10,
+    'Relative Size Check': 15,
+    'Claims And Reference Check': 20,
+    'Superlative Check': 15,
+    'Presence Of Disclaimer': 25,
+    'Presence Of Copyright': 5,
+    'Logo Dimension Checks': 5,
+    'Font Type Check': 5,
+    'Reference Format Check': 10,
+    'Grammar And Spell Check': 10,
+    'ISI Exact Match': 30,
+    'Preceding Following Text Check': 15
+  });
+  
+  // Track selected similarity criteria with comparison options
+  const [selectedSimilarityCriteria, setSelectedSimilarityCriteria] = useState<Record<string, { selected: boolean; compareWith: string }>>({
+    'Study Design': { selected: true, compareWith: 'approved_assets' },
+    'ISI': { selected: true, compareWith: 'approved_assets' },
+    'Body': { selected: true, compareWith: 'approved_assets' },
+    'Indication': { selected: true, compareWith: 'approved_assets' },
+    'Others': { selected: false, compareWith: 'approved_assets' },
+    'Claim': { selected: true, compareWith: 'approved_assets' },
+    'Reference': { selected: true, compareWith: 'approved_assets' }
+  });
+  
+  // Track if configuration has been applied
+  const [configurationApplied, setConfigurationApplied] = useState(false);
+
+  // Handler functions for guideline selection
+  const handleGuidelineToggle = (guideline: string) => {
+    setSelectedGuidelines(prev => ({
+      ...prev,
+      [guideline]: !prev[guideline]
+    }));
+  };
+  
+  const handleWeightChange = (guideline: string, weight: number) => {
+    setGuidelineWeights(prev => ({
+      ...prev,
+      [guideline]: weight
+    }));
+  };
+  
+  const handleSimilarityToggle = (criteria: string) => {
+    setSelectedSimilarityCriteria(prev => ({
+      ...prev,
+      [criteria]: { ...prev[criteria], selected: !prev[criteria].selected }
+    }));
+  };
+  
+  const handleSimilarityComparisonChange = (criteria: string, comparison: string) => {
+    setSelectedSimilarityCriteria(prev => ({
+      ...prev,
+      [criteria]: { ...prev[criteria], compareWith: comparison }
+    }));
+  };
+  
+  const handlePresetSelect = (presetId: string) => {
+    // Apply preset configurations
+    if (presetId === 'strict_fda') {
+      // Enable all safety and compliance checks with high weights
+      setSelectedGuidelines({
+        'Claim Superiority': true,
+        'Claim Exaggeration': true,
+        'Downplaying Safety Risks': true,
+        'Prescribing Information': true,
+        'Absolute Size Check': true,
+        'Relative Size Check': true,
+        'Claims And Reference Check': true,
+        'Superlative Check': true,
+        'Presence Of Disclaimer': true,
+        'Presence Of Copyright': true,
+        'Logo Dimension Checks': true,
+        'Font Type Check': true,
+        'Reference Format Check': true,
+        'Grammar And Spell Check': true,
+        'ISI Exact Match': true,
+        'Preceding Following Text Check': true
+      });
+      setGuidelineWeights(prev => ({
+        ...prev,
+        'Claim Superiority': 40,
+        'Claim Exaggeration': 40,
+        'Downplaying Safety Risks': 35,
+        'ISI Exact Match': 40,
+        'Presence Of Disclaimer': 35
+      }));
+    } else if (presetId === 'standard') {
+      // Standard configuration
+      handleResetConfiguration();
+    } else if (presetId === 'fast_track') {
+      // Minimal checks for fast processing
+      setSelectedGuidelines({
+        'Claim Superiority': true,
+        'Claim Exaggeration': false,
+        'Downplaying Safety Risks': true,
+        'Prescribing Information': true,
+        'Absolute Size Check': false,
+        'Relative Size Check': false,
+        'Claims And Reference Check': false,
+        'Superlative Check': false,
+        'Presence Of Disclaimer': true,
+        'Presence Of Copyright': false,
+        'Logo Dimension Checks': false,
+        'Font Type Check': false,
+        'Reference Format Check': false,
+        'Grammar And Spell Check': false,
+        'ISI Exact Match': true,
+        'Preceding Following Text Check': false
+      });
+      setGuidelineWeights(prev => ({
+        ...prev,
+        'Claim Superiority': 25,
+        'Downplaying Safety Risks': 30,
+        'ISI Exact Match': 25,
+        'Presence Of Disclaimer': 20
+      }));
+    }
+  };
+  
+  const handleApplyConfiguration = () => {
+    setConfigurationApplied(true);
+    // This would trigger re-calculation in Module 2
+  };
+  
+  const handleResetConfiguration = () => {
+    // Reset to defaults
+    setSelectedGuidelines({
+      'Claim Superiority': true,
+      'Claim Exaggeration': true,
+      'Downplaying Safety Risks': true,
+      'Prescribing Information': true,
+      'Absolute Size Check': false,
+      'Relative Size Check': true,
+      'Claims And Reference Check': true,
+      'Superlative Check': true,
+      'Presence Of Disclaimer': true,
+      'Presence Of Copyright': false,
+      'Logo Dimension Checks': false,
+      'Font Type Check': false,
+      'Reference Format Check': true,
+      'Grammar And Spell Check': true,
+      'ISI Exact Match': true,
+      'Preceding Following Text Check': true
+    });
+    setConfigurationApplied(false);
+  };
 
   const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       guidelines: {
-        content_guidelines: [
-          { category: 'Claim Superiority', selected: true, weight: 30 },
-          { category: 'Claim Exaggeration', selected: true, weight: 25 },
-          { category: 'Downplaying Safety Risks', selected: true, weight: 20 },
-          { category: 'Prescribing Information', selected: true, weight: 15 },
-          { category: 'Absolute Size Check', selected: false, weight: 10 },
-          { category: 'Relative Size Check', selected: true, weight: 15 },
-          { category: 'Claims And Reference Check', selected: true, weight: 20 },
-          { category: 'Superlative Check', selected: true, weight: 15 },
-          { category: 'Presence Of Disclaimer', selected: true, weight: 25 },
-          { category: 'Presence Of Copyright', selected: false, weight: 5 },
-          { category: 'Logo Dimension Checks', selected: false, weight: 5 },
-          { category: 'Font Type Check', selected: false, weight: 5 },
-          { category: 'Reference Format Check', selected: true, weight: 10 },
-          { category: 'Grammar And Spell Check', selected: true, weight: 10 },
-          { category: 'ISI Exact Match', selected: true, weight: 30 },
-          { category: 'Preceding Following Text Check', selected: true, weight: 15 }
-        ],
-        similarity_criteria: [
-          { element: 'Study Design', compare_with: 'Approved Assets', selected: true },
-          { element: 'ISI', compare_with: 'Approved Assets', selected: true },
-          { element: 'Body', compare_with: 'Approved Assets', selected: true },
-          { element: 'Indication', compare_with: 'Approved Assets', selected: true },
-          { element: 'Others', compare_with: 'Approved Assets', selected: false },
-          { element: 'Claim', compare_with: 'Approved Assets', selected: true },
-          { element: 'Reference', compare_with: 'Approved Assets', selected: true }
-        ],
+        content_guidelines: Object.keys(selectedGuidelines).map(category => ({
+          category,
+          selected: selectedGuidelines[category],
+          weight: guidelineWeights[category]
+        })),
+        similarity_criteria: Object.keys(selectedSimilarityCriteria).map(element => ({
+          element,
+          compare_with: selectedSimilarityCriteria[element].compareWith,
+          selected: selectedSimilarityCriteria[element].selected
+        })),
         approved_assets: [
           { name: 'Email_Template_v1', category: 'Email', status: 'Approved' },
           { name: 'HCP_Brochure_v2', category: 'Brochure', status: 'Approved' },
           { name: 'Patient_Guide_v3', category: 'Guide', status: 'Approved' }
-        ]
+        ],
+        configuration_applied: configurationApplied,
+        handlers: {
+          onGuidelineToggle: handleGuidelineToggle,
+          onWeightChange: handleWeightChange,
+          onSimilarityToggle: handleSimilarityToggle,
+          onApplyConfiguration: handleApplyConfiguration,
+          onResetConfiguration: handleResetConfiguration
+        }
       },
       engine: {
         total_assets: 156,
-        classification: {
-          accelerated: 74,
-          manual_review: 82,
-          accelerated_percentage: 47,
-          manual_percentage: 53
-        },
+        // Calculate classification based on selected guidelines
+        classification: (() => {
+          const activeGuidelines = Object.values(selectedGuidelines).filter(v => v).length;
+          const totalGuidelines = Object.keys(selectedGuidelines).length;
+          const strictnessRatio = activeGuidelines / totalGuidelines;
+          const accelerated = Math.round(156 * (1 - strictnessRatio * 0.6));
+          const manual = 156 - accelerated;
+          return {
+            accelerated,
+            manual_review: manual,
+            accelerated_percentage: Math.round((accelerated / 156) * 100),
+            manual_percentage: Math.round((manual / 156) * 100)
+          };
+        })(),
         ml_enabled_check: {
           passed: 74,
           failed: 0
@@ -111,6 +285,8 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
           passed: 0,
           failed: 82
         },
+        selected_guidelines_count: Object.values(selectedGuidelines).filter(v => v).length,
+        total_guidelines_count: Object.keys(selectedGuidelines).length,
         similarity_scoring: [
           { range: '90-100%', count: 23, type: 'Exact Match' },
           { range: '80-90%', count: 28, type: 'Similar Match' },
@@ -140,12 +316,15 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
           channel: 'Email',
           category: 'HCP Communication'
         },
+        // Filter guideline checks based on selected guidelines
         guideline_checks: [
-          { check: 'Superlative Check', status: 'Failed', detail: 'Contains unsubstantiated superlative claims' },
-          { check: 'Presence Of Disclaimer', status: 'Failed', detail: 'Missing required disclaimer text' },
-          { check: 'ISI Exact Match', status: 'Passed', detail: 'ISI matches approved template' },
-          { check: 'Reference Format Check', status: 'Passed', detail: 'References properly formatted' }
-        ],
+          selectedGuidelines['Superlative Check'] && { check: 'Superlative Check', status: 'Failed', detail: 'Contains unsubstantiated superlative claims' },
+          selectedGuidelines['Presence Of Disclaimer'] && { check: 'Presence Of Disclaimer', status: 'Failed', detail: 'Missing required disclaimer text' },
+          selectedGuidelines['ISI Exact Match'] && { check: 'ISI Exact Match', status: 'Passed', detail: 'ISI matches approved template' },
+          selectedGuidelines['Reference Format Check'] && { check: 'Reference Format Check', status: 'Passed', detail: 'References properly formatted' },
+          selectedGuidelines['Claim Superiority'] && { check: 'Claim Superiority', status: 'Passed', detail: 'No superiority claims detected' },
+          selectedGuidelines['Grammar And Spell Check'] && { check: 'Grammar And Spell Check', status: 'Passed', detail: 'No grammatical errors found' }
+        ].filter(Boolean),
         similarity_analysis: [
           { component: 'Study Design', score: 100, match: 'Email_Template_v1' },
           { component: 'ISI', score: 100, match: 'Email_Template_v1' },
@@ -236,28 +415,80 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
   const renderModuleVisualization = (moduleId: string, data: any) => {
     switch (moduleId) {
       case 'guidelines':
+        // Use the new MLRGuidelinesModule component
+        return (
+          <MLRGuidelinesModule
+            onGuidelineToggle={handleGuidelineToggle}
+            onWeightChange={handleWeightChange}
+            onSimilarityToggle={handleSimilarityToggle}
+            onSimilarityComparisonChange={handleSimilarityComparisonChange}
+            onApplyConfiguration={handleApplyConfiguration}
+            onResetConfiguration={handleResetConfiguration}
+            onPresetSelect={handlePresetSelect}
+            guidelines={Object.keys(selectedGuidelines).map(category => ({
+              category,
+              selected: selectedGuidelines[category],
+              weight: guidelineWeights[category]
+            }))}
+            similarityCriteria={Object.keys(selectedSimilarityCriteria).map(element => ({
+              element,
+              selected: selectedSimilarityCriteria[element].selected,
+              compareWith: selectedSimilarityCriteria[element].compareWith
+            }))}
+            configurationApplied={configurationApplied}
+          />
+        );
+        
+        // Old implementation (keeping for reference but not executed)
         return (
           <div className="space-y-6">
             {/* Content Guidelines Checklist */}
             <div className="bg-gray-800/50 rounded-lg p-6">
               <h3 className="text-lg font-semibold text-white mb-4">Configure Content Guidelines</h3>
-              <div className="grid grid-cols-2 gap-3">
-                {data.content_guidelines?.slice(0, 8).map((guideline: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between bg-gray-900/50 p-3 rounded">
+              <div className="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto">
+                {data.content_guidelines?.map((guideline: any, idx: number) => (
+                  <div key={idx} className="flex items-center justify-between bg-gray-900/50 p-3 rounded hover:bg-gray-900/70 transition-colors">
                     <div className="flex items-center gap-3">
-                      <input type="checkbox" 
+                      <input 
+                        type="checkbox" 
                         checked={guideline.selected} 
-                        className="w-4 h-4 text-blue-500"
-                        readOnly />
+                        onChange={() => data.handlers?.onGuidelineToggle(guideline.category)}
+                        className="w-4 h-4 text-blue-500 cursor-pointer"
+                      />
                       <span className="text-sm text-gray-300">{guideline.category}</span>
                     </div>
-                    <span className="text-xs text-gray-500">Weight: {guideline.weight}%</span>
+                    <div className="flex items-center gap-2">
+                      <input 
+                        type="number"
+                        value={guideline.weight}
+                        onChange={(e) => data.handlers?.onWeightChange(guideline.category, parseInt(e.target.value))}
+                        className="w-12 bg-gray-700 text-xs text-gray-300 px-1 py-1 rounded"
+                        min="0"
+                        max="100"
+                      />
+                      <span className="text-xs text-gray-500">%</span>
+                    </div>
                   </div>
                 ))}
               </div>
-              <button className="mt-3 text-sm text-blue-400 hover:text-blue-300">
-                + Add Custom Guideline
-              </button>
+              <div className="mt-4 flex gap-3">
+                <button 
+                  onClick={data.handlers?.onApplyConfiguration}
+                  className={`px-4 py-2 rounded font-medium transition-colors ${
+                    data.configuration_applied 
+                      ? 'bg-green-600 text-white' 
+                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                  }`}
+                >
+                  {data.configuration_applied ? 'Configuration Applied' : 'Apply Configuration'}
+                </button>
+                <button 
+                  onClick={data.handlers?.onResetConfiguration}
+                  className="px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
+                >
+                  Reset to Default
+                </button>
+              </div>
             </div>
 
             {/* Similarity Checks Configuration */}
@@ -265,20 +496,29 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
               <h3 className="text-lg font-semibold text-white mb-4">Configure Similarity Checks</h3>
               <div className="space-y-2">
                 {data.similarity_criteria?.map((criteria: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between bg-gray-900/50 p-3 rounded">
+                  <div key={idx} className="flex items-center justify-between bg-gray-900/50 p-3 rounded hover:bg-gray-900/70 transition-colors">
                     <div className="flex items-center gap-3">
-                      <input type="checkbox" 
+                      <input 
+                        type="checkbox" 
                         checked={criteria.selected}
-                        className="w-4 h-4 text-green-500"
-                        readOnly />
+                        onChange={() => data.handlers?.onSimilarityToggle(criteria.element)}
+                        className="w-4 h-4 text-green-500 cursor-pointer"
+                      />
                       <span className="text-sm text-gray-300">{criteria.element}</span>
                     </div>
-                    <select className="bg-gray-700 text-sm text-gray-300 px-3 py-1 rounded">
+                    <select className="bg-gray-700 text-sm text-gray-300 px-3 py-1 rounded cursor-pointer">
                       <option>{criteria.compare_with}</option>
                     </select>
                   </div>
                 ))}
               </div>
+              {data.configuration_applied && (
+                <div className="mt-4 p-3 bg-green-900/30 border border-green-700 rounded">
+                  <p className="text-sm text-green-400">
+                    ✓ Configuration applied. Subsequent modules will use these settings.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Approved Assets for Reference */}
@@ -303,10 +543,53 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
         );
 
       case 'engine':
+        // Calculate executive metrics
+        const timeSaved = Math.round((data.classification?.accelerated_percentage || 47) * 0.85); // 85% time reduction for accelerated assets
+        const complianceRate = 99.7; // With AI assistance
+        
         return (
           <div className="space-y-6">
+            {/* Executive Summary Dashboard */}
+            <div className="bg-gradient-to-r from-blue-900/30 to-green-900/30 rounded-lg p-6 border border-blue-700">
+              <h3 className="text-lg font-semibold text-white mb-4">Executive Impact Summary</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-400">{timeSaved}%</div>
+                  <div className="text-xs text-gray-300">Time Saved</div>
+                  <div className="text-xs text-gray-400 mt-1">14 days → 1.5 days</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-yellow-400">{complianceRate}%</div>
+                  <div className="text-xs text-gray-300">Compliance Rate</div>
+                  <div className="text-xs text-gray-400 mt-1">vs 94% manual</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-purple-400">10x</div>
+                  <div className="text-xs text-gray-300">Faster Processing</div>
+                  <div className="text-xs text-gray-400 mt-1">End-to-end</div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Configuration Impact Summary */}
+            {configurationApplied && (
+              <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-700">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Shield className="w-5 h-5 text-blue-400" />
+                    <span className="text-sm text-blue-300">
+                      Using {data.selected_guidelines_count} of {data.total_guidelines_count} guidelines
+                    </span>
+                  </div>
+                  <span className="text-xs text-blue-400">
+                    Configuration applied - Results updated in real-time
+                  </span>
+                </div>
+              </div>
+            )}
+            
             {/* Main Results Summary */}
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 gap-6">
               <div className="bg-green-900/30 rounded-lg p-6 border border-green-700">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-green-400 text-sm">Accelerated</span>
@@ -316,20 +599,13 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
                 <div className="text-sm text-gray-400 mt-1">{data.classification?.accelerated} assets</div>
               </div>
               
-              <div className="bg-blue-900/30 rounded-lg p-6 border border-blue-700">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-blue-400 text-sm">{data.ml_enabled_check?.passed}%</span>
-                  <span className="text-blue-400 text-sm">ML Enabled Similarity Check</span>
-                </div>
-                <div className="text-2xl font-bold text-white">{data.ml_enabled_check?.passed} assets</div>
-              </div>
-
               <div className="bg-orange-900/30 rounded-lg p-6 border border-orange-700">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-orange-400 text-sm">{data.content_guidelines_check?.failed}%</span>
-                  <span className="text-orange-400 text-sm">Content Guidelines Check</span>
+                  <span className="text-orange-400 text-sm">Manual</span>
+                  <span className="text-orange-400 text-sm">Review Tier</span>
                 </div>
-                <div className="text-2xl font-bold text-white">{data.content_guidelines_check?.failed} assets</div>
+                <div className="text-3xl font-bold text-white">{data.classification?.manual_percentage}%</div>
+                <div className="text-sm text-gray-400 mt-1">{data.classification?.manual_review} assets</div>
               </div>
             </div>
 
@@ -386,159 +662,15 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
 
       case 'asset-review':
         return (
-          <div className="space-y-6">
-            {/* Asset Selector */}
-            <div className="bg-gray-800/50 rounded-lg p-4">
-              <div className="flex items-center gap-4">
-                <label className="text-sm text-gray-400">Select Asset:</label>
-                <select 
-                  value={selectedAsset}
-                  onChange={(e) => setSelectedAsset(e.target.value)}
-                  className="bg-gray-700 text-white px-4 py-2 rounded flex-1"
-                >
-                  <option value="Email_Template_v1">Email_Template_v1</option>
-                  <option value="HCP_Brochure_v2">HCP_Brochure_v2</option>
-                  <option value="Patient_Guide_v3">Patient_Guide_v3</option>
-                </select>
-                <button 
-                  onClick={() => setShowDetailedView(!showDetailedView)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                >
-                  {showDetailedView ? 'Summary View' : 'Detailed View'}
-                </button>
-              </div>
-            </div>
-
-            {!showDetailedView ? (
-              /* Summary View */
-              <div className="grid grid-cols-2 gap-6">
-                {/* Compliance Summary */}
-                <div className="bg-gray-800/50 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-4">Compliance Summary</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm text-gray-400">Compliance Score</span>
-                        <span className="text-sm text-white">{data.selected_asset?.compliance_score}%</span>
-                      </div>
-                      <div className="w-full bg-gray-700 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 h-2 rounded-full"
-                          style={{ width: `${data.selected_asset?.compliance_score}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm text-gray-400">Similarity Score</span>
-                        <span className="text-sm text-white">{data.selected_asset?.similarity_score}%</span>
-                      </div>
-                      <div className="w-full bg-gray-700 rounded-full h-2">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${data.selected_asset?.similarity_score}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-4 p-3 bg-orange-900/30 rounded border border-orange-700">
-                    <p className="text-sm text-orange-400">Status: {data.selected_asset?.status}</p>
-                  </div>
-                </div>
-
-                {/* Guideline Checks */}
-                <div className="bg-gray-800/50 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-4">Guideline Checks</h3>
-                  <div className="space-y-2">
-                    {data.guideline_checks?.map((check: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between p-2 bg-gray-900/50 rounded">
-                        <span className="text-sm text-gray-300">{check.check}</span>
-                        {check.status === 'Passed' ? (
-                          <Check className="w-5 h-5 text-green-500" />
-                        ) : (
-                          <X className="w-5 h-5 text-red-500" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Detailed View */
-              <div className="space-y-6">
-                {/* Detailed Analysis */}
-                <div className="bg-gray-800/50 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-4">Detailed Compliance Analysis</h3>
-                  <div className="space-y-3">
-                    {data.guideline_checks?.map((check: any, idx: number) => (
-                      <div key={idx} className="border-l-4 border-gray-600 pl-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            {check.status === 'Passed' ? (
-                              <Check className="w-5 h-5 text-green-500" />
-                            ) : (
-                              <X className="w-5 h-5 text-red-500" />
-                            )}
-                            <span className="font-medium text-white">{check.check}</span>
-                          </div>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            check.status === 'Passed' ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'
-                          }`}>
-                            {check.status}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-400 mt-1 ml-8">{check.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Similarity Breakdown */}
-                <div className="bg-gray-800/50 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-4">Similarity Analysis</h3>
-                  <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={data.similarity_analysis} layout="horizontal">
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                      <XAxis type="number" stroke="#9CA3AF" />
-                      <YAxis dataKey="component" type="category" stroke="#9CA3AF" />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
-                        labelStyle={{ color: '#9CA3AF' }}
-                      />
-                      <Bar dataKey="score" fill="#3B82F6" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* Recommendations */}
-                <div className="bg-gray-800/50 rounded-lg p-6">
-                  <h3 className="text-lg font-semibold text-white mb-4">Recommendations</h3>
-                  <ul className="space-y-2">
-                    {data.recommendations?.map((rec: string, idx: number) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <span className="text-blue-400 mt-1">•</span>
-                        <span className="text-sm text-gray-300">{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="flex gap-4">
-              <button className="flex-1 px-4 py-3 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center justify-center gap-2">
-                <Download className="w-4 h-4" />
-                Annotate PDF
-              </button>
-              <button className="px-8 py-3 bg-gray-700 text-white rounded hover:bg-gray-600">
-                Override to Accelerated
-              </button>
-              <button className="px-8 py-3 bg-purple-600 text-white rounded hover:bg-purple-700">
-                Publish
-              </button>
-            </div>
-          </div>
+          <AssetReviewModule
+            selectedAssetId={selectedAsset}
+            onAssetSelect={(assetId) => setSelectedAsset(assetId)}
+            onOverride={(assetId, newStatus, reason) => {
+              console.log(`Asset ${assetId} overridden to ${newStatus}: ${reason}`);
+              // Handle the override action here
+            }}
+            configurationApplied={configurationApplied}
+          />
         );
 
       case 'deployment':
@@ -666,7 +798,7 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
     <AgentWorkflowLayout
       workflow={currentWorkflow}
       onWorkflowUpdate={updateWorkflow}
-      agentName="MLR Accelerator"
+      agentName="Approval"
       agentIcon={Shield}
       agentColor={{ primary: '#10B981', light: '#34D399' }}
       moduleConfigs={moduleConfigs}

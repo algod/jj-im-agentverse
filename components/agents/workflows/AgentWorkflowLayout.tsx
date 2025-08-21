@@ -109,7 +109,7 @@ export function AgentWorkflowLayout({
         
         // Clear the timer ref after completion
         processingTimerRef.current = null;
-      }, 5000);
+      }, 1000);
     }
   }, [currentStep?.status, currentStep?.module, processingModule, workflow.currentStep, generateModuleResults, onWorkflowUpdate]);
   

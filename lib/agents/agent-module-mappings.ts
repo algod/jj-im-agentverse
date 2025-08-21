@@ -328,18 +328,21 @@ export const agentMappings: AgentMapping[] = [
     description: 'Advanced MLR review engine with accelerated approval capabilities',
     route: '/agents/mlr-accelerator',
     color: { primary: '#10B981', light: '#34D399' },
-    keywords: ['mlr', 'accelerator', 'approval', 'review', 'compliance', 'veeva', 'asset', 'library', 'guidelines', 'similarity'],
+    keywords: ['mlr', 'accelerator', 'approval', 'review', 'compliance', 'veeva', 'asset', 'library', 'guidelines', 'similarity', 'promotional', 'regulatory', 'medical', 'legal', 'content approval', 'promotional review', 'regulatory submission', 'fair balance', 'isi', 'claims review', 'labeling'],
     modules: [
       {
         id: 'approval-guidelines',
         name: 'Approval Guidelines',
         description: 'Configure MLR approval standards and similarity criteria',
-        keywords: ['guidelines', 'standards', 'criteria', 'similarity', 'scoring', 'configuration'],
+        keywords: ['guidelines', 'standards', 'criteria', 'similarity', 'scoring', 'configuration', 'fda', 'compliance standards', 'regulatory requirements'],
         examples: [
           'Configure content review guidelines',
           'Set similarity scoring criteria',
           'Modify approval thresholds',
-          'Add custom MLR guidelines'
+          'Add custom MLR guidelines',
+          'Set up FDA compliance standards',
+          'Configure fair balance requirements',
+          'Define ISI placement rules'
         ],
         queryParams: { module: 'guidelines', section: 'configuration' }
       },
@@ -347,12 +350,16 @@ export const agentMappings: AgentMapping[] = [
         id: 'mlr-engine',
         name: 'MLR Engine Recommendations',
         description: 'Bulk asset review and classification',
-        keywords: ['engine', 'review', 'compliance', 'similarity', 'accelerated', 'manual', 'classification'],
+        keywords: ['engine', 'review', 'compliance', 'similarity', 'accelerated', 'manual', 'classification', 'promotional materials', 'claims validation', 'risk assessment'],
         examples: [
           'Run MLR review engine',
           'Show accelerated vs manual review breakdown',
           'Analyze compliance scores',
-          'Review improvement themes'
+          'Review improvement themes',
+          'Review promotional materials for compliance',
+          'Check content for regulatory approval',
+          'Validate marketing claims against labeling',
+          'Assess regulatory risk for new content'
         ],
         queryParams: { module: 'engine', section: 'recommendations' }
       },
@@ -360,12 +367,16 @@ export const agentMappings: AgentMapping[] = [
         id: 'asset-review',
         name: 'Asset Level Recommendations',
         description: 'Detailed asset review with annotations',
-        keywords: ['asset', 'review', 'detail', 'annotation', 'pdf', 'override', 'resubmit'],
+        keywords: ['asset', 'review', 'detail', 'annotation', 'pdf', 'override', 'resubmit', 'content piece', 'creative', 'collateral', 'marketing material'],
         examples: [
           'Review specific asset details',
           'Download annotated PDF',
           'Override approval decision',
-          'Resubmit after changes'
+          'Resubmit after changes',
+          'Review email campaign for compliance',
+          'Check detail aid for fair balance',
+          'Validate journal ad claims',
+          'Review speaker slide deck'
         ],
         queryParams: { module: 'asset-review', section: 'details' }
       },
@@ -373,12 +384,16 @@ export const agentMappings: AgentMapping[] = [
         id: 'deployment-library',
         name: 'Asset Library for Deployment',
         description: 'Manage approved assets and deployment',
-        keywords: ['library', 'deployment', 'veeva', 'promomats', 'aimd', 'expiry', 'tagging'],
+        keywords: ['library', 'deployment', 'veeva', 'promomats', 'aimd', 'expiry', 'tagging', 'vault', 'content management', 'distribution', 'dams', 'asset management'],
         examples: [
           'Show asset library',
           'Check deployment status',
           'View expiring assets',
-          'Sync with Veeva PromoMats'
+          'Sync with Veeva PromoMats',
+          'Deploy approved content to field',
+          'Update content metadata tags',
+          'Manage AIMD compliance dates',
+          'Push assets to Veeva Vault'
         ],
         queryParams: { module: 'deployment', section: 'library' }
       }
