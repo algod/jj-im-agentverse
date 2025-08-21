@@ -194,8 +194,8 @@ export interface PatientMix {
   comorbidities: string[];
 }
 
-// Enhanced Channel Types for Pharma
-export type PharmChannel = 'Field Call' | 'Field Email' | 'HQ Email' | 'E-Detail' | 'Alert' | 'Display Ad' | 'Virtual Call' | 'Conference' | 'Speaker Program';
+// Enhanced Channel Types for Pharma - Aligned with Impact Attribution
+export type PharmChannel = 'Detailing' | 'Samples' | 'Speaker Programs' | 'Display Ads' | 'Medscape Alerts' | 'Doximity Alerts' | 'Medscape eDetails' | 'Doximity eDetails' | 'HQ Emails' | '3rd Party Emails';
 
 // Enhanced Content Categories for Pharma
 export type ContentCategory = 'Efficacy' | 'Safety' | 'Guidelines & Recommendations' | 'Patient Profile Stories' | 'MOA' | 'Real-World Evidence' | 'Dosing & Administration' | 'Access & Reimbursement';

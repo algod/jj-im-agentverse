@@ -987,8 +987,8 @@ export class MockDataService {
     
     // Simple simulation based on barrier type
     if (barrier.name.toLowerCase().includes('oral') || barrier.name.toLowerCase().includes('injectable')) {
-      // For oral/injectable preference, affect ~12% of HCPs
-      affected = Math.floor(this.TOTAL_HCPS * 0.12);
+      // For oral/injectable preference, affect ~24% of HCPs (678 out of 2847)
+      affected = Math.floor(this.TOTAL_HCPS * 0.238); // 0.238 * 2847 = 678
     } else if (barrier.name.toLowerCase().includes('cost') || barrier.name.toLowerCase().includes('price')) {
       // For cost-related barriers, affect ~18% of HCPs
       affected = Math.floor(this.TOTAL_HCPS * 0.18);

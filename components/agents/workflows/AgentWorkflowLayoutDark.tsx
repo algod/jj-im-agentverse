@@ -45,6 +45,7 @@ interface AgentWorkflowLayoutDarkProps {
   renderModuleVisualization: (moduleId: string, results: any, analysisUpdates?: any[]) => React.ReactNode;
   generateModuleResults?: (moduleId: string) => any;
   onGeminiModification?: (intent: any) => void;
+  customWorkflowContext?: any; // Allow custom workflow context for specific agents
 }
 
 export function AgentWorkflowLayoutDark({ 
@@ -57,7 +58,8 @@ export function AgentWorkflowLayoutDark({
   brandContext,
   renderModuleVisualization,
   generateModuleResults,
-  onGeminiModification
+  onGeminiModification,
+  customWorkflowContext
 }: AgentWorkflowLayoutDarkProps) {
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [showReasoningPanel, setShowReasoningPanel] = useState(true);
@@ -484,7 +486,7 @@ export function AgentWorkflowLayoutDark({
                   moduleId={currentModuleConfig.id}
                   moduleName={currentModuleConfig.name}
                   moduleResults={currentStep?.module ? moduleResults[currentStep.module] : undefined}
-                  workflowContext={{
+                  workflowContext={customWorkflowContext || {
                     workflowId: workflow.id,
                     currentStep: workflow.currentStep,
                     brandContext

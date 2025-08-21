@@ -55,7 +55,9 @@ export class ResponseValidator {
       'add_barrier', 
       'adjust_parameters', 
       'modify_thresholds', 
-      'update_weights',
+      'adjust_4p_weights',
+      'adjust_weights',
+      'change_strategy',
       'add_kpi',
       'add_custom_kpi',
       'adjust_kpis',
@@ -138,6 +140,20 @@ export class ResponseValidator {
     
     if (modification.intent === 'apply_preset_strategy' && !modification.presetId) {
       errors.push('Missing presetId for apply_preset_strategy intent');
+    }
+    
+    // Validate microsegmentation module intents
+    if ((modification.intent === 'adjust_4p_weights' || modification.intent === 'adjust_weights')) {
+      // At least one weight should be provided or weights object
+      if (!modification.fourPWeights && !modification.weights && 
+          !modification.personaWeight && !modification.performanceWeight && 
+          !modification.potentialWeight && !modification.preferenceWeight) {
+        errors.push('Missing weight parameters for adjust_4p_weights/adjust_weights intent');
+      }
+    }
+    
+    if (modification.intent === 'change_strategy' && !modification.strategy) {
+      errors.push('Missing strategy for change_strategy intent');
     }
     
     return {

@@ -1595,7 +1595,7 @@ ONLY if the user is requesting modifications (adding barriers, changing paramete
 
 \`\`\`json
 {
-  "intent": "add_barrier|adjust_parameters|modify_thresholds|add_custom_kpi|adjust_kpis|modify_segments|adjust_model_weights|focus_analysis|toggle_features|modify_confidence|adjust_affinity_buckets|focus_channel|apply_preset_strategy|analyze_drivers|explain_drivers",
+  "intent": "add_barrier|adjust_parameters|modify_thresholds|add_custom_kpi|adjust_kpis|modify_segments|adjust_model_weights|focus_analysis|toggle_features|modify_confidence|adjust_affinity_buckets|focus_channel|apply_preset_strategy|analyze_drivers|explain_drivers|adjust_4p_weights|adjust_weights|change_strategy",
   "barrier": { // if adding barrier
     "name": "...",
     "description": "...",
@@ -1643,6 +1643,17 @@ ONLY if the user is requesting modifications (adding barriers, changing paramete
   "channelWeights": {...}, // if adjusting channel weights
   "presetId": "digital-first", // if applying preset strategy
   "presetConfig": {...}, // preset configuration details
+  "personaWeight": 0.4, // if adjusting 4P weights for microsegmentation (0-1)
+  "performanceWeight": 0.2, // if adjusting 4P weights for microsegmentation (0-1)
+  "potentialWeight": 0.2, // if adjusting 4P weights for microsegmentation (0-1)
+  "preferenceWeight": 0.2, // if adjusting 4P weights for microsegmentation (0-1)
+  "fourPWeights": { // alternative: object format for 4P weights
+    "persona": 0.4,
+    "performance": 0.2,
+    "potential": 0.2,
+    "preference": 0.2
+  },
+  "strategy": "growth_focus", // if changing microsegmentation strategy
   "expectedImpact": {
     "affectedHCPs": number,
     "opportunityChange": "dollar amount",

@@ -116,7 +116,7 @@ export function ModuleExecutor({
       addLog(`${moduleName} execution completed successfully`);
       setIsExecuting(false);
       onComplete(generateMockResults());
-    }, 1000);
+    }, 300);
   };
 
   const executeStep = async (index: number, steps: ExecutionStep[]) => {
@@ -130,11 +130,11 @@ export function ModuleExecutor({
     addLog(`Executing: ${step.name}`);
 
     // Simulate processing time
-    await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 700));
+    await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 200));
 
     // Update step status to completed
     setExecutionSteps(prev => prev.map((s, i) => 
-      i === index ? { ...s, status: 'completed', duration: 800 + Math.random() * 700 } : s
+      i === index ? { ...s, status: 'completed', duration: 300 + Math.random() * 200 } : s
     ));
     
     addLog(`✓ ${step.name} completed`);

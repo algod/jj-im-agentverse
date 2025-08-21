@@ -268,9 +268,28 @@ export function ModuleChatInterfaceDark({
         return 'customer'; // default
       };
       
-      // Always use comprehensive gemini-contextual-chat endpoint
-      const apiEndpoint = '/api/agents/gemini-contextual-chat';
-      const requestBody = {
+      // Use field-suggestions specific endpoint for field suggestions modules
+      const isFieldSuggestionsModule = ['field-suggestions', 'suggestions', 'feedback', 'configuration'].includes(moduleId);
+      const apiEndpoint = isFieldSuggestionsModule 
+        ? '/api/agents/chat/field-suggestions'
+        : '/api/agents/gemini-contextual-chat';
+      
+      // Prepare request body based on module type
+      const requestBody = isFieldSuggestionsModule ? {
+        message: query,
+        conversationHistory: messages.map(msg => ({
+          role: msg.role === 'user' ? 'user' : 'model',
+          parts: [{ text: msg.content }]
+        })),
+        contextData: {
+          suggestions: workflowContext?.suggestions || [],
+          brandObjectives: workflowContext?.brandObjectives || [],
+          feedbackInfo: workflowContext?.feedbackInfo || '',
+          reportingInfo: workflowContext?.reportingInfo || '',
+          performanceData: workflowContext?.performanceData || '',
+          moduleResults: moduleResults
+        }
+      } : {
         query: query,
         agentId: getAgentId(moduleId),
         moduleId: moduleId,

@@ -235,7 +235,7 @@ function FieldSuggestionsWorkflowV2({ workflow, onWorkflowUpdate, brandContext }
                 Active Suggestion Types
               </h4>
               <div className="space-y-2 max-h-60 overflow-y-auto">
-                {results.suggestions_list.slice(0, 3).map((suggestion: Suggestion) => (
+                {results.suggestions_list.map((suggestion: Suggestion) => (
                   <div key={suggestion.id} className="p-3 rounded-lg border" 
                     style={{ backgroundColor: 'rgba(55, 65, 81, 0.3)', borderColor: '#374151' }}>
                     <div className="flex justify-between items-start">
@@ -607,6 +607,16 @@ function FieldSuggestionsWorkflowV2({ workflow, onWorkflowUpdate, brandContext }
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
+      customWorkflowContext={{
+        workflowId: currentWorkflow.id,
+        currentStep: currentWorkflow.currentStep,
+        brandContext,
+        suggestions: INITIAL_SUGGESTIONS,
+        brandObjectives: BRAND_OBJECTIVES,
+        feedbackInfo: FEEDBACK_INFO,
+        reportingInfo: REPORTING_INFO,
+        performanceData: PERFORMANCE_DATA
+      }}
     />
   );
 }

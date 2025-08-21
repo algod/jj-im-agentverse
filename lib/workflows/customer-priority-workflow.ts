@@ -48,7 +48,7 @@ export const customerPriorityWorkflow: Workflow = {
       status: 'pending',
       module: 'persona',
       reasoning: [
-        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics',
+        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics from ZS Panorama',
         'Analyzing prescribing patterns and KPIs for barrier signals',
         'Running probabilistic barrier inference models',
         'Defining barrier based customer persona',

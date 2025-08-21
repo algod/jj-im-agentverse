@@ -127,9 +127,10 @@ export class PreferenceMappingEngine {
   private static instance: PreferenceMappingEngine;
   private readonly TOTAL_HCP_UNIVERSE = 2847;
   
-  // Pharmaceutical-specific channels
+  // Pharmaceutical-specific channels - aligned with Impact Attribution
   private readonly PHARMA_CHANNELS: PharmChannel[] = [
-    'Field Call', 'Field Email', 'HQ Email', 'E-Detail', 'Alert', 'Display Ad', 'Virtual Call', 'Conference', 'Speaker Program'
+    'Detailing', 'Samples', 'Speaker Programs', 'Display Ads', 'Medscape Alerts', 
+    'Doximity Alerts', 'Medscape eDetails', 'Doximity eDetails', 'HQ Emails', '3rd Party Emails'
   ];
   
   // Pharmaceutical-specific content categories
@@ -142,15 +143,16 @@ export class PreferenceMappingEngine {
   private defaultConfig: PreferenceConfiguration = {
     analysisMethod: 'hybrid',
     channelWeights: {
-      'Field Call': 0.20,
-      'Field Email': 0.15,
-      'HQ Email': 0.12,
-      'E-Detail': 0.15,
-      'Alert': 0.08,
-      'Display Ad': 0.05,
-      'Virtual Call': 0.10,
-      'Conference': 0.08,
-      'Speaker Program': 0.07
+      'Detailing': 0.20,
+      'Samples': 0.15,
+      'Speaker Programs': 0.12,
+      'Display Ads': 0.08,
+      'Medscape Alerts': 0.07,
+      'Doximity Alerts': 0.07,
+      'Medscape eDetails': 0.08,
+      'Doximity eDetails': 0.08,
+      'HQ Emails': 0.10,
+      '3rd Party Emails': 0.05
     } as Record<PharmChannel, number>,
     contentWeights: {
       'Efficacy': 0.20,
@@ -414,7 +416,7 @@ export class PreferenceMappingEngine {
           description: 'HCPs preferring digital channels',
           hcpCount: 712,
           avgEngagementScore: 0.75,
-          dominantChannels: ['E-Detail', 'HQ Email', 'Virtual Call'],
+          dominantChannels: ['Medscape eDetails', 'HQ Emails', 'Doximity eDetails'],
           dominantContent: ['Efficacy', 'Real-World Evidence'],
           characteristics: ['High digital affinity', 'Quick responders'],
           frequencyProfile: 'Medium Touch' as FrequencySegment
@@ -424,7 +426,7 @@ export class PreferenceMappingEngine {
           description: 'HCPs preferring face-to-face interactions',
           hcpCount: 854,
           avgEngagementScore: 0.68,
-          dominantChannels: ['Field Call', 'Conference', 'Speaker Program'],
+          dominantChannels: ['Detailing', 'Display Ads', 'Speaker Programs'],
           dominantContent: ['Safety', 'Guidelines & Recommendations', 'Patient Profile Stories'],
           characteristics: ['Relationship-driven', 'In-person preference'],
           frequencyProfile: 'Medium Touch' as FrequencySegment
@@ -434,7 +436,7 @@ export class PreferenceMappingEngine {
           description: 'HCPs comfortable with mixed channels',
           hcpCount: 1281,
           avgEngagementScore: 0.82,
-          dominantChannels: ['Field Call', 'E-Detail', 'HQ Email'],
+          dominantChannels: ['Detailing', 'Medscape eDetails', 'HQ Emails'],
           dominantContent: ['Efficacy', 'Safety', 'Guidelines & Recommendations'],
           characteristics: ['Flexible', 'High engagement'],
           frequencyProfile: 'High Touch' as FrequencySegment
@@ -442,44 +444,72 @@ export class PreferenceMappingEngine {
       ],
       channelEffectiveness: [
         { 
-          channel: 'Field Call' as PharmChannel, 
+          channel: 'Detailing' as PharmChannel, 
           avgScore: 85, 
           hcpCoverage: 45,
           barrierCoverage: { 'B001': 85, 'B002': 90, 'B003': 70, 'B004': 80, 'B005': 75 },
           topPerformingContent: ['Efficacy', 'Safety', 'Patient Profile Stories'] as ContentCategory[]
         },
         { 
-          channel: 'E-Detail' as PharmChannel, 
+          channel: 'Medscape eDetails' as PharmChannel, 
           avgScore: 72, 
           hcpCoverage: 68,
           barrierCoverage: { 'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85 },
           topPerformingContent: ['MOA', 'Efficacy', 'Real-World Evidence'] as ContentCategory[]
         },
         { 
-          channel: 'HQ Email' as PharmChannel, 
+          channel: 'HQ Emails' as PharmChannel, 
           avgScore: 65, 
           hcpCoverage: 82,
           barrierCoverage: { 'B001': 40, 'B002': 50, 'B003': 60, 'B004': 45, 'B005': 65 },
           topPerformingContent: ['Guidelines & Recommendations', 'Access & Reimbursement'] as ContentCategory[]
         },
         { 
-          channel: 'Virtual Call' as PharmChannel, 
+          channel: 'Doximity eDetails' as PharmChannel, 
           avgScore: 58, 
           hcpCoverage: 35,
           barrierCoverage: { 'B001': 70, 'B002': 75, 'B003': 65, 'B004': 70, 'B005': 80 },
           topPerformingContent: ['Efficacy', 'Safety', 'Real-World Evidence'] as ContentCategory[]
         },
         { 
-          channel: 'Field Email' as PharmChannel, 
+          channel: '3rd Party Emails' as PharmChannel, 
           avgScore: 52, 
           hcpCoverage: 78,
           barrierCoverage: { 'B001': 60, 'B002': 65, 'B003': 55, 'B004': 50, 'B005': 60 },
           topPerformingContent: ['Guidelines & Recommendations', 'Dosing & Administration'] as ContentCategory[]
         },
         { 
-          channel: 'Alert' as PharmChannel, 
+          channel: 'Medscape Alerts' as PharmChannel, 
           avgScore: 48, 
           hcpCoverage: 45,
+          barrierCoverage: { 'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50 },
+          topPerformingContent: ['Safety', 'Guidelines & Recommendations'] as ContentCategory[]
+        },
+        { 
+          channel: 'Samples' as PharmChannel, 
+          avgScore: 76, 
+          hcpCoverage: 38,
+          barrierCoverage: { 'B001': 60, 'B002': 70, 'B003': 60, 'B004': 55, 'B005': 65 },
+          topPerformingContent: ['Efficacy', 'Dosing & Administration'] as ContentCategory[]
+        },
+        { 
+          channel: 'Speaker Programs' as PharmChannel, 
+          avgScore: 62, 
+          hcpCoverage: 25,
+          barrierCoverage: { 'B001': 65, 'B002': 80, 'B003': 55, 'B004': 75, 'B005': 90 },
+          topPerformingContent: ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence'] as ContentCategory[]
+        },
+        { 
+          channel: 'Display Ads' as PharmChannel, 
+          avgScore: 42, 
+          hcpCoverage: 88,
+          barrierCoverage: { 'B001': 20, 'B002': 30, 'B003': 25, 'B004': 35, 'B005': 40 },
+          topPerformingContent: ['Efficacy', 'Patient Profile Stories'] as ContentCategory[]
+        },
+        { 
+          channel: 'Doximity Alerts' as PharmChannel, 
+          avgScore: 46, 
+          hcpCoverage: 42,
           barrierCoverage: { 'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50 },
           topPerformingContent: ['Safety', 'Guidelines & Recommendations'] as ContentCategory[]
         }
@@ -491,7 +521,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.65,
           shareRate: 0.45,
           bestForBarriers: ['B002', 'B005'],
-          topChannels: ['Field Call', 'E-Detail', 'Virtual Call'] as PharmChannel[]
+          topChannels: ['Detailing', 'Medscape eDetails', 'Doximity eDetails'] as PharmChannel[]
         },
         { 
           category: 'Safety' as ContentCategory, 
@@ -499,7 +529,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.58,
           shareRate: 0.35,
           bestForBarriers: ['B002'],
-          topChannels: ['Field Call', 'Alert', 'Speaker Program'] as PharmChannel[]
+          topChannels: ['Detailing', 'Medscape Alerts', 'Speaker Programs'] as PharmChannel[]
         },
         { 
           category: 'Guidelines & Recommendations' as ContentCategory, 
@@ -507,7 +537,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.52,
           shareRate: 0.28,
           bestForBarriers: ['B001', 'B004'],
-          topChannels: ['HQ Email', 'Field Email', 'Conference'] as PharmChannel[]
+          topChannels: ['HQ Emails', '3rd Party Emails', 'Display Ads'] as PharmChannel[]
         },
         { 
           category: 'Patient Profile Stories' as ContentCategory, 
@@ -515,7 +545,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.48,
           shareRate: 0.22,
           bestForBarriers: ['B001', 'B002'],
-          topChannels: ['Speaker Program', 'Field Call', 'Display Ad'] as PharmChannel[]
+          topChannels: ['Speaker Programs', 'Detailing', 'Display Ads'] as PharmChannel[]
         },
         { 
           category: 'MOA' as ContentCategory, 
@@ -523,7 +553,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.55,
           shareRate: 0.32,
           bestForBarriers: ['B005'],
-          topChannels: ['E-Detail', 'Conference', 'Virtual Call'] as PharmChannel[]
+          topChannels: ['Medscape eDetails', 'Display Ads', 'Doximity eDetails'] as PharmChannel[]
         },
         { 
           category: 'Real-World Evidence' as ContentCategory, 
@@ -531,7 +561,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.60,
           shareRate: 0.38,
           bestForBarriers: ['B001', 'B004'],
-          topChannels: ['Conference', 'E-Detail', 'Speaker Program'] as PharmChannel[]
+          topChannels: ['Display Ads', 'Medscape eDetails', 'Speaker Programs'] as PharmChannel[]
         },
         { 
           category: 'Dosing & Administration' as ContentCategory, 
@@ -539,7 +569,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.42,
           shareRate: 0.18,
           bestForBarriers: ['B002', 'B005'],
-          topChannels: ['Field Email', 'E-Detail', 'Field Call'] as PharmChannel[]
+          topChannels: ['3rd Party Emails', 'Medscape eDetails', 'Detailing'] as PharmChannel[]
         },
         { 
           category: 'Access & Reimbursement' as ContentCategory, 
@@ -547,7 +577,7 @@ export class PreferenceMappingEngine {
           consumptionRate: 0.45,
           shareRate: 0.20,
           bestForBarriers: ['B003', 'B004'],
-          topChannels: ['HQ Email', 'Alert', 'Field Email'] as PharmChannel[]
+          topChannels: ['HQ Emails', 'Medscape Alerts', '3rd Party Emails'] as PharmChannel[]
         }
       ],
       frequencyDistribution: [
@@ -587,7 +617,7 @@ export class PreferenceMappingEngine {
         predictionConfidence: 0.75
       },
       optimalMix: {
-        channels: { 'Field Call': 40, 'HQ Email': 25, 'Virtual Call': 15, 'E-Detail': 10, 'Display Ad': 10 } as Record<PharmChannel, number>,
+        channels: { 'Detailing': 40, 'HQ Emails': 25, 'Doximity eDetails': 15, 'Medscape eDetails': 10, 'Display Ads': 10 } as Record<PharmChannel, number>,
         content: {
           'Efficacy': 20,
           'Safety': 15,
@@ -599,7 +629,7 @@ export class PreferenceMappingEngine {
           'Access & Reimbursement': 8
         } as Record<ContentCategory, number>,
         frequency: 2.3,
-        sequencing: ['Field Call', 'E-Detail', 'HQ Email', 'Virtual Call'] as PharmChannel[]
+        sequencing: ['Detailing', 'Medscape eDetails', 'HQ Emails', 'Doximity eDetails'] as PharmChannel[]
       },
       configuration: config,
       analysisConfidence: 0.75,
@@ -737,48 +767,52 @@ export class PreferenceMappingEngine {
   private selectChannelByPattern(pattern: string): PharmChannel {
     const channelProbabilities: Record<string, Record<PharmChannel, number>> = {
       'digital_native': {
-        'E-Detail': 0.25,
-        'HQ Email': 0.20,
-        'Display Ad': 0.15,
-        'Alert': 0.15,
-        'Virtual Call': 0.10,
-        'Field Email': 0.08,
-        'Field Call': 0.05,
-        'Conference': 0.01,
-        'Speaker Program': 0.01
+        'Medscape eDetails': 0.15,
+        'Doximity eDetails': 0.10,
+        'HQ Emails': 0.20,
+        'Display Ads': 0.15,
+        'Medscape Alerts': 0.10,
+        'Doximity Alerts': 0.05,
+        '3rd Party Emails': 0.08,
+        'Detailing': 0.05,
+        'Samples': 0.07,
+        'Speaker Programs': 0.05
       },
       'traditional': {
-        'Field Call': 0.35,
-        'Field Email': 0.20,
-        'Conference': 0.15,
-        'Speaker Program': 0.10,
-        'HQ Email': 0.08,
-        'Virtual Call': 0.07,
-        'E-Detail': 0.03,
-        'Alert': 0.01,
-        'Display Ad': 0.01
+        'Detailing': 0.35,
+        'Samples': 0.20,
+        'Speaker Programs': 0.15,
+        'HQ Emails': 0.10,
+        '3rd Party Emails': 0.08,
+        'Medscape eDetails': 0.05,
+        'Doximity eDetails': 0.03,
+        'Medscape Alerts': 0.02,
+        'Doximity Alerts': 0.01,
+        'Display Ads': 0.01
       },
       'hybrid': {
-        'Field Call': 0.15,
-        'Field Email': 0.15,
-        'HQ Email': 0.15,
-        'E-Detail': 0.15,
-        'Virtual Call': 0.15,
-        'Alert': 0.10,
-        'Conference': 0.08,
-        'Display Ad': 0.05,
-        'Speaker Program': 0.02
+        'Detailing': 0.15,
+        'Samples': 0.10,
+        'HQ Emails': 0.15,
+        '3rd Party Emails': 0.10,
+        'Medscape eDetails': 0.10,
+        'Doximity eDetails': 0.10,
+        'Medscape Alerts': 0.08,
+        'Doximity Alerts': 0.07,
+        'Display Ads': 0.10,
+        'Speaker Programs': 0.05
       },
       'low_touch': {
-        'HQ Email': 0.30,
-        'Alert': 0.25,
-        'Display Ad': 0.20,
-        'E-Detail': 0.10,
-        'Field Email': 0.08,
-        'Virtual Call': 0.05,
-        'Field Call': 0.01,
-        'Conference': 0.005,
-        'Speaker Program': 0.005
+        'HQ Emails': 0.30,
+        'Medscape Alerts': 0.15,
+        'Doximity Alerts': 0.10,
+        'Display Ads': 0.20,
+        'Medscape eDetails': 0.08,
+        'Doximity eDetails': 0.07,
+        '3rd Party Emails': 0.08,
+        'Detailing': 0.01,
+        'Samples': 0.005,
+        'Speaker Programs': 0.005
       }
     };
     
@@ -791,7 +825,7 @@ export class PreferenceMappingEngine {
    */
   private selectContentByPattern(pattern: string, channel: PharmChannel): ContentCategory {
     // Different content preferences by channel
-    if (channel === 'Field Call' || channel === 'Speaker Program') {
+    if (channel === 'Detailing' || channel === 'Speaker Programs') {
       return this.selectByProbability({
         'Efficacy': 0.30,
         'Safety': 0.20,
@@ -802,7 +836,7 @@ export class PreferenceMappingEngine {
         'Dosing & Administration': 0.03,
         'Access & Reimbursement': 0.02
       });
-    } else if (channel.includes('Email') || channel === 'Alert') {
+    } else if (channel.includes('Email') || channel.includes('Alert')) {
       return this.selectByProbability({
         'Guidelines & Recommendations': 0.25,
         'Efficacy': 0.20,
@@ -841,10 +875,10 @@ export class PreferenceMappingEngine {
     const quality = baseQuality[pattern as keyof typeof baseQuality] || baseQuality['hybrid'];
     
     // Adjust based on channel
-    if (channel === 'Field Call') {
+    if (channel === 'Detailing') {
       quality.avgTime *= 3;
       quality.openRate = 1.0; // Always "opened" for field calls
-    } else if (channel === 'Display Ad') {
+    } else if (channel === 'Display Ads') {
       quality.avgTime *= 0.1;
       quality.openRate *= 0.5;
     }
@@ -858,10 +892,10 @@ export class PreferenceMappingEngine {
   private generateActions(channel: PharmChannel, quality: any): string[] {
     const actions: string[] = [];
     
-    if (channel === 'E-Detail' && Math.random() < quality.clickRate) {
+    if (channel.includes('eDetail') && Math.random() < quality.clickRate) {
       actions.push('Viewed clinical data', 'Clicked efficacy tab');
     }
-    if (channel === 'Field Call' && Math.random() < 0.3) {
+    if (channel === 'Detailing' && Math.random() < 0.3) {
       actions.push('Requested samples', 'Asked follow-up question');
     }
     if (channel.includes('Email') && Math.random() < quality.clickRate) {
@@ -1213,32 +1247,35 @@ export class PreferenceMappingEngine {
     
     // Define channel effectiveness for each barrier
     const channelBarrierMap: Record<PharmChannel, Record<string, number>> = {
-      'Field Call': {
+      'Detailing': {
         'B001': 85, 'B002': 90, 'B003': 70, 'B004': 80, 'B005': 75
       },
-      'Field Email': {
-        'B001': 60, 'B002': 65, 'B003': 55, 'B004': 50, 'B005': 60
+      'Samples': {
+        'B001': 60, 'B002': 70, 'B003': 60, 'B004': 55, 'B005': 65
       },
-      'HQ Email': {
-        'B001': 40, 'B002': 50, 'B003': 60, 'B004': 45, 'B005': 65
+      'Speaker Programs': {
+        'B001': 65, 'B002': 80, 'B003': 55, 'B004': 75, 'B005': 90
       },
-      'E-Detail': {
-        'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85
-      },
-      'Alert': {
-        'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50
-      },
-      'Display Ad': {
+      'Display Ads': {
         'B001': 20, 'B002': 30, 'B003': 25, 'B004': 35, 'B005': 40
       },
-      'Virtual Call': {
-        'B001': 70, 'B002': 75, 'B003': 65, 'B004': 70, 'B005': 80
+      'Medscape Alerts': {
+        'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50
       },
-      'Conference': {
-        'B001': 60, 'B002': 70, 'B003': 50, 'B004': 65, 'B005': 85
+      'Doximity Alerts': {
+        'B001': 35, 'B002': 60, 'B003': 70, 'B004': 65, 'B005': 50
       },
-      'Speaker Program': {
-        'B001': 65, 'B002': 80, 'B003': 55, 'B004': 75, 'B005': 90
+      'Medscape eDetails': {
+        'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85
+      },
+      'Doximity eDetails': {
+        'B001': 55, 'B002': 70, 'B003': 50, 'B004': 60, 'B005': 85
+      },
+      'HQ Emails': {
+        'B001': 40, 'B002': 50, 'B003': 60, 'B004': 45, 'B005': 65
+      },
+      '3rd Party Emails': {
+        'B001': 40, 'B002': 45, 'B003': 55, 'B004': 40, 'B005': 60
       }
     };
     
@@ -1327,15 +1364,15 @@ export class PreferenceMappingEngine {
     
     // Based on channel types engaged with
     const visualChannels = engagements.filter(e => 
-      e.channel === 'E-Detail' || e.channel === 'Display Ad'
+      e.channel.includes('eDetail') || e.channel === 'Display Ads'
     ).length;
     
     const textChannels = engagements.filter(e => 
-      e.channel.includes('Email') || e.channel === 'Alert'
+      e.channel.includes('Email') || e.channel.includes('Alert')
     ).length;
     
     const interactiveChannels = engagements.filter(e => 
-      e.channel === 'Virtual Call' || e.channel === 'E-Detail'
+      e.channel.includes('eDetail')
     ).length;
     
     const max = Math.max(visualChannels, textChannels, interactiveChannels);
@@ -1678,7 +1715,7 @@ export class PreferenceMappingEngine {
     // Digital-First Segment
     const digitalFirst = profiles.filter(p => {
       const topChannels = p.channelPreferences.slice(0, 2).map(cp => cp.channel);
-      return topChannels.some(ch => ['E-Detail', 'HQ Email', 'Display Ad', 'Alert'].includes(ch));
+      return topChannels.some(ch => ['Medscape eDetails', 'Doximity eDetails', 'HQ Emails', 'Display Ads', 'Medscape Alerts', 'Doximity Alerts'].includes(ch));
     });
     
     if (digitalFirst.length > 0) {
@@ -1686,7 +1723,7 @@ export class PreferenceMappingEngine {
         name: 'Digital-First Adopters',
         description: 'Prefer digital and automated engagements',
         hcpCount: digitalFirst.length,
-        dominantChannels: ['E-Detail', 'HQ Email', 'Alert'] as PharmChannel[],
+        dominantChannels: ['Medscape eDetails', 'HQ Emails', 'Medscape Alerts'] as PharmChannel[],
         dominantContent: ['MOA', 'Efficacy', 'Real-World Evidence'] as ContentCategory[],
         avgEngagementScore: this.calculateAvgEngagementScore(digitalFirst),
         characteristics: ['Tech-savvy', 'Self-service preference', 'Quick responses'],
@@ -1697,7 +1734,7 @@ export class PreferenceMappingEngine {
     // Relationship-Driven Segment
     const relationshipDriven = profiles.filter(p => {
       const topChannels = p.channelPreferences.slice(0, 2).map(cp => cp.channel);
-      return topChannels.some(ch => ['Field Call', 'Speaker Program', 'Conference'].includes(ch));
+      return topChannels.some(ch => ['Detailing', 'Speaker Programs', 'Samples'].includes(ch));
     });
     
     if (relationshipDriven.length > 0) {
@@ -1705,7 +1742,7 @@ export class PreferenceMappingEngine {
         name: 'Relationship-Driven',
         description: 'Value personal interactions and peer discussions',
         hcpCount: relationshipDriven.length,
-        dominantChannels: ['Field Call', 'Conference', 'Speaker Program'] as PharmChannel[],
+        dominantChannels: ['Detailing', 'Samples', 'Speaker Programs'] as PharmChannel[],
         dominantContent: ['Patient Profile Stories', 'Safety', 'Guidelines & Recommendations'] as ContentCategory[],
         avgEngagementScore: this.calculateAvgEngagementScore(relationshipDriven),
         characteristics: ['Values expertise', 'Peer-influenced', 'Deep discussions'],
@@ -1726,7 +1763,7 @@ export class PreferenceMappingEngine {
         name: 'Hybrid Engagers',
         description: 'Balanced mix of digital and personal engagement',
         hcpCount: hybrid.length,
-        dominantChannels: ['Field Email', 'Virtual Call', 'E-Detail'] as PharmChannel[],
+        dominantChannels: ['3rd Party Emails', 'HQ Emails', 'Medscape eDetails'] as PharmChannel[],
         dominantContent: ['Efficacy', 'Real-World Evidence', 'Dosing & Administration'] as ContentCategory[],
         avgEngagementScore: this.calculateAvgEngagementScore(hybrid),
         characteristics: ['Flexible', 'Efficient', 'Evidence-based'],
@@ -1745,7 +1782,7 @@ export class PreferenceMappingEngine {
         name: 'Minimal Engagers',
         description: 'Limited engagement preference, need targeted approach',
         hcpCount: lowEngagement.length,
-        dominantChannels: ['Alert', 'HQ Email'] as PharmChannel[],
+        dominantChannels: ['Medscape Alerts', 'HQ Emails'] as PharmChannel[],
         dominantContent: ['Guidelines & Recommendations', 'Access & Reimbursement'] as ContentCategory[],
         avgEngagementScore: this.calculateAvgEngagementScore(lowEngagement),
         characteristics: ['Time-constrained', 'Essential info only', 'Low availability'],
@@ -1804,37 +1841,37 @@ export class PreferenceMappingEngine {
       
       if (channelProfiles.length === 0) {
         // Use realistic default distributions based on channel type
-        if (channel === 'Field Call') {
+        if (channel === 'Detailing') {
           distribution = {
             low: { count: 570, percentage: 25 },
             medium: { count: 855, percentage: 38 },
             high: { count: 855, percentage: 37 }
           };
-        } else if (channel === 'E-Detail') {
+        } else if (channel.includes('eDetail')) {
           distribution = {
             low: { count: 684, percentage: 30 },
             medium: { count: 1027, percentage: 45 },
             high: { count: 570, percentage: 25 }
           };
-        } else if (channel === 'HQ Email') {
+        } else if (channel === 'HQ Emails') {
           distribution = {
             low: { count: 798, percentage: 35 },
             medium: { count: 1141, percentage: 50 },
             high: { count: 342, percentage: 15 }
           };
-        } else if (channel === 'Virtual Call') {
+        } else if (channel.includes('Doximity')) {
           distribution = {
             low: { count: 1141, percentage: 50 },
             medium: { count: 912, percentage: 40 },
             high: { count: 228, percentage: 10 }
           };
-        } else if (channel === 'Field Email') {
+        } else if (channel === '3rd Party Emails') {
           distribution = {
             low: { count: 912, percentage: 40 },
             medium: { count: 1027, percentage: 45 },
             high: { count: 342, percentage: 15 }
           };
-        } else if (channel === 'Speaker Program') {
+        } else if (channel === 'Speaker Programs') {
           distribution = {
             low: { count: 1369, percentage: 60 },
             medium: { count: 684, percentage: 30 },
@@ -1890,15 +1927,16 @@ export class PreferenceMappingEngine {
     
     // Map channels to likely content
     const channelContentMap: Record<PharmChannel, ContentCategory[]> = {
-      'Field Call': ['Efficacy', 'Safety', 'Patient Profile Stories'],
-      'Field Email': ['Guidelines & Recommendations', 'Dosing & Administration'],
-      'HQ Email': ['Guidelines & Recommendations', 'Access & Reimbursement'],
-      'E-Detail': ['MOA', 'Efficacy', 'Real-World Evidence'],
-      'Alert': ['Safety', 'Guidelines & Recommendations'],
-      'Display Ad': ['Efficacy', 'Patient Profile Stories'],
-      'Virtual Call': ['Efficacy', 'Safety', 'Real-World Evidence'],
-      'Conference': ['Real-World Evidence', 'MOA', 'Guidelines & Recommendations'],
-      'Speaker Program': ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence']
+      'Detailing': ['Efficacy', 'Safety', 'Patient Profile Stories'],
+      'Samples': ['Efficacy', 'Dosing & Administration'],
+      'Speaker Programs': ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence'],
+      'Display Ads': ['Efficacy', 'Patient Profile Stories'],
+      'Medscape Alerts': ['Safety', 'Guidelines & Recommendations'],
+      'Doximity Alerts': ['Safety', 'Guidelines & Recommendations'],
+      'Medscape eDetails': ['MOA', 'Efficacy', 'Real-World Evidence'],
+      'Doximity eDetails': ['MOA', 'Efficacy', 'Real-World Evidence'],
+      'HQ Emails': ['Guidelines & Recommendations', 'Access & Reimbursement'],
+      '3rd Party Emails': ['Guidelines & Recommendations', 'Dosing & Administration']
     };
     
     return channelContentMap[channel] || [];
@@ -1954,14 +1992,14 @@ export class PreferenceMappingEngine {
    */
   private findTopChannelsForContent(category: ContentCategory): PharmChannel[] {
     const contentChannelMap: Record<ContentCategory, PharmChannel[]> = {
-      'Efficacy': ['Field Call', 'E-Detail', 'Virtual Call'],
-      'Safety': ['Field Call', 'Alert', 'Speaker Program'],
-      'Guidelines & Recommendations': ['HQ Email', 'Field Email', 'Conference'],
-      'Patient Profile Stories': ['Speaker Program', 'Field Call', 'Display Ad'],
-      'MOA': ['E-Detail', 'Conference', 'Virtual Call'],
-      'Real-World Evidence': ['Conference', 'E-Detail', 'Speaker Program'],
-      'Dosing & Administration': ['Field Email', 'E-Detail', 'Field Call'],
-      'Access & Reimbursement': ['HQ Email', 'Alert', 'Field Email']
+      'Efficacy': ['Detailing', 'Medscape eDetails', 'Doximity eDetails'],
+      'Safety': ['Detailing', 'Medscape Alerts', 'Speaker Programs'],
+      'Guidelines & Recommendations': ['HQ Emails', '3rd Party Emails', 'Display Ads'],
+      'Patient Profile Stories': ['Speaker Programs', 'Detailing', 'Display Ads'],
+      'MOA': ['Medscape eDetails', 'Doximity eDetails', 'Display Ads'],
+      'Real-World Evidence': ['Display Ads', 'Medscape eDetails', 'Speaker Programs'],
+      'Dosing & Administration': ['3rd Party Emails', 'Medscape eDetails', 'Detailing'],
+      'Access & Reimbursement': ['HQ Emails', 'Medscape Alerts', '3rd Party Emails']
     };
     
     return contentChannelMap[category] || [];
@@ -2175,7 +2213,7 @@ export class PreferenceMappingEngine {
   ): Promise<any> {
     // Create a matrix of content performance by channel
     const matrix: Record<string, Record<string, number>> = {};
-    const channels = ['Field Call', 'E-Detail', 'HQ Email', 'Virtual Call', 'Display Ad'];
+    const channels = ['Detailing', 'Medscape eDetails', 'HQ Emails', 'Doximity eDetails', 'Display Ads'];
     const contentTypes = ['Efficacy', 'Safety', 'MOA', 'Guidelines & Recommendations', 'Access & Reimbursement'];
     
     // Initialize matrix
@@ -2189,35 +2227,35 @@ export class PreferenceMappingEngine {
     // Calculate affinity scores for each channel-content combination
     // Using predefined realistic values for demo
     const affinityData = {
-      'Field Call': {
+      'Detailing': {
         'Efficacy': 85,
         'Safety': 78,
         'MOA': 45,
         'Guidelines & Recommendations': 52,
         'Access & Reimbursement': 38
       },
-      'E-Detail': {
+      'Medscape eDetails': {
         'Efficacy': 71,
         'Safety': 54,
         'MOA': 82,
         'Guidelines & Recommendations': 48,
         'Access & Reimbursement': 42
       },
-      'HQ Email': {
+      'HQ Emails': {
         'Efficacy': 48,
         'Safety': 45,
         'MOA': 35,
         'Guidelines & Recommendations': 79,
         'Access & Reimbursement': 73
       },
-      'Virtual Call': {
+      'Doximity eDetails': {
         'Efficacy': 81,
         'Safety': 68,
         'MOA': 65,
         'Guidelines & Recommendations': 61,
         'Access & Reimbursement': 55
       },
-      'Display Ad': {
+      'Display Ads': {
         'Efficacy': 62,
         'Safety': 38,
         'MOA': 55,
@@ -2229,16 +2267,16 @@ export class PreferenceMappingEngine {
     return {
       matrix: affinityData,
       insights: [
-        'Field Calls excel with Efficacy (85%) and Safety (78%) content',
-        'E-Details perform best with MOA content (82%)',
+        'Detailing excels with Efficacy (85%) and Safety (78%) content',
+        'eDetails perform best with MOA content (82%)',
         'HQ Emails are optimal for Guidelines (79%) and Access information (73%)',
-        'Virtual Calls balance all content types effectively'
+        'Digital channels balance all content types effectively'
       ],
       recommendations: [
         'Align content strategy with channel strengths',
         'Develop channel-specific content versions',
-        'Use Field Calls for complex clinical discussions',
-        'Reserve E-Details for mechanism and data visualization'
+        'Use Detailing for complex clinical discussions',
+        'Reserve eDetails for mechanism and data visualization'
       ]
     };
   }
@@ -2256,7 +2294,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Primary Endpoints', 'Subgroup Analysis', 'Long-term Data'],
         avgEngagementTime: 12.5,
         shareRate: 0.45,
-        bestChannels: ['Field Call', 'Virtual Call', 'E-Detail'],
+        bestChannels: ['Detailing', 'Doximity eDetails', 'Medscape eDetails'],
         hcpSegments: {
           'High Interest': 45,
           'Medium Interest': 35,
@@ -2269,7 +2307,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Adverse Events', 'Contraindications', 'Monitoring'],
         avgEngagementTime: 8.3,
         shareRate: 0.35,
-        bestChannels: ['Field Call', 'Alert', 'Speaker Program'],
+        bestChannels: ['Detailing', 'Medscape Alerts', 'Speaker Programs'],
         hcpSegments: {
           'High Interest': 38,
           'Medium Interest': 42,
@@ -2282,7 +2320,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Mechanism Visualization', 'Pathway Inhibition', 'Pharmacokinetics'],
         avgEngagementTime: 10.2,
         shareRate: 0.32,
-        bestChannels: ['E-Detail', 'Conference', 'Virtual Call'],
+        bestChannels: ['Medscape eDetails', 'Display Ads', 'Doximity eDetails'],
         hcpSegments: {
           'High Interest': 35,
           'Medium Interest': 40,
@@ -2295,7 +2333,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Treatment Algorithms', 'First-line Therapy', 'Switching Protocols'],
         avgEngagementTime: 6.5,
         shareRate: 0.28,
-        bestChannels: ['HQ Email', 'Field Email', 'Conference'],
+        bestChannels: ['HQ Emails', '3rd Party Emails', 'Display Ads'],
         hcpSegments: {
           'High Interest': 42,
           'Medium Interest': 38,
@@ -2308,7 +2346,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Case Studies', 'Treatment Journey', 'Quality of Life'],
         avgEngagementTime: 7.8,
         shareRate: 0.22,
-        bestChannels: ['Speaker Program', 'Field Call', 'Display Ad'],
+        bestChannels: ['Speaker Programs', 'Detailing', 'Display Ads'],
         hcpSegments: {
           'High Interest': 30,
           'Medium Interest': 45,
@@ -2321,7 +2359,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Registry Data', 'Observational Studies', 'Comparative Effectiveness'],
         avgEngagementTime: 11.0,
         shareRate: 0.38,
-        bestChannels: ['Conference', 'E-Detail', 'Speaker Program'],
+        bestChannels: ['Display Ads', 'Medscape eDetails', 'Speaker Programs'],
         hcpSegments: {
           'High Interest': 40,
           'Medium Interest': 35,
@@ -2334,7 +2372,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Dosing Schedule', 'Titration', 'Administration Techniques'],
         avgEngagementTime: 5.2,
         shareRate: 0.18,
-        bestChannels: ['Field Email', 'E-Detail', 'Field Call'],
+        bestChannels: ['3rd Party Emails', 'Medscape eDetails', 'Detailing'],
         hcpSegments: {
           'High Interest': 25,
           'Medium Interest': 50,
@@ -2347,7 +2385,7 @@ export class PreferenceMappingEngine {
         topSubtopics: ['Coverage Policies', 'Prior Authorization', 'Patient Assistance'],
         avgEngagementTime: 6.8,
         shareRate: 0.20,
-        bestChannels: ['HQ Email', 'Alert', 'Field Email'],
+        bestChannels: ['HQ Emails', 'Medscape Alerts', '3rd Party Emails'],
         hcpSegments: {
           'High Interest': 35,
           'Medium Interest': 40,
@@ -2487,17 +2525,17 @@ export class PreferenceMappingEngine {
     if (lowerQuery.includes('field call') || lowerQuery.includes('field email')) {
       if (!currentAnalysis) {
         return {
-          response: 'Running analysis to identify Field Call and Field Email preferences...',
+          response: 'Running analysis to identify Detailing and Email preferences...',
           requiresReanalysis: true,
           action: 'filter'
         };
       }
       
-      const fieldCallData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === 'Field Call');
-      const fieldEmailData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === 'Field Email');
+      const fieldCallData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === 'Detailing');
+      const fieldEmailData = currentAnalysis.channelEffectiveness.find(ce => ce.channel === '3rd Party Emails');
       
       return {
-        response: `**Field Call**: ${fieldCallData?.avgScore}% preference, ${fieldCallData?.hcpCoverage}% coverage\n**Field Email**: ${fieldEmailData?.avgScore}% preference, ${fieldEmailData?.hcpCoverage}% coverage`,
+        response: `**Detailing**: ${fieldCallData?.avgScore}% preference, ${fieldCallData?.hcpCoverage}% coverage\n**3rd Party Emails**: ${fieldEmailData?.avgScore}% preference, ${fieldEmailData?.hcpCoverage}% coverage`,
         requiresReanalysis: false,
         action: 'explain',
         data: { fieldCallData, fieldEmailData }
@@ -2575,25 +2613,27 @@ export class PreferenceMappingEngine {
         requiresReanalysis: true,
         configChanges: {
           channelWeights: digitalFocus ? {
-            'E-Detail': 0.25,
-            'HQ Email': 0.20,
-            'Display Ad': 0.15,
-            'Alert': 0.15,
-            'Field Call': 0.10,
-            'Field Email': 0.08,
-            'Virtual Call': 0.05,
-            'Conference': 0.01,
-            'Speaker Program': 0.01
+            'Medscape eDetails': 0.15,
+            'Doximity eDetails': 0.10,
+            'HQ Emails': 0.20,
+            'Display Ads': 0.15,
+            'Medscape Alerts': 0.10,
+            'Doximity Alerts': 0.05,
+            'Detailing': 0.10,
+            '3rd Party Emails': 0.08,
+            'Samples': 0.06,
+            'Speaker Programs': 0.01
           } as Record<PharmChannel, number> : {
-            'Field Call': 0.35,
-            'Field Email': 0.20,
-            'Conference': 0.15,
-            'Speaker Program': 0.10,
-            'Virtual Call': 0.10,
-            'HQ Email': 0.05,
-            'E-Detail': 0.03,
-            'Alert': 0.01,
-            'Display Ad': 0.01
+            'Detailing': 0.35,
+            '3rd Party Emails': 0.20,
+            'Samples': 0.15,
+            'Speaker Programs': 0.10,
+            'Doximity eDetails': 0.06,
+            'Medscape eDetails': 0.07,
+            'HQ Emails': 0.05,
+            'Medscape Alerts': 0.01,
+            'Doximity Alerts': 0.01,
+            'Display Ads': 0.01
           } as Record<PharmChannel, number>
         },
         action: 'adjust'
@@ -2633,7 +2673,7 @@ export class PreferenceMappingEngine {
     }
     
     return {
-      response: 'I can analyze channel preferences (Field Calls, E-Details, etc.), content affinities (Efficacy, Safety, etc.), engagement frequency patterns, and identify similar HCPs. What would you like to explore?',
+      response: 'I can analyze channel preferences (Detailing, eDetails, etc.), content affinities (Efficacy, Safety, etc.), engagement frequency patterns, and identify similar HCPs. What would you like to explore?',
       requiresReanalysis: false,
       action: 'explain'
     };

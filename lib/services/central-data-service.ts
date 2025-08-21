@@ -870,7 +870,7 @@ export class CentralDataService {
   }
 
   private generateMockPreferenceData(hcpId: string, index: number): any {
-    const channels = ['Field Call', 'Field Email', 'HQ Email', 'E-Detail', 'Virtual Call'];
+    const channels = ['Detailing', '3rd Party Emails', 'HQ Emails', 'Medscape eDetails', 'Doximity eDetails'];
     const content = ['Efficacy', 'Safety', 'Guidelines', 'Patient Stories', 'Real-World Evidence'];
     
     // Create pattern-based preferences
@@ -881,22 +881,22 @@ export class CentralDataService {
     
     switch(pattern) {
       case 'digital-first':
-        channelPrefs = ['E-Detail', 'HQ Email', 'Virtual Call'];
+        channelPrefs = ['Medscape eDetails', 'HQ Emails', 'Doximity eDetails'];
         contentPrefs = ['Efficacy', 'Real-World Evidence', 'Guidelines'];
         frequency = 'High Touch';
         break;
       case 'traditional':
-        channelPrefs = ['Field Call', 'Field Email', 'Conference'];
+        channelPrefs = ['Detailing', '3rd Party Emails', 'Speaker Programs'];
         contentPrefs = ['Safety', 'Patient Stories', 'Guidelines'];
         frequency = 'Medium Touch';
         break;
       case 'hybrid':
-        channelPrefs = ['Field Call', 'E-Detail', 'HQ Email'];
+        channelPrefs = ['Detailing', 'Medscape eDetails', 'HQ Emails'];
         contentPrefs = ['Efficacy', 'Safety', 'Real-World Evidence'];
         frequency = 'High Touch';
         break;
       default:
-        channelPrefs = ['HQ Email', 'E-Detail'];
+        channelPrefs = ['HQ Emails', 'Medscape eDetails'];
         contentPrefs = ['Guidelines', 'Safety'];
         frequency = 'Low Touch';
     }
@@ -1146,7 +1146,7 @@ export class CentralDataService {
         opened: Math.random() < metrics.openRate,
         clickThrough: Math.random() < metrics.clickRate,
         timeSpent: Math.floor(metrics.avgTimeSeconds * (0.7 + Math.random() * 0.6)),
-        scrollDepth: channel.includes('Email') || channel === 'E-Detail' 
+        scrollDepth: channel.includes('Email') || channel.includes('eDetail') 
           ? Math.floor(40 + Math.random() * 60) : undefined,
         actionsCompleted: this.generateActions(channel, metrics.clickRate),
         downloaded: Math.random() < metrics.downloadRate,
@@ -1175,10 +1175,10 @@ export class CentralDataService {
    */
   private selectChannel(pattern: string, sequence: number): PharmChannel {
     const channelMaps: Record<string, PharmChannel[]> = {
-      'traditional': ['Field Call', 'Field Email', 'Conference', 'Speaker Program', 'Field Call'],
-      'digital_native': ['E-Detail', 'HQ Email', 'Alert', 'Display Ad', 'Virtual Call'],
-      'hybrid': ['Field Email', 'E-Detail', 'Virtual Call', 'HQ Email', 'Field Call'],
-      'low_touch': ['HQ Email', 'Alert', 'Display Ad']
+      'traditional': ['Detailing', '3rd Party Emails', 'Display Ads', 'Speaker Programs', 'Detailing'],
+      'digital_native': ['Medscape eDetails', 'HQ Emails', 'Medscape Alerts', 'Display Ads', 'Doximity eDetails'],
+      'hybrid': ['3rd Party Emails', 'Medscape eDetails', 'Doximity eDetails', 'HQ Emails', 'Detailing'],
+      'low_touch': ['HQ Emails', 'Medscape Alerts', 'Display Ads']
     };
     
     const channels = channelMaps[pattern] || channelMaps['hybrid'];
@@ -1190,15 +1190,16 @@ export class CentralDataService {
    */
   private selectContent(channel: PharmChannel, pattern: string): ContentCategory {
     const contentMaps: Record<PharmChannel, ContentCategory[]> = {
-      'Field Call': ['Efficacy', 'Safety', 'Patient Profile Stories', 'Real-World Evidence'],
-      'Field Email': ['Guidelines & Recommendations', 'Dosing & Administration', 'Safety'],
-      'HQ Email': ['Guidelines & Recommendations', 'Access & Reimbursement', 'Efficacy'],
-      'E-Detail': ['MOA', 'Efficacy', 'Real-World Evidence', 'Safety'],
-      'Alert': ['Safety', 'Guidelines & Recommendations', 'Access & Reimbursement'],
-      'Display Ad': ['Efficacy', 'Patient Profile Stories'],
-      'Virtual Call': ['Efficacy', 'Safety', 'Real-World Evidence', 'MOA'],
-      'Conference': ['Real-World Evidence', 'MOA', 'Guidelines & Recommendations'],
-      'Speaker Program': ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence']
+      'Detailing': ['Efficacy', 'Safety', 'Patient Profile Stories', 'Real-World Evidence'],
+      'Samples': ['Efficacy', 'Dosing & Administration'],
+      'Speaker Programs': ['Efficacy', 'Patient Profile Stories', 'Real-World Evidence'],
+      'Display Ads': ['Efficacy', 'Patient Profile Stories'],
+      'Medscape Alerts': ['Safety', 'Guidelines & Recommendations', 'Access & Reimbursement'],
+      'Doximity Alerts': ['Safety', 'Guidelines & Recommendations', 'Access & Reimbursement'],
+      'Medscape eDetails': ['MOA', 'Efficacy', 'Real-World Evidence', 'Safety'],
+      'Doximity eDetails': ['MOA', 'Efficacy', 'Real-World Evidence', 'Safety'],
+      'HQ Emails': ['Guidelines & Recommendations', 'Access & Reimbursement', 'Efficacy'],
+      '3rd Party Emails': ['Guidelines & Recommendations', 'Dosing & Administration', 'Safety']
     };
     
     const categories = contentMaps[channel] || ['Efficacy'];
@@ -1219,13 +1220,13 @@ export class CentralDataService {
     const metrics = { ...baseMetrics[pattern as keyof typeof baseMetrics] || baseMetrics['hybrid'] };
     
     // Adjust for channel type
-    if (channel === 'Field Call') {
+    if (channel === 'Detailing') {
       metrics.openRate = 1.0;
       metrics.avgTimeSeconds *= 3;
-    } else if (channel === 'Display Ad') {
+    } else if (channel === 'Display Ads') {
       metrics.avgTimeSeconds *= 0.2;
       metrics.clickRate *= 0.5;
-    } else if (channel === 'Conference' || channel === 'Speaker Program') {
+    } else if (channel === 'Speaker Programs') {
       metrics.avgTimeSeconds *= 5;
       metrics.shareRate *= 2;
     }
@@ -1240,13 +1241,13 @@ export class CentralDataService {
     const actions: string[] = [];
     
     if (Math.random() < clickRate) {
-      if (channel === 'E-Detail') {
+      if (channel.includes('eDetail')) {
         actions.push('Viewed efficacy data', 'Clicked safety tab');
-      } else if (channel === 'Field Call') {
+      } else if (channel === 'Detailing') {
         actions.push('Discussed patient case', 'Requested samples');
       } else if (channel.includes('Email')) {
         actions.push('Clicked CTA', 'Downloaded resource');
-      } else if (channel === 'Virtual Call') {
+      } else if (channel.includes('Doximity')) {
         actions.push('Asked question', 'Requested follow-up');
       }
     }

@@ -73,7 +73,7 @@ export function AgentReasoningPanel({
       setProcessedSteps(prev => [...prev, step]);
       setCurrentStepIndex(prev => prev + 1);
       setThinking(false);
-    }, 800 + Math.random() * 400); // Reduced from 1000-2000ms to 800-1200ms
+    }, 200 + Math.random() * 100); // Optimized for faster execution: 200-300ms
   };
 
   const getStepType = (index: number): ReasoningStep['type'] => {
@@ -379,7 +379,7 @@ export function StandaloneAgentReasoning({
   const getReasoningSteps = () => {
     const steps: Record<string, string[]> = {
       persona: [
-        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics',
+        'Accessing comprehensive HCP data across field feedback, secondary data, market research and syndicated metrics from ZS Panorama',
         'Analyzing prescribing patterns and KPIs for barrier signals',
         'Running probabilistic barrier inference models',
         'Defining barrier based customer persona',

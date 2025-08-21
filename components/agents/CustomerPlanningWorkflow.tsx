@@ -1967,7 +1967,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     </tr>
                   </thead>
                   <tbody>
-                    {results.channel_effectiveness?.slice(0, 6).map((item: any, index: number) => (
+                    {results.channel_effectiveness?.map((item: any, index: number) => (
                       <tr key={item.channel} 
                         style={{ backgroundColor: index % 2 === 0 ? '#FFFFFF' : zsColors.neutral.offWhite }}>
                         <td className="p-2 font-medium" style={{ color: zsColors.neutral.charcoal }}>
