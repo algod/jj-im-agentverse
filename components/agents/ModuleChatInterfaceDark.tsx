@@ -151,7 +151,7 @@ export function ModuleChatInterfaceDark({
       id: '1',
       role: 'assistant',
       content: (moduleId === 'field-suggestions' || moduleId === 'suggestions' || moduleId === 'feedback' || moduleId === 'configuration')
-        ? `Welcome. I'm ZAIDYN FieldScribe AI, your field enablement partner. I'm ready to help you analyze performance, identify opportunities, and strategize your next move. What's our focus today?`
+        ? `Welcome. I'm FieldScribe AI, your field enablement partner. I'm ready to help you analyze performance, identify opportunities, and strategize your next move. What's our focus today?`
         : `Ready to analyze ${moduleName} data. Ask about barriers, ROI, or strategic recommendations.`,
       timestamp: new Date(),
     }

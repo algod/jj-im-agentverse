@@ -8,6 +8,7 @@ import {
   Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { darkTheme } from '@/lib/design-system/dark-theme';
 
 // Agent data with full descriptions
@@ -146,6 +147,7 @@ export function FlowVisualizationApple() {
   const [activeAgent, setActiveAgent] = useState<string | null>(null);
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null);
   const [flowStep, setFlowStep] = useState(0);
+  const [logoHovered, setLogoHovered] = useState(false);
 
   // Smooth flow animation
   useEffect(() => {
@@ -172,6 +174,31 @@ export function FlowVisualizationApple() {
       </div>
 
       <div className="relative z-10 max-w-[1600px] mx-auto p-4">
+        {/* ZS Logo - Top-left position */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="absolute top-4 left-4 z-20"
+        >
+          <div 
+            onMouseEnter={() => setLogoHovered(true)}
+            onMouseLeave={() => setLogoHovered(false)}
+            style={{ 
+              opacity: logoHovered ? 1 : 0.9,
+              transition: 'opacity 0.2s ease'
+            }}
+          >
+            <Image
+              src="/images/zs_logo_RGB_TRANSPARENT.png"
+              alt="ZS"
+              width={80}
+              height={27}
+              priority
+              className="object-contain"
+            />
+          </div>
+        </motion.div>
         {/* Premium Title - Reduced height */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}

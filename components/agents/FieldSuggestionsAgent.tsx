@@ -31,7 +31,7 @@ const IconSend: React.FC = () => (
 
 const Header: React.FC = () => (
   <header className="flex items-center p-4 border-b border-gray-200 bg-white">
-    <h1 className="text-xl font-semibold text-gray-900">ZAIDYN FieldScribe AI</h1>
+    <h1 className="text-xl font-semibold text-gray-900">FieldScribe AI</h1>
   </header>
 );
 
@@ -251,7 +251,7 @@ const MessageBubble: React.FC<{ message: ChatMessage }> = ({ message }) => {
 
 function FieldSuggestionsAgent() {
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 'initial', sender: Sender.AI, content: "Welcome. I'm ZAIDYN FieldScribe AI, your field enablement partner. I'm ready to help you analyze performance, identify opportunities, and strategize your next move. What's our focus today?" }
+    { id: 'initial', sender: Sender.AI, content: "Welcome. I'm FieldScribe AI, your field enablement partner. I'm ready to help you analyze performance, identify opportunities, and strategize your next move. What's our focus today?" }
   ]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(INITIAL_SUGGESTIONS);
   const [history, setHistory] = useState<Content[]>([]);
