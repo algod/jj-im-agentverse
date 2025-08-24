@@ -1140,9 +1140,7 @@ export class MockDataService {
         severity: barrier.severity,
         kpiMapping: barrier.kpiMapping || [],
         recommendedActions: [],
-        contentThemes: [],
-        affectedHCPs: barrier.affectedHCPs,
-        source: 'custom'
+        contentThemes: []
       });
     });
     
