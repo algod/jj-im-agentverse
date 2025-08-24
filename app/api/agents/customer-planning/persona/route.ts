@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     const mockDataService = MockDataService.getInstance();
     
     // Get all barriers including custom ones for this session
-    const allBarriers = mockDataService.getAllBarriers(sessionId);
+    const allBarriers = await mockDataService.getAllBarriers(sessionId);
     
     // Get all HCPs
     const hcps = await mockDataService.getHCPs({ limit: 2847 });
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const sessionId = searchParams.get('sessionId') || undefined;
     
     const mockDataService = MockDataService.getInstance();
-    const allBarriers = mockDataService.getAllBarriers(sessionId);
+    const allBarriers = await mockDataService.getAllBarriers(sessionId);
     const customBarriersData = await mockDataService.getCustomBarriers(sessionId);
     
     return NextResponse.json({

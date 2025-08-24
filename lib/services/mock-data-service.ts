@@ -18,6 +18,7 @@ import {
   PHARMA_BARRIERS,
   CustomBarrier
 } from '@/lib/types/pharma';
+import { kv } from '@vercel/kv';
 
 // Additional interfaces for dynamic modifications
 interface StoredCustomBarrier {
@@ -70,6 +71,7 @@ const globalStorage = global as any;
 if (!globalStorage.mockDataPersistentStorage) {
   globalStorage.mockDataPersistentStorage = {
     customBarriers: new Map<string, StoredCustomBarrier>(),
+    sessionBarriers: new Map<string, StoredCustomBarrier[]>(), // Session-specific barriers
     chatInteractions: new Map<string, ChatInteraction>(),
     workflowSessions: new Map<string, WorkflowSession>(),
     moduleExecutions: new Map<string, ModuleExecution>()
@@ -85,6 +87,7 @@ export class MockDataService {
   
   // Use global storage for dynamic modifications to persist across API calls
   private customBarriers = globalStorage.mockDataPersistentStorage.customBarriers;
+  private sessionBarriers = globalStorage.mockDataPersistentStorage.sessionBarriers;
   private chatInteractions = globalStorage.mockDataPersistentStorage.chatInteractions;
   private workflowSessions = globalStorage.mockDataPersistentStorage.workflowSessions;
   private moduleExecutions = globalStorage.mockDataPersistentStorage.moduleExecutions;
@@ -964,21 +967,66 @@ export class MockDataService {
   
   // Custom Barrier Operations
   async createCustomBarrier(data: Omit<StoredCustomBarrier, 'id' | 'createdAt'>): Promise<StoredCustomBarrier> {
+    // Get next barrier ID from KV or memory
+    const existingCount = await this.getCustomBarrierCount(data.sessionId);
     const barrier: StoredCustomBarrier = {
       ...data,
-      id: `B${String(this.customBarriers.size + 6).padStart(3, '0')}`,
+      id: `B${String(existingCount + 6).padStart(3, '0')}`,
       createdAt: new Date()
     };
     
+    // Store in memory for immediate access
     this.customBarriers.set(barrier.id, barrier);
     
     // Calculate affected HCPs
     const affectedCount = this.calculateAffectedHCPs(barrier);
     barrier.affectedHCPs = affectedCount;
     
+    // Persist to storage
+    await this.persistBarrier(barrier, data.sessionId);
+    
     console.log(`[MockDataService] Created custom barrier: ${barrier.name} affecting ${affectedCount} HCPs`);
     
     return barrier;
+  }
+  
+  private async persistBarrier(barrier: StoredCustomBarrier, sessionId: string): Promise<void> {
+    try {
+      // Try Vercel KV first if available
+      if (process.env.KV_REST_API_URL) {
+        await kv.set(
+          `barrier:${sessionId}:${barrier.id}`,
+          JSON.stringify(barrier),
+          { ex: 86400 } // 24 hour TTL
+        );
+        
+        const barrierListKey = `barrier-ids:${sessionId}`;
+        const existingIds = await kv.get<string[]>(barrierListKey) || [];
+        existingIds.push(barrier.id);
+        await kv.set(barrierListKey, existingIds, { ex: 86400 });
+        
+        console.log(`[MockDataService] Persisted to KV: ${barrier.name}`);
+        return;
+      }
+    } catch (error) {
+      console.warn('[MockDataService] KV persistence failed:', error);
+    }
+    
+    // Store session barriers in memory map for serverless consistency
+    // This will work within the same serverless instance
+    const sessionKey = `session-${sessionId}`;
+    if (!this.sessionBarriers.has(sessionKey)) {
+      this.sessionBarriers.set(sessionKey, []);
+    }
+    const sessionBarriers = this.sessionBarriers.get(sessionKey)!;
+    sessionBarriers.push(barrier);
+    
+    console.log(`[MockDataService] Stored in session memory: ${barrier.name}`);
+  }
+  
+  private async getCustomBarrierCount(sessionId: string): Promise<number> {
+    const existingBarriers = await this.getCustomBarriers(sessionId);
+    return existingBarriers.length + 1;
   }
   
   private calculateAffectedHCPs(barrier: StoredCustomBarrier): number {
@@ -1016,22 +1064,68 @@ export class MockDataService {
   }
   
   async getCustomBarriers(sessionId?: string): Promise<StoredCustomBarrier[]> {
-    const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
-    if (sessionId) {
-      return barriers.filter(b => b.sessionId === sessionId);
+    if (!sessionId) {
+      const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
+      return barriers;
     }
-    return barriers;
+    
+    // Try to load from persistent storage
+    const persistedBarriers = await this.loadPersistedBarriers(sessionId);
+    if (persistedBarriers.length > 0) {
+      // Store in memory for faster access
+      persistedBarriers.forEach(barrier => {
+        this.customBarriers.set(barrier.id, barrier);
+      });
+      return persistedBarriers;
+    }
+    
+    // Fallback to memory
+    const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
+    return barriers.filter(b => b.sessionId === sessionId);
+  }
+  
+  private async loadPersistedBarriers(sessionId: string): Promise<StoredCustomBarrier[]> {
+    // Try KV first if available
+    if (process.env.KV_REST_API_URL) {
+      try {
+        const barrierIds = await kv.get<string[]>(`barrier-ids:${sessionId}`) || [];
+        const kvBarriers: StoredCustomBarrier[] = [];
+        
+        for (const id of barrierIds) {
+          const barrierData = await kv.get<string>(`barrier:${sessionId}:${id}`);
+          if (barrierData) {
+            const barrier = JSON.parse(barrierData as any);
+            kvBarriers.push(barrier);
+          }
+        }
+        
+        if (kvBarriers.length > 0) {
+          console.log(`[MockDataService] Loaded ${kvBarriers.length} barriers from KV`);
+          return kvBarriers;
+        }
+      } catch (error) {
+        console.warn('[MockDataService] KV load failed:', error);
+      }
+    }
+    
+    // Check session memory
+    const sessionKey = `session-${sessionId}`;
+    const sessionBarriers = this.sessionBarriers.get(sessionKey) || [];
+    if (sessionBarriers.length > 0) {
+      console.log(`[MockDataService] Loaded ${sessionBarriers.length} barriers from session memory`);
+      return sessionBarriers;
+    }
+    
+    return [];
   }
   
   // Get all barriers (standard + custom)
-  getAllBarriers(sessionId?: string): any[] {
+  async getAllBarriers(sessionId?: string): Promise<any[]> {
     // Start with standard PHARMA_BARRIERS
     const allBarriers = [...PHARMA_BARRIERS];
     
-    // Add custom barriers
-    const customBarriers = sessionId 
-      ? Array.from(this.customBarriers.values()).filter((b: any) => b.sessionId === sessionId)
-      : Array.from(this.customBarriers.values());
+    // Get custom barriers (will load from KV if available)
+    const customBarriers = await this.getCustomBarriers(sessionId);
     
     customBarriers.forEach((barrier: any) => {
       allBarriers.push({

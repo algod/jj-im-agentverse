@@ -379,7 +379,96 @@ export function ModuleChatInterfaceDark({
       
       // Handle modifications from Gemini's agentic capabilities
       if (data.modifications) {
-        console.log('Gemini suggested modifications:', data.modifications);
+        try {
+          console.log('Gemini suggested modifications:', data.modifications);
+          
+          // Special handling for barrier additions to update client-side immediately
+          if (data.modifications.intent === 'add_barrier' && data.executionResult?.barrierAdded) {
+            // Add visual feedback that barrier was added
+            const barrierAddedMessage = `✅ New barrier added: ${data.executionResult.barrierAdded.name} (${data.executionResult.barrierAdded.affectedHCPs} HCPs affected)`;
+            setMessages(prev => [...prev, {
+              id: Date.now().toString() + '-barrier-added',
+              role: 'assistant' as const,
+              content: barrierAddedMessage,
+              timestamp: new Date()
+            }]);
+            
+            // Get current module results or use default structure with standard barriers
+            const currentResults = moduleResults || {
+              total_hcps: 2847,
+              total_barrier_instances: 6241,
+              avg_barriers_per_hcp: 2.2,
+              barriers_identified: [
+                { barrier: 'Formulary Access Limitations', count: 1823, unique_hcps: 1823, percentage: 64 },
+                { barrier: 'Challenges in Finding Specialty Referral Pathways', count: 1542, unique_hcps: 1542, percentage: 54 },
+                { barrier: 'Prior Authorization & Coverage Challenges', count: 1289, unique_hcps: 1289, percentage: 45 },
+                { barrier: 'Complex Side Effect Management Requirements', count: 897, unique_hcps: 897, percentage: 31 },
+                { barrier: 'New Diagnostic Test Adoption Barriers', count: 690, unique_hcps: 690, percentage: 24 }
+              ]
+            };
+            
+            // Create new barrier entry for the visualization
+            const newBarrier = {
+              barrier: data.executionResult.barrierAdded.name,
+              count: data.executionResult.barrierAdded.affectedHCPs || 677,
+              unique_hcps: data.executionResult.barrierAdded.affectedHCPs || 677,
+              percentage: Math.round(((data.executionResult.barrierAdded.affectedHCPs || 677) / 2847) * 100),
+              source: 'gemini' // Mark as AI-added
+            };
+            
+            // Update the module results with the new barrier
+            const updatedResults = {
+              ...currentResults,
+              barriers_identified: [...(currentResults.barriers_identified || []), newBarrier].sort(
+                (a, b) => b.percentage - a.percentage // Sort by percentage descending
+              ),
+              total_barrier_instances: (currentResults.total_barrier_instances || 6241) + (data.executionResult.barrierAdded.affectedHCPs || 677),
+              // Recalculate average and format to 1 decimal place
+              avg_barriers_per_hcp: (((currentResults.total_barrier_instances || 6241) + (data.executionResult.barrierAdded.affectedHCPs || 677)) / 2847).toFixed(1)
+            };
+            
+            // Force update by calling onRerunRequest
+            if (typeof onRerunRequest === 'function') {
+              // Immediate update with client-side data
+              onRerunRequest({
+                moduleId,
+                modifications: data.modifications,
+                analysisData: updatedResults,
+                sessionId: sessionId || workflowContext?.workflowId || 'demo-session',
+                skipServerRefresh: true // Indicate this is a client-side update
+              });
+              
+              // Also trigger a server refresh as backup to ensure data consistency
+              setTimeout(() => {
+                if (moduleId === 'persona') {
+                  fetch(`/api/analytics/barriers?sessionId=${sessionId || workflowContext?.workflowId || 'demo-session'}`)
+                    .then(res => res.json())
+                    .then(data => {
+                      if (data.personaAnalysis) {
+                        onRerunRequest({
+                          moduleId,
+                          analysisData: data.personaAnalysis,
+                          sessionId: sessionId || workflowContext?.workflowId || 'demo-session',
+                          skipServerRefresh: true
+                        });
+                      }
+                    })
+                    .catch(err => console.error('[CLIENT] Failed to fetch updated barriers:', err));
+                }
+              }, 500); // Delay to allow server to process the new barrier
+            } else {
+              console.error('[CLIENT] onRerunRequest is not defined or not a function');
+            }
+          }
+        } catch (error) {
+          console.error('[CLIENT] Error handling barrier addition:', error);
+          setMessages(prev => [...prev, {
+            id: Date.now().toString() + '-error',
+            role: 'assistant' as const,
+            content: '⚠️ Error updating visualization. Please refresh the page.',
+            timestamp: new Date()
+          }]);
+        }
         
         // Update agentic state if available
         if (agenticState && data.executionResult?.success) {

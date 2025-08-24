@@ -7,7 +7,7 @@ import { mockDataService } from '@/lib/services/mock-data-service';
 export class CustomerPlanningContext {
   static async buildModuleContext(moduleId: string, sessionId: string) {
     // Get dynamic barriers from backend
-    const allBarriers = mockDataService.getAllBarriers(sessionId);
+    const allBarriers = await mockDataService.getAllBarriers(sessionId);
     
     const contexts = {
       'persona': {

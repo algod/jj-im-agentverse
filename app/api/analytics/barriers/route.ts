@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   
   try {
     // Get all barriers including custom ones for this session
-    const allBarriers = mockDataService.getAllBarriers(sessionId);
+    const allBarriers = await mockDataService.getAllBarriers(sessionId);
     
     // Calculate persona analysis with current barriers
     const totalHCPs = 2847;

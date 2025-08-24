@@ -135,25 +135,42 @@ export function AgentWorkflowLayoutDark({
   };
 
   const handleRerunModule = (config?: any) => {
-    setProcessingModule(true);
-    
-    // If config contains analysisData (from chat interface), use it directly
-    if (config?.analysisData && config?.moduleId) {
-      console.log('[handleRerunModule] Received analysis data:', {
-        moduleId: config.moduleId,
-        hasSegments: !!config.analysisData.segments,
-        segmentsLength: config.analysisData.segments?.length,
-        dataKeys: Object.keys(config.analysisData)
-      });
-      // Use the analysis data directly from the chat response
-      setModuleResults(prev => ({ ...prev, [config.moduleId]: config.analysisData }));
-      setProcessingModule(false);
+    try {
+      setProcessingModule(true);
       
-      // Also trigger any visualization updates if provided
-      if (config.visualizationUpdates) {
-        handleVisualizationRequest('update', config.visualizationUpdates);
+      // If config contains analysisData (from chat interface), use it directly
+      if (config?.analysisData && config?.moduleId) {
+        console.log('[handleRerunModule] Received analysis data:', {
+          moduleId: config.moduleId,
+          hasSegments: !!config.analysisData.segments,
+          segmentsLength: config.analysisData.segments?.length,
+          dataKeys: Object.keys(config.analysisData),
+          skipServerRefresh: config.skipServerRefresh,
+          barriersCount: config.analysisData.barriers_identified?.length
+        });
+        
+        // Force a state update with new data
+        setModuleResults(prev => {
+          const newResults = { ...prev, [config.moduleId]: config.analysisData };
+          console.log('[handleRerunModule] Updating module results:', {
+            moduleId: config.moduleId,
+            previousBarriers: prev[config.moduleId]?.barriers_identified?.length,
+            newBarriers: config.analysisData.barriers_identified?.length
+          });
+          return newResults;
+        });
+        
+        setProcessingModule(false);
+        
+        // Also trigger any visualization updates if provided
+        if (config.visualizationUpdates) {
+          handleVisualizationRequest('update', config.visualizationUpdates);
+        }
+        return;
       }
-      return;
+    } catch (error) {
+      console.error('[handleRerunModule] Error:', error);
+      setProcessingModule(false);
     }
     
     // Otherwise, regenerate through normal flow
@@ -486,6 +503,7 @@ export function AgentWorkflowLayoutDark({
                   moduleId={currentModuleConfig.id}
                   moduleName={currentModuleConfig.name}
                   moduleResults={currentStep?.module ? moduleResults[currentStep.module] : undefined}
+                  sessionId={workflow.id || 'demo-session'}
                   workflowContext={customWorkflowContext || {
                     workflowId: workflow.id,
                     currentStep: workflow.currentStep,
