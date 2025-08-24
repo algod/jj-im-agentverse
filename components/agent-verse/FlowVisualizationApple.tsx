@@ -486,8 +486,8 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
     <motion.div
       whileHover={!isDisabled ? { scale: 1.03, y: -3 } : undefined}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      onHoverStart={() => !isDisabled && onHover(agent.id)}
-      onHoverEnd={() => !isDisabled && onHover(null)}
+      onHoverStart={() => onHover(agent.id)}
+      onHoverEnd={() => onHover(null)}
       className={`relative h-full overflow-hidden rounded-2xl ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
         background: isHovered && !isDisabled
@@ -565,7 +565,7 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
 
         {/* Progressive Disclosure - Show on hover */}
         <AnimatePresence>
-          {isHovered && !isDisabled && (
+          {isHovered && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
