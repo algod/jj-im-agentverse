@@ -4,6 +4,7 @@ import { DarkModeToggle } from "@/components/ui/DarkModeToggle";
 import { UserModeProvider } from "@/lib/contexts/UserModeContext";
 import { AgentDataProvider } from "@/lib/contexts/AgentDataContext";
 import { AgenticStateProvider } from "@/lib/contexts/AgenticStateContext";
+import { AuthProvider } from "@/lib/contexts/AuthContext";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -38,14 +39,16 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased dark`}
       >
-        <UserModeProvider>
-          <AgentDataProvider>
-            <AgenticStateProvider>
-              {children}
-              {/* <DarkModeToggle /> - Hidden for cleaner presentation */}
-            </AgenticStateProvider>
-          </AgentDataProvider>
-        </UserModeProvider>
+        <AuthProvider>
+          <UserModeProvider>
+            <AgentDataProvider>
+              <AgenticStateProvider>
+                {children}
+                {/* <DarkModeToggle /> - Hidden for cleaner presentation */}
+              </AgenticStateProvider>
+            </AgentDataProvider>
+          </UserModeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

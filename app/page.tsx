@@ -1,7 +1,12 @@
 'use client';
 
 import { FlowVisualizationApple } from '@/components/agent-verse/FlowVisualizationApple';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 export default function Home() {
-  return <FlowVisualizationApple />;
+  return (
+    <ProtectedRoute>
+      <FlowVisualizationApple />
+    </ProtectedRoute>
+  );
 }

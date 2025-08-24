@@ -5,11 +5,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, TrendingUp, FileCheck, Brain, Lightbulb, HeadphonesIcon,
   Zap, Sparkles, ArrowUpRight, Package, GitBranch, CheckCircle2,
-  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity
+  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { darkTheme } from '@/lib/design-system/dark-theme';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 // Agent data with full descriptions
 const agents = [
@@ -59,7 +60,8 @@ const agents = [
     outputs: 'Content assets library',
     color: { primary: '#818cf8', light: '#a5b4fc', dark: '#6366f1' },
     sequence: 4,
-    section: 'content-supply'
+    section: 'content-supply',
+    disabled: true
   },
   {
     id: 'mlr-accelerator',
@@ -119,7 +121,8 @@ const agents = [
     outputs: 'Field insights & feedback',
     color: { primary: '#66bb6a', light: '#81c784', dark: '#4caf50' },
     sequence: 9,
-    section: 'omni-activation'
+    section: 'omni-activation',
+    disabled: true
   },
 ];
 
@@ -148,6 +151,7 @@ export function FlowVisualizationApple() {
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null);
   const [flowStep, setFlowStep] = useState(0);
   const [logoHovered, setLogoHovered] = useState(false);
+  const { logout } = useAuth();
 
   // Smooth flow animation
   useEffect(() => {
@@ -174,31 +178,63 @@ export function FlowVisualizationApple() {
       </div>
 
       <div className="relative z-10 max-w-[1600px] mx-auto p-4">
-        {/* ZS Logo - Top-left position */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute top-4 left-4 z-20"
-        >
-          <div 
-            onMouseEnter={() => setLogoHovered(true)}
-            onMouseLeave={() => setLogoHovered(false)}
-            style={{ 
-              opacity: logoHovered ? 1 : 0.9,
-              transition: 'opacity 0.2s ease'
-            }}
+        {/* Header with Logo and Logout */}
+        <div className="flex justify-between items-start mb-8">
+          {/* ZS Logo - Top-left position */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="z-20"
           >
-            <Image
-              src="/images/zs_logo_RGB_TRANSPARENT.png"
-              alt="ZS"
-              width={80}
-              height={27}
-              priority
-              className="object-contain"
-            />
-          </div>
-        </motion.div>
+            <div 
+              onMouseEnter={() => setLogoHovered(true)}
+              onMouseLeave={() => setLogoHovered(false)}
+              style={{ 
+                opacity: logoHovered ? 1 : 0.9,
+                transition: 'opacity 0.2s ease'
+              }}
+            >
+              <Image
+                src="/images/zs_logo_RGB_TRANSPARENT.png"
+                alt="ZS"
+                width={80}
+                height={27}
+                priority
+                className="object-contain"
+              />
+            </div>
+          </motion.div>
+
+          {/* Logout Button - Top-right position */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="z-20"
+          >
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all duration-200 group"
+              style={{
+                background: 'rgba(17, 24, 39, 0.6)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'rgba(17, 24, 39, 0.8)';
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(17, 24, 39, 0.6)';
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+              }}
+            >
+              <LogOut className="w-4 h-4 group-hover:rotate-12 transition-transform duration-200" />
+              <span>Logout</span>
+            </button>
+          </motion.div>
+        </div>
         {/* Premium Title - Reduced height */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}
@@ -447,23 +483,27 @@ interface AppleAgentCardProps {
 }
 
 function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardProps) {
+  const isDisabled = agent.disabled;
+  
   const CardContent = (
     <motion.div
-      whileHover={{ scale: 1.03, y: -3 }}
+      whileHover={!isDisabled ? { scale: 1.03, y: -3 } : undefined}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      onHoverStart={() => onHover(agent.id)}
-      onHoverEnd={() => onHover(null)}
-      className="relative h-full cursor-pointer overflow-hidden rounded-2xl"
+      onHoverStart={() => !isDisabled && onHover(agent.id)}
+      onHoverEnd={() => !isDisabled && onHover(null)}
+      className={`relative h-full overflow-hidden rounded-2xl ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
-        background: isHovered 
+        background: isHovered && !isDisabled
           ? 'rgba(30, 41, 59, 0.95)' 
           : 'rgba(20, 27, 45, 0.8)',
         backdropFilter: 'blur(16px)',
-        border: `1px solid ${isActive ? agent.color.primary + '50' : 'rgba(255, 255, 255, 0.06)'}`,
-        boxShadow: isActive 
+        border: `1px solid ${isActive && !isDisabled ? agent.color.primary + '50' : 'rgba(255, 255, 255, 0.06)'}`,
+        boxShadow: isActive && !isDisabled
           ? `0 0 24px ${agent.color.primary}25, 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08)`
           : '0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.02)',
-        minHeight: '150px'
+        minHeight: '150px',
+        opacity: isDisabled ? 0.5 : 1,
+        filter: isDisabled ? 'grayscale(0.5)' : 'none'
       }}
     >
       {/* Sequence Badge - Top right corner with better visibility */}
@@ -481,7 +521,7 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
       </div>
 
       {/* Active Pulse */}
-      {isActive && (
+      {isActive && !isDisabled && (
         <motion.div
           className="absolute top-4 left-4 w-2 h-2 rounded-full"
           style={{ backgroundColor: agent.color.primary }}
@@ -500,16 +540,16 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
             className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
             style={{
               background: `linear-gradient(135deg, ${agent.color.primary}, ${agent.color.dark})`,
-              boxShadow: isHovered ? `0 8px 24px ${agent.color.primary}40` : 'none'
+              boxShadow: isHovered && !isDisabled ? `0 8px 24px ${agent.color.primary}40` : 'none'
             }}
-            animate={isActive ? { 
+            animate={isActive && !isDisabled ? { 
               boxShadow: [
                 `0 4px 16px ${agent.color.primary}30`,
                 `0 8px 24px ${agent.color.primary}50`,
                 `0 4px 16px ${agent.color.primary}30`
               ]
             } : {}}
-            transition={{ duration: 2, repeat: isActive ? Infinity : 0 }}
+            transition={{ duration: 2, repeat: isActive && !isDisabled ? Infinity : 0 }}
           >
             <agent.icon className="w-6 h-6 text-white" />
           </motion.div>
@@ -528,7 +568,7 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
 
         {/* Progressive Disclosure - Show on hover */}
         <AnimatePresence>
-          {isHovered && (
+          {isHovered && !isDisabled && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -578,7 +618,7 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
 
       {/* Hover Arrow */}
       <AnimatePresence>
-        {isHovered && (
+        {isHovered && !isDisabled && (
           <motion.div
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
@@ -593,6 +633,11 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
     </motion.div>
   );
 
+  // Conditionally wrap with Link only if not disabled
+  if (isDisabled) {
+    return CardContent;
+  }
+  
   return (
     <Link href={`/agents/${agent.id}`}>
       {CardContent}
