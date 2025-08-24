@@ -225,7 +225,8 @@ export class MicrosegmentationEngine {
    */
   async analyzeMicrosegmentation(
     config?: Partial<MicrosegmentationConfiguration>,
-    hcpIds?: string[]
+    hcpIds?: string[],
+    options?: { quickAnalysis?: boolean; sampleSize?: number }
   ): Promise<MicrosegmentationResult> {
     // Apply strategy preset if specified
     let analysisConfig = { ...this.defaultConfig };
@@ -235,9 +236,19 @@ export class MicrosegmentationEngine {
     analysisConfig = { ...analysisConfig, ...config };
     
     // Get HCP data
-    const masterHcpList = hcpIds 
+    let masterHcpList = hcpIds 
       ? await centralDataService.getHCPsByIds(hcpIds)
       : await centralDataService.getMasterHCPList();
+    
+    // Apply sampling for quick analysis (Vercel optimization)
+    if (options?.quickAnalysis || options?.sampleSize) {
+      const sampleSize = options?.sampleSize || 500; // Default sample size for quick analysis
+      if (masterHcpList.length > sampleSize) {
+        console.log(`[MicrosegmentationEngine] Quick analysis mode: sampling ${sampleSize} of ${masterHcpList.length} HCPs`);
+        // Sort by opportunity or performance metrics if available
+        masterHcpList = masterHcpList.slice(0, sampleSize);
+      }
+    }
     
     // Convert HCPMasterRecord to HCP format for compatibility
     const hcpList: HCP[] = masterHcpList.map(master => ({
@@ -333,33 +344,53 @@ export class MicrosegmentationEngine {
     // Get Persona data (Module 1) - Use real barrier analysis from completed module
     const barrierEngine = new BarrierInferenceEngine();
     
-    // Generate mock data for barrier analysis (in production, this would come from data service)
-    const prescribingData = await this.generateMockPrescribingData(hcpList);
-    const patientMixData = await this.generateMockPatientMixData(hcpList);
-    const engagementData = await this.generateMockEngagementData(hcpList);
+    // For Vercel deployment: Process in batches to avoid timeout
+    const BATCH_SIZE = 100; // Process 100 HCPs at a time
+    const MAX_HCP_SAMPLE = 500; // Limit to top 500 HCPs for faster processing on Vercel
     
-    // Process barrier analysis with real data
-    const barrierAnalysis = await Promise.all(
-      hcpList.map(async (hcp) => {
-        const hcpPrescribing = prescribingData.filter(p => p.hcpId === hcp.id);
-        const hcpPatientMix = patientMixData.find(p => p.hcpId === hcp.id) || {
-          hcpId: hcp.id,
-          totalPatients: Math.floor(Math.random() * 200) + 50,
-          newPatients: Math.floor(Math.random() * 40) + 10,
-          continuingPatients: Math.floor(Math.random() * 150) + 30,
-          switchedPatients: Math.floor(Math.random() * 10) + 2,
-          lostPatients: Math.floor(Math.random() * 5) + 1
-        };
-        const hcpEngagements = engagementData.filter(e => e.hcpId === hcp.id);
-        
-        return barrierEngine.inferBarriers(
-          hcp, 
-          hcpPrescribing, 
-          hcpPatientMix,
-          hcpEngagements
-        );
-      })
-    );
+    // Sample HCPs if list is too large (for Vercel performance)
+    const sampledHCPs = hcpList.length > MAX_HCP_SAMPLE 
+      ? hcpList.slice(0, MAX_HCP_SAMPLE) 
+      : hcpList;
+    
+    console.log(`[MicrosegmentationEngine] Processing ${sampledHCPs.length} HCPs (sampled from ${hcpList.length})`);
+    
+    // Generate mock data for barrier analysis (in production, this would come from data service)
+    const prescribingData = await this.generateMockPrescribingData(sampledHCPs);
+    const patientMixData = await this.generateMockPatientMixData(sampledHCPs);
+    const engagementData = await this.generateMockEngagementData(sampledHCPs);
+    
+    // Process barrier analysis in batches
+    const barrierAnalysis: any[] = [];
+    
+    for (let i = 0; i < sampledHCPs.length; i += BATCH_SIZE) {
+      const batch = sampledHCPs.slice(i, Math.min(i + BATCH_SIZE, sampledHCPs.length));
+      console.log(`[MicrosegmentationEngine] Processing batch ${Math.floor(i/BATCH_SIZE) + 1} of ${Math.ceil(sampledHCPs.length/BATCH_SIZE)}`);
+      
+      const batchResults = await Promise.all(
+        batch.map(async (hcp) => {
+          const hcpPrescribing = prescribingData.filter(p => p.hcpId === hcp.id);
+          const hcpPatientMix = patientMixData.find(p => p.hcpId === hcp.id) || {
+            hcpId: hcp.id,
+            totalPatients: Math.floor(Math.random() * 200) + 50,
+            newPatients: Math.floor(Math.random() * 40) + 10,
+            continuingPatients: Math.floor(Math.random() * 150) + 30,
+            switchedPatients: Math.floor(Math.random() * 10) + 2,
+            lostPatients: Math.floor(Math.random() * 5) + 1
+          };
+          const hcpEngagements = engagementData.filter(e => e.hcpId === hcp.id);
+          
+          return barrierEngine.inferBarriers(
+            hcp, 
+            hcpPrescribing, 
+            hcpPatientMix,
+            hcpEngagements
+          );
+        })
+      );
+      
+      barrierAnalysis.push(...batchResults);
+    }
     
     // Get Performance data (Module 2) - Use actual performance analysis
     const performanceEngine = PerformanceMetricsEngine.getInstance();

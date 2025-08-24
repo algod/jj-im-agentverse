@@ -9,14 +9,23 @@ import { centralDataService } from '@/lib/services/central-data-service';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action, config, sessionId = 'demo-session' } = body;
+    const { action, config, sessionId = 'demo-session', options } = body;
     
     const engine = MicrosegmentationEngine.getInstance();
     
     switch (action) {
       case 'analyze': {
-        // Run initial or re-run analysis with current configuration
-        const result = await engine.analyzeMicrosegmentation(config);
+        try {
+          // Run initial or re-run analysis with current configuration
+          // Use quick analysis for Vercel deployment (sample 500 HCPs)
+          const analysisOptions = {
+            quickAnalysis: true,
+            sampleSize: 500,
+            ...options
+          };
+          
+          console.log('[Microsegmentation API] Starting analysis with options:', analysisOptions);
+          const result = await engine.analyzeMicrosegmentation(config, undefined, analysisOptions);
         
         // Store execution in mock data service
         await mockDataService.createModuleExecution({
@@ -42,8 +51,23 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           data: result,
-          message: `Analysis complete: ${result.hcpSegments.length} HCPs segmented into ${result.strategicSegments.length} segments`
+          message: `Analysis complete: ${result.hcpSegments.length} HCPs segmented into ${result.strategicSegments.length} segments`,
+          metadata: {
+            sampledAnalysis: result.hcpSegments.length < 2847,
+            totalProcessed: result.hcpSegments.length
+          }
         });
+        } catch (analysisError) {
+          console.error('[Microsegmentation API] Analysis error:', analysisError);
+          
+          // Return partial results if available
+          return NextResponse.json({
+            success: false,
+            error: 'Analysis failed - processing timeout. Try with smaller sample size.',
+            partialData: null,
+            suggestion: 'Enable quick analysis mode or reduce HCP count'
+          }, { status: 500 });
+        }
       }
       
       case 'adjust_weights': {
@@ -65,7 +89,11 @@ export async function POST(req: NextRequest) {
           fourPWeights: weights
         };
         
-        const result = await engine.analyzeMicrosegmentation(updatedConfig);
+        // Use quick analysis for weight adjustments
+        const result = await engine.analyzeMicrosegmentation(updatedConfig, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
+        });
         
         // Calculate impact of weight changes
         const impact = {
@@ -114,6 +142,9 @@ export async function POST(req: NextRequest) {
         const result = await engine.analyzeMicrosegmentation({ 
           ...config,
           strategy 
+        }, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
         });
         
         // Compare strategies
@@ -134,7 +165,10 @@ export async function POST(req: NextRequest) {
         const { segmentName, hcpId, analysisType = 'segment' } = config;
         
         // Get current analysis
-        const currentAnalysis = await engine.analyzeMicrosegmentation();
+        const currentAnalysis = await engine.analyzeMicrosegmentation({}, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
+        });
         
         let deepDiveData;
         if (analysisType === 'segment' && segmentName) {
@@ -172,7 +206,10 @@ export async function POST(req: NextRequest) {
       
       case 'export': {
         // Export segment assignments for downstream use
-        const result = await engine.analyzeMicrosegmentation(config);
+        const result = await engine.analyzeMicrosegmentation(config, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
+        });
         
         const exportData = {
           timestamp: new Date().toISOString(),
@@ -236,10 +273,28 @@ export async function POST(req: NextRequest) {
     }
   } catch (error) {
     console.error('Microsegmentation API error:', error);
+    
+    // Enhanced error handling for Vercel deployment
+    let errorMessage = 'Failed to process microsegmentation request';
+    let statusCode = 500;
+    
+    if (error instanceof Error) {
+      if (error.message.includes('timeout') || error.message.includes('Timeout')) {
+        errorMessage = 'Request timeout - try enabling quick analysis mode';
+        statusCode = 504;
+      } else if (error.message.includes('memory') || error.message.includes('Memory')) {
+        errorMessage = 'Memory limit exceeded - reduce sample size';
+        statusCode = 507;
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to process microsegmentation request'
-    }, { status: 500 });
+      error: errorMessage,
+      suggestion: 'Enable quick analysis mode with smaller sample size for faster processing'
+    }, { status: statusCode });
   }
 }
 
@@ -289,7 +344,10 @@ async function compareStrategies(engine: any, currentStrategy: string) {
   const comparisons = [];
   
   for (const strategy of strategies) {
-    const result = await engine.analyzeMicrosegmentation({ strategy });
+    const result = await engine.analyzeMicrosegmentation({ strategy }, undefined, {
+      quickAnalysis: true,
+      sampleSize: 500
+    });
     comparisons.push({
       strategy,
       isCurrent: strategy === currentStrategy,
@@ -574,7 +632,10 @@ async function runSimulation(engine: any, simulationType: string, parameters: an
           weights[f as keyof typeof weights] = remaining / otherFactors.length;
         });
         
-        const result = await engine.analyzeMicrosegmentation({ fourPWeights: weights });
+        const result = await engine.analyzeMicrosegmentation({ fourPWeights: weights }, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
+        });
         results.push({
           factor,
           weights,
@@ -601,6 +662,9 @@ async function runSimulation(engine: any, simulationType: string, parameters: an
       for (const budget of budgets) {
         const result = await engine.analyzeMicrosegmentation({
           constraints: { budgetAllocation: budget }
+        }, undefined, {
+          quickAnalysis: true,
+          sampleSize: 500
         });
         
         results.push({
@@ -633,9 +697,12 @@ export async function GET(req: NextRequest) {
     const latestExecution = await mockDataService.getLatestModuleExecution(sessionId, 'microsegmentation');
     
     if (!latestExecution) {
-      // If no stored analysis, run a fresh one
+      // If no stored analysis, run a fresh one with quick analysis for Vercel
       const engine = MicrosegmentationEngine.getInstance();
-      const result = await engine.analyzeMicrosegmentation();
+      const result = await engine.analyzeMicrosegmentation({}, undefined, {
+        quickAnalysis: true,
+        sampleSize: 500
+      });
       
       return NextResponse.json({
         success: true,
