@@ -166,6 +166,9 @@ export function AgentWorkflowLayoutDark({
         if (config.visualizationUpdates) {
           handleVisualizationRequest('update', config.visualizationUpdates);
         }
+        
+        // IMPORTANT: Do not regenerate module if we already have updated data
+        // This prevents the barrier updates from being overwritten
         return;
       }
     } catch (error) {
@@ -173,10 +176,19 @@ export function AgentWorkflowLayoutDark({
       setProcessingModule(false);
     }
     
+    // Only regenerate if we don't have updated data from chat
+    // Check if module results already exist and skip if skipServerRefresh is indicated
+    const currentModule = currentStep?.module;
+    if (currentModule && moduleResults[currentModule] && config?.skipServerRefresh) {
+      console.log('[handleRerunModule] Skipping regeneration, using existing results');
+      setProcessingModule(false);
+      return;
+    }
+    
     // Otherwise, regenerate through normal flow
     setTimeout(() => {
-      const currentModule = currentStep?.module;
       if (currentModule && generateModuleResults) {
+        console.log('[handleRerunModule] Regenerating module results for:', currentModule);
         // Pass config to the generateModuleResults if provided
         const generateWithConfig = async () => {
           // generateModuleResults only takes one argument

@@ -124,8 +124,17 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     agenticState = null;
   }
   
-  // Use props if provided, otherwise fall back to defaults
-  const [internalWorkflow, setInternalWorkflow] = useState(workflow || customerPriorityWorkflow);
+  // Use props if provided, otherwise fall back to defaults with unique session ID
+  const [workflowWithId] = useState(() => {
+    const baseWorkflow = workflow || customerPriorityWorkflow;
+    // Generate unique session ID for consistent barrier storage
+    return {
+      ...baseWorkflow,
+      id: `customer-priority-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    };
+  });
+  
+  const [internalWorkflow, setInternalWorkflow] = useState(workflowWithId);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
   const currentWorkflow = workflow || internalWorkflow;
   // Removed auto-populate notification
@@ -585,6 +594,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     if (moduleId === 'persona') {
       // Fetch fresh results from backend with current session
       const sessionId = currentWorkflow?.id || 'demo-session';
+      console.log('[generateModuleResults] Fetching persona with sessionId:', sessionId);
       const results = await fetchPersonaResultsFromBackend(sessionId);
       setPersonaResults(results);
       return results;

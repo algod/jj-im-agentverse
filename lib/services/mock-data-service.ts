@@ -985,7 +985,7 @@ export class MockDataService {
     // Persist to storage
     await this.persistBarrier(barrier, data.sessionId);
     
-    console.log(`[MockDataService] Created custom barrier: ${barrier.name} affecting ${affectedCount} HCPs`);
+    console.log(`[MockDataService] Created custom barrier: ${barrier.name} affecting ${affectedCount} HCPs for session: ${data.sessionId}`);
     
     return barrier;
   }
@@ -1121,11 +1121,15 @@ export class MockDataService {
   
   // Get all barriers (standard + custom)
   async getAllBarriers(sessionId?: string): Promise<any[]> {
+    console.log(`[MockDataService] Getting all barriers for session: ${sessionId}`);
+    
     // Start with standard PHARMA_BARRIERS
     const allBarriers = [...PHARMA_BARRIERS];
     
     // Get custom barriers (will load from KV if available)
     const customBarriers = await this.getCustomBarriers(sessionId);
+    
+    console.log(`[MockDataService] Found ${customBarriers.length} custom barriers for session: ${sessionId}`);
     
     customBarriers.forEach((barrier: any) => {
       allBarriers.push({
@@ -1136,7 +1140,9 @@ export class MockDataService {
         severity: barrier.severity,
         kpiMapping: barrier.kpiMapping || [],
         recommendedActions: [],
-        contentThemes: []
+        contentThemes: [],
+        affectedHCPs: barrier.affectedHCPs,
+        source: 'custom'
       });
     });
     
