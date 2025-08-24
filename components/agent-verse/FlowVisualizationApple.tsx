@@ -178,63 +178,60 @@ export function FlowVisualizationApple() {
       </div>
 
       <div className="relative z-10 max-w-[1600px] mx-auto p-4">
-        {/* Header with Logo and Logout */}
-        <div className="flex justify-between items-start mb-8">
-          {/* ZS Logo - Top-left position */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="z-20"
+        {/* ZS Logo - Top-left position */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="absolute top-4 left-4 z-20"
+        >
+          <div 
+            onMouseEnter={() => setLogoHovered(true)}
+            onMouseLeave={() => setLogoHovered(false)}
+            style={{ 
+              opacity: logoHovered ? 1 : 0.9,
+              transition: 'opacity 0.2s ease'
+            }}
           >
-            <div 
-              onMouseEnter={() => setLogoHovered(true)}
-              onMouseLeave={() => setLogoHovered(false)}
-              style={{ 
-                opacity: logoHovered ? 1 : 0.9,
-                transition: 'opacity 0.2s ease'
-              }}
-            >
-              <Image
-                src="/images/zs_logo_RGB_TRANSPARENT.png"
-                alt="ZS"
-                width={80}
-                height={27}
-                priority
-                className="object-contain"
-              />
-            </div>
-          </motion.div>
+            <Image
+              src="/images/zs_logo_RGB_TRANSPARENT.png"
+              alt="ZS"
+              width={80}
+              height={27}
+              priority
+              className="object-contain"
+            />
+          </div>
+        </motion.div>
 
-          {/* Logout Button - Top-right position */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="z-20"
+        {/* Logout Button - Top-right position */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="absolute top-4 right-4 z-20"
+        >
+          <button
+            onClick={logout}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all duration-200 group"
+            style={{
+              background: 'rgba(17, 24, 39, 0.6)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(17, 24, 39, 0.8)';
+              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(17, 24, 39, 0.6)';
+              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+            }}
           >
-            <button
-              onClick={logout}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all duration-200 group"
-              style={{
-                background: 'rgba(17, 24, 39, 0.6)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(17, 24, 39, 0.8)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(17, 24, 39, 0.6)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-              }}
-            >
-              <LogOut className="w-4 h-4 group-hover:rotate-12 transition-transform duration-200" />
-              <span>Logout</span>
-            </button>
-          </motion.div>
-        </div>
+            <LogOut className="w-4 h-4 group-hover:rotate-12 transition-transform duration-200" />
+            <span>Logout</span>
+          </button>
+        </motion.div>
         {/* Premium Title - Reduced height */}
         <motion.div
           initial={{ opacity: 0, y: -30 }}
