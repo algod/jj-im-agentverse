@@ -511,14 +511,16 @@ export function ModuleChatInterfaceDark({
         }
         
         // Trigger rerun with the new analysis data if modifications require it
-        if (onRerunRequest && data.executionResult?.analysis) {
+        // Note: Skip this if we already handled the barrier update above to prevent duplicate calls
+        if (onRerunRequest && data.executionResult?.analysis && data.modifications?.intent !== 'add_barrier') {
           onRerunRequest({
             moduleId,
             modifications: data.modifications,
             analysisData: data.executionResult.analysis,
             sessionId: sessionId || 'demo-session'
           });
-        } else if (onRerunRequest) {
+        } else if (onRerunRequest && data.modifications?.intent !== 'add_barrier') {
+          // Only call if not already handled by barrier addition logic
           onRerunRequest({
             moduleId,
             modifications: data.modifications,

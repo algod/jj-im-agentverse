@@ -515,11 +515,12 @@ export function AgentWorkflowLayoutDark({
                       onGeminiModification(params);
                       
                       // If we have visualization updates from backend, apply them
+                      // Note: Do NOT call handleRerunModule here as it causes the barrier updates to revert
+                      // The visualization updates are already handled by the onRerunRequest callback
                       if (params.visualizationUpdates && currentStep?.module) {
                         const currentModule = currentStep.module;
-                        // The visualization updates contain the new data
-                        // Trigger a re-run to fetch the updated data
-                        handleRerunModule();
+                        console.log('[onParameterUpdate] Visualization updates received for module:', currentModule);
+                        // The visualization updates are already applied via onRerunRequest
                       }
                     }
                   }}
