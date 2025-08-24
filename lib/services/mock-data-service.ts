@@ -1064,14 +1064,18 @@ export class MockDataService {
   }
   
   async getCustomBarriers(sessionId?: string): Promise<StoredCustomBarrier[]> {
+    console.log(`[MockDataService.getCustomBarriers] Called with sessionId: ${sessionId}`);
+    
     if (!sessionId) {
       const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
+      console.log(`[MockDataService.getCustomBarriers] No sessionId, returning all ${barriers.length} barriers from memory`);
       return barriers;
     }
     
     // Try to load from persistent storage
     const persistedBarriers = await this.loadPersistedBarriers(sessionId);
     if (persistedBarriers.length > 0) {
+      console.log(`[MockDataService.getCustomBarriers] Found ${persistedBarriers.length} persisted barriers for session ${sessionId}`);
       // Store in memory for faster access
       persistedBarriers.forEach(barrier => {
         this.customBarriers.set(barrier.id, barrier);
@@ -1081,7 +1085,17 @@ export class MockDataService {
     
     // Fallback to memory
     const barriers = Array.from(this.customBarriers.values()) as StoredCustomBarrier[];
-    return barriers.filter(b => b.sessionId === sessionId);
+    const filteredBarriers = barriers.filter(b => b.sessionId === sessionId);
+    
+    // Log session ID mismatch for debugging
+    if (barriers.length > 0 && filteredBarriers.length === 0) {
+      console.warn(`[MockDataService.getCustomBarriers] WARNING: Found ${barriers.length} barriers in memory but none match sessionId ${sessionId}`);
+      console.warn(`[MockDataService.getCustomBarriers] Existing barrier sessions:`, 
+        barriers.map(b => b.sessionId).filter(Boolean).slice(0, 5));
+    }
+    
+    console.log(`[MockDataService.getCustomBarriers] Returning ${filteredBarriers.length} barriers from memory for session ${sessionId}`);
+    return filteredBarriers;
   }
   
   private async loadPersistedBarriers(sessionId: string): Promise<StoredCustomBarrier[]> {

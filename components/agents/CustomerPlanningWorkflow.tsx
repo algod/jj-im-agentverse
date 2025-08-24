@@ -124,19 +124,27 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
     agenticState = null;
   }
   
+  // Generate a stable session ID that persists throughout the component lifecycle
+  const [stableSessionId] = useState(() => 
+    `customer-priority-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  );
+  
   // Use props if provided, otherwise fall back to defaults with unique session ID
   const [workflowWithId] = useState(() => {
     const baseWorkflow = workflow || customerPriorityWorkflow;
-    // Generate unique session ID for consistent barrier storage
+    // Always use our stable session ID, even if workflow prop has a different ID
     return {
       ...baseWorkflow,
-      id: `customer-priority-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      id: stableSessionId
     };
   });
   
   const [internalWorkflow, setInternalWorkflow] = useState(workflowWithId);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
-  const currentWorkflow = workflow || internalWorkflow;
+  
+  // Always use internal workflow with stable ID to ensure consistency
+  // Even if workflow prop is provided, we override its ID with our stable one
+  const currentWorkflow = workflow ? { ...workflow, id: stableSessionId } : internalWorkflow;
   // Removed auto-populate notification
 
   // Initialize states with session data if available

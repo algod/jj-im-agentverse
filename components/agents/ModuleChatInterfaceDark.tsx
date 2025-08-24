@@ -438,24 +438,10 @@ export function ModuleChatInterfaceDark({
                 skipServerRefresh: true // Indicate this is a client-side update
               });
               
-              // Also trigger a server refresh as backup to ensure data consistency
-              setTimeout(() => {
-                if (moduleId === 'persona') {
-                  fetch(`/api/analytics/barriers?sessionId=${sessionId || workflowContext?.workflowId || 'demo-session'}`)
-                    .then(res => res.json())
-                    .then(data => {
-                      if (data.personaAnalysis) {
-                        onRerunRequest({
-                          moduleId,
-                          analysisData: data.personaAnalysis,
-                          sessionId: sessionId || workflowContext?.workflowId || 'demo-session',
-                          skipServerRefresh: true
-                        });
-                      }
-                    })
-                    .catch(err => console.error('[CLIENT] Failed to fetch updated barriers:', err));
-                }
-              }, 500); // Delay to allow server to process the new barrier
+              // Note: Server refresh removed to prevent overwriting client-side updates
+              // The barrier has been added successfully on the client side and will persist
+              // If server sync is needed, it should be done manually or on page refresh
+              console.log('[CLIENT] Barrier added successfully, client state updated');
             } else {
               console.error('[CLIENT] onRerunRequest is not defined or not a function');
             }
