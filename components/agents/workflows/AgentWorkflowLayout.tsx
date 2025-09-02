@@ -266,7 +266,7 @@ export function AgentWorkflowLayout({
         </div>
 
         {/* Main 3-Column Grid Layout - Apple Design Principles */}
-        <div className="grid grid-cols-1 lg:grid-cols-[20%_40%_40%] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[20%_50%_30%] gap-6 items-start">
           {/* Column 1: Agent Reasoning (20%) */}
           <div className="h-[calc(100vh-320px)]">
             <div className="rounded-xl h-full flex flex-col" style={{ backgroundColor: zsColors.neutral.white }}>
@@ -341,7 +341,7 @@ export function AgentWorkflowLayout({
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.5 }}
                         onClick={() => handleApproveModule()}
-                        className="mt-4 w-full py-3 rounded-lg text-white font-medium transition-all hover:shadow-lg sticky bottom-4"
+                        className="mt-4 w-full py-2 rounded-lg text-white text-sm font-medium transition-all hover:shadow-lg sticky bottom-4"
                         style={{ 
                           background: `linear-gradient(135deg, ${zsColors.secondary.green}, ${zsColors.secondary.teal})` 
                         }}

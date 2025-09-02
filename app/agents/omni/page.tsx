@@ -597,7 +597,7 @@ export default function OmniAgent() {
                       whileTap={{ scale: 0.95 }}
                       onClick={handleSend}
                       disabled={!input.trim() || isProcessing}
-                      className="px-6 py-3 rounded-lg font-medium flex items-center gap-2 disabled:opacity-50"
+                      className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
                       style={{
                         background: 'linear-gradient(135deg, #6B46C1, #9F7AEA)',
                         color: 'white'

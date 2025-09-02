@@ -367,7 +367,7 @@ export function MLRGuidelinesModule({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={onApplyConfiguration}
-          className={`px-6 py-3 rounded-lg font-medium transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
             configurationApplied
               ? 'bg-green-600 text-white'
               : 'bg-blue-600 text-white hover:bg-blue-700'
@@ -388,7 +388,7 @@ export function MLRGuidelinesModule({
         
         <button
           onClick={onResetConfiguration}
-          className="px-6 py-3 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors"
+          className="px-4 py-2 bg-gray-700 text-gray-300 rounded-lg text-sm hover:bg-gray-600 transition-colors"
         >
           Reset to Default
         </button>

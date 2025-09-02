@@ -272,23 +272,20 @@ export function AgentWorkflowLayoutDark({
         >
           <AppleCard>
             <div className="flex items-center justify-between flex-wrap gap-2">
-              {workflow.steps.map((step, originalIndex) => {
-                if (!step.module) return null;
+              {(() => {
+                const filteredSteps = workflow.steps
+                  .map((step, originalIndex) => ({ step, originalIndex }))
+                  .filter(({ step }) => step.module && moduleConfigs[step.module]);
                 
-                const moduleConfig = moduleConfigs[step.module];
-                if (!moduleConfig) return null;
-                
-                const isActive = workflow.currentStep === originalIndex;
-                const isCompleted = step.status === 'completed' || step.status === 'approved' || step.status === 'review';
-                const isPending = step.status === 'pending';
-                
-                // Calculate display index for animation delay
-                const moduleSteps = workflow.steps.filter(s => s.module);
-                const displayIndex = moduleSteps.indexOf(step);
-                
-                return (
-                  <motion.div
-                    key={originalIndex}
+                return filteredSteps.map(({ step, originalIndex }, displayIndex) => {
+                  const moduleConfig = moduleConfigs[step.module!];
+                  const isActive = workflow.currentStep === originalIndex;
+                  const isCompleted = step.status === 'completed' || step.status === 'approved' || step.status === 'review';
+                  const isPending = step.status === 'pending';
+                  
+                  return (
+                    <motion.div
+                      key={originalIndex}
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: displayIndex * 0.1 }}
@@ -360,18 +357,19 @@ export function AgentWorkflowLayoutDark({
                       )}
                     </motion.div>
                     
-                    {displayIndex < moduleSteps.length - 1 && displayIndex >= 0 && (
+                    {displayIndex < filteredSteps.length - 1 && displayIndex >= 0 && (
                       <ChevronRight size={16} style={{ color: appleTheme.colors.text.muted }} />
                     )}
                   </motion.div>
                 );
-              }).filter(Boolean)}
+                });
+              })()}
             </div>
           </AppleCard>
         </motion.div>
 
         {/* Main 3-Column Grid Layout - Apple Design Principles */}
-        <div className="grid grid-cols-1 lg:grid-cols-[20%_40%_40%] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[20%_50%_30%] gap-6 items-start">
         {/* Column 1: Agent Reasoning (20%) */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -449,11 +447,12 @@ export function AgentWorkflowLayoutDark({
                 </motion.div>
               )}
               {currentStep?.status === 'review' && (
-                <div className="mt-4 flex gap-3 sticky bottom-0 bg-gradient-to-t from-gray-900 to-transparent pt-4">
+                <div className="mt-4 flex gap-2 sticky bottom-0 bg-gradient-to-t from-gray-900 to-transparent pt-4">
                   <AppleButton
                     variant="primary"
                     onClick={handleApproveModule}
                     icon={CheckCircle}
+                    size="sm"
                     fullWidth
                   >
                     Approve & Continue
@@ -461,6 +460,7 @@ export function AgentWorkflowLayoutDark({
                   <AppleButton
                     variant="secondary"
                     onClick={() => handleRerunModule()}
+                    size="sm"
                     fullWidth
                   >
                     Re-run Module

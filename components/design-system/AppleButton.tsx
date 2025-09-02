@@ -24,9 +24,9 @@ export function AppleButton({
   ...motionProps
 }: AppleButtonProps) {
   const sizeStyles = {
-    sm: 'px-3 py-1.5 text-sm',
-    md: 'px-4 py-2 text-base',
-    lg: 'px-6 py-3 text-lg',
+    sm: 'px-2 py-1 text-sm',
+    md: 'px-3 py-1.5 text-sm',
+    lg: 'px-4 py-2 text-base',
   };
 
   const variantStyles = {
@@ -65,9 +65,9 @@ export function AppleButton({
       }}
       {...motionProps}
     >
-      {Icon && iconPosition === 'left' && <Icon size={size === 'sm' ? 16 : size === 'lg' ? 20 : 18} />}
+      {Icon && iconPosition === 'left' && <Icon size={size === 'sm' ? 14 : size === 'lg' ? 18 : 16} />}
       {children}
-      {Icon && iconPosition === 'right' && <Icon size={size === 'sm' ? 16 : size === 'lg' ? 20 : 18} />}
+      {Icon && iconPosition === 'right' && <Icon size={size === 'sm' ? 14 : size === 'lg' ? 18 : 16} />}
     </motion.button>
   );
 }
@@ -81,15 +81,15 @@ export function AppleIconButton({
   ...motionProps
 }: Omit<AppleButtonProps, 'children' | 'fullWidth'> & { icon: React.ElementType }) {
   const sizeStyles = {
-    sm: 'w-8 h-8',
-    md: 'w-10 h-10',
-    lg: 'w-12 h-12',
+    sm: 'w-7 h-7',
+    md: 'w-8 h-8',
+    lg: 'w-10 h-10',
   };
 
   const iconSizes = {
-    sm: 16,
-    md: 20,
-    lg: 24,
+    sm: 14,
+    md: 18,
+    lg: 20,
   };
 
   return (

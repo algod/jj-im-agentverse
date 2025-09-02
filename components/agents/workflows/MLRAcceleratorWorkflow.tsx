@@ -474,7 +474,7 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
               <div className="mt-4 flex gap-3">
                 <button 
                   onClick={data.handlers?.onApplyConfiguration}
-                  className={`px-4 py-2 rounded font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
                     data.configuration_applied 
                       ? 'bg-green-600 text-white' 
                       : 'bg-blue-600 text-white hover:bg-blue-700'
@@ -484,7 +484,7 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
                 </button>
                 <button 
                   onClick={data.handlers?.onResetConfiguration}
-                  className="px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
+                  className="px-3 py-1.5 bg-gray-700 text-gray-300 rounded text-sm hover:bg-gray-600"
                 >
                   Reset to Default
                 </button>

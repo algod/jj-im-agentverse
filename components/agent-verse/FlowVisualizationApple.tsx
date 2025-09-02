@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, TrendingUp, FileCheck, Brain, Lightbulb, HeadphonesIcon,
   Zap, Sparkles, ArrowUpRight, Package, GitBranch, CheckCircle2,
-  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut
+  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut, BarChart3
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -124,6 +124,18 @@ const agents = [
     section: 'omni-activation',
     disabled: true
   },
+  {
+    id: 'measurement',
+    name: 'Performance Measurement',
+    icon: BarChart3,
+    description: 'Funnel analytics & optimization',
+    objective: 'Marketing funnel effectiveness & customer progression analysis',
+    toolkit: ['Funnel Analytics', 'Driver Analysis', 'Action Planning'],
+    outputs: 'Quarterly insights & action plans',
+    color: { primary: '#f97316', light: '#fb923c', dark: '#ea580c' },
+    sequence: 10,
+    section: 'measurement'
+  },
 ];
 
 // Section definitions
@@ -143,6 +155,10 @@ const sections = {
   'omni-activation': {
     title: 'Omni Activation',
     agents: agents.filter(a => a.section === 'omni-activation')
+  },
+  'measurement': {
+    title: 'Performance Measurement',
+    agents: agents.filter(a => a.section === 'measurement')
   }
 };
 
@@ -465,6 +481,99 @@ export function FlowVisualizationApple() {
               </div>
             </motion.div>
           </div>
+
+          {/* Performance Measurement - Standalone like Omni CX Agent */}
+          {sections['measurement'].agents.map((agent) => (
+            <motion.div
+              key={agent.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.8, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-4"
+            >
+              <Link href={`/agents/${agent.id}`}>
+                <motion.div
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  className="relative overflow-hidden rounded-xl p-4 cursor-pointer"
+                  style={{
+                    background: 'rgba(17, 24, 39, 0.6)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    boxShadow: `
+                      0 4px 6px rgba(0, 0, 0, 0.1),
+                      0 10px 40px rgba(0, 0, 0, 0.2),
+                      inset 0 1px 0 rgba(255, 255, 255, 0.1)
+                    `
+                  }}
+                  onMouseEnter={() => setHoveredAgent(agent.id)}
+                  onMouseLeave={() => setHoveredAgent(null)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <motion.div 
+                        className="w-14 h-14 rounded-xl flex items-center justify-center"
+                        style={{ 
+                          background: `linear-gradient(135deg, ${agent.color.primary} 0%, ${agent.color.dark} 100%)`,
+                          boxShadow: `0 8px 32px ${agent.color.primary}30`
+                        }}
+                        animate={{ 
+                          boxShadow: [
+                            `0 8px 32px ${agent.color.primary}30`,
+                            `0 8px 48px ${agent.color.primary}50`,
+                            `0 8px 32px ${agent.color.primary}30`
+                          ]
+                        }}
+                        transition={{ duration: 3, repeat: Infinity }}
+                      >
+                        <agent.icon className="w-8 h-8 text-white" />
+                      </motion.div>
+                      
+                      <div>
+                        <h2 className="text-2xl font-semibold text-white"
+                          style={{ fontFamily: 'var(--font-space-grotesk)' }}>
+                          {agent.name}
+                        </h2>
+                        <p className="text-sm text-gray-400"
+                          style={{ fontFamily: 'var(--font-inter)' }}>
+                          {agent.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* Stage Badge */}
+                      <div className="px-3 py-1 rounded-full flex items-center gap-2"
+                        style={{ 
+                          background: `${agent.color.primary}20`,
+                          border: `1px solid ${agent.color.primary}40`
+                        }}>
+                        <span style={{ 
+                          fontFamily: 'var(--font-jetbrains-mono)',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          color: agent.color.light
+                        }}>
+                          Stage {agent.sequence}
+                        </span>
+                      </div>
+                      
+                      {/* Live Analytics Status */}
+                      <motion.div
+                        animate={{ opacity: [0.5, 1, 0.5] }}
+                        transition={{ duration: 2, repeat: Infinity }}
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: agent.color.primary }}
+                      />
+                      <span className="text-sm font-medium" style={{ color: agent.color.primary }}>
+                        Live Analytics
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              </Link>
+            </motion.div>
+          ))}
         </div>
       </div>
     </div>
