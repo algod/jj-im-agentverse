@@ -46,6 +46,7 @@ interface AgentWorkflowLayoutDarkProps {
   generateModuleResults?: (moduleId: string) => any;
   onGeminiModification?: (intent: any) => void;
   customWorkflowContext?: any; // Allow custom workflow context for specific agents
+  hideWorkflowButtons?: boolean; // Hide Approve & Continue and Re-run Module buttons
 }
 
 export function AgentWorkflowLayoutDark({ 
@@ -59,7 +60,8 @@ export function AgentWorkflowLayoutDark({
   renderModuleVisualization,
   generateModuleResults,
   onGeminiModification,
-  customWorkflowContext
+  customWorkflowContext,
+  hideWorkflowButtons = false
 }: AgentWorkflowLayoutDarkProps) {
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [showReasoningPanel, setShowReasoningPanel] = useState(true);
@@ -446,7 +448,7 @@ export function AgentWorkflowLayoutDark({
                   ))}
                 </motion.div>
               )}
-              {currentStep?.status === 'review' && (
+              {currentStep?.status === 'review' && !hideWorkflowButtons && (
                 <div className="mt-4 flex gap-2 sticky bottom-0 bg-gradient-to-t from-gray-900 to-transparent pt-4">
                   <AppleButton
                     variant="primary"

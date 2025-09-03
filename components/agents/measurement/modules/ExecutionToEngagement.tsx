@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { 
   TrendingUp, Users, Activity, Download, 
-  Mail, Globe, Phone, User, BarChart3
+  Mail, Globe, Phone, User, BarChart3, ArrowRight, ArrowDown, ArrowUp, Minus
 } from 'lucide-react';
 import { DynamicCrossTab } from '@/components/charts/measurement/DynamicCrossTab';
 import { DriverAnalysisPanel } from '@/components/charts/measurement/DriverAnalysisPanel';
@@ -18,6 +18,80 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
   const [selectedYAxis, setSelectedYAxis] = useState('preference');
   const [selectedMicrosegmentFilter, setSelectedMicrosegmentFilter] = useState<string>('all');
   const [selectedContentFilter, setSelectedContentFilter] = useState<string>('all');
+
+  // Engagement Metrics Data
+  const engagementMetrics = {
+    cei: {
+      current: 3.2,
+      trend: [2.8, 3.0, 3.1, 3.2],
+      change: '+0.4',
+      monthlyData: [
+        { month: 'Q1', value: 2.8 },
+        { month: 'Q2', value: 3.0 },
+        { month: 'Q3', value: 3.1 },
+        { month: 'Q4', value: 3.2 }
+      ]
+    },
+    engagementRate: {
+      current: 80.0,
+      trend: [75.2, 77.5, 78.8, 80.0],
+      change: '+2.1%',
+      monthlyData: [
+        { month: 'Q1', value: 75.2 },
+        { month: 'Q2', value: 77.5 },
+        { month: 'Q3', value: 78.8 },
+        { month: 'Q4', value: 80.0 }
+      ]
+    },
+    touchFrequency: {
+      current: 4.8,
+      trend: [4.2, 4.5, 4.7, 4.8],
+      change: '+0.6',
+      monthlyData: [
+        { month: 'Q1', value: 4.2 },
+        { month: 'Q2', value: 4.5 },
+        { month: 'Q3', value: 4.7 },
+        { month: 'Q4', value: 4.8 }
+      ]
+    }
+  };
+
+  // HCP Segmentation by CEI Performance
+  const hcpSegmentationByCEI = {
+    incliners: {
+      count: 812,
+      percentage: 42.2,
+      avgCEI: 3.8,
+      trend: '+15.2%',
+      characteristics: {
+        'Champions': 345,
+        'Growers': 298,
+        'Converters': 169
+      }
+    },
+    stable: {
+      count: 734,
+      percentage: 38.1,
+      avgCEI: 3.0,
+      trend: '+1.1%',
+      characteristics: {
+        'Maintainers': 312,
+        'Converters': 245,
+        'Growers': 177
+      }
+    },
+    decliners: {
+      count: 378,
+      percentage: 19.7,
+      avgCEI: 2.3,
+      trend: '-10.4%',
+      characteristics: {
+        'Defenders': 189,
+        'Maintainers': 112,
+        'Converters': 77
+      }
+    }
+  };
 
   // Mock data
   const droppedHCPs = {
@@ -266,8 +340,6 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
     const adjustment = (channelData.microsegments[microsegment] - channelData.rate) / 20;
     return Math.max(1, Math.min(5, channelData.cei + adjustment)).toFixed(1);
   };
-
-  const ceiTrend = [2.8, 3.0, 3.1, 3.2];
   
   const driverAnalysis = [
     {
@@ -311,20 +383,38 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
       affected_hcps: 98,
       confidence: 0.68,
       recommendation: 'Increase presence in key channels. Focus on differentiated value messaging'
+    }
+  ];
+
+  // Decliner-specific drivers
+  const declinerDrivers = [
+    {
+      factor: 'Channel Fatigue from Over-Communication',
+      impact: 'high' as const,
+      affected_hcps: 189,
+      confidence: 0.91,
+      recommendation: 'Reduce touchpoint frequency by 40%. Implement smart suppression rules. Focus on quality over quantity'
     },
     {
-      factor: 'Content Relevance to Barrier Profile',
-      impact: 'low' as const,
-      affected_hcps: 87,
-      confidence: 0.71,
-      recommendation: 'Map content to specific HCP barriers. Prioritize formulary content for affected segments'
+      factor: 'Lack of Personalized Content',
+      impact: 'high' as const,
+      affected_hcps: 112,
+      confidence: 0.87,
+      recommendation: 'Deploy AI-driven content personalization. Match content to specific HCP barriers and preferences'
     },
     {
-      factor: 'Multi-channel Coordination Failures',
-      impact: 'low' as const,
-      affected_hcps: 45,
-      confidence: 0.65,
-      recommendation: 'Implement omnichannel orchestration platform. Ensure consistent messaging across touchpoints'
+      factor: 'Timing Misalignment with HCP Preferences',
+      impact: 'medium' as const,
+      affected_hcps: 77,
+      confidence: 0.78,
+      recommendation: 'Implement preference-based scheduling. Use predictive analytics for optimal engagement timing'
+    },
+    {
+      factor: 'Competitive Noise Interference',
+      impact: 'medium' as const,
+      affected_hcps: 65,
+      confidence: 0.74,
+      recommendation: 'Differentiate messaging strategy. Focus on unique value propositions. Increase share of voice in key channels'
     }
   ];
 
@@ -342,6 +432,13 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
             <h3 className="text-sm font-medium text-gray-400 mb-3">Executive Summary</h3>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">Customer Engagement Index</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-blue-400">3.2</span>
+                  <span className="text-xs text-green-400">+0.4</span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-300">Overall Engagement Rate</span>
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-semibold text-white">80.0%</span>
@@ -349,15 +446,25 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
                 </div>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-300">Customer Engagement Index</span>
+                <span className="text-sm text-gray-300">Avg Touch Frequency</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold text-blue-400">3.2</span>
-                  <span className="text-xs text-green-400">+0.1</span>
+                  <span className="text-lg font-semibold text-white">4.8</span>
+                  <span className="text-xs text-green-400">+0.6</span>
                 </div>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-300">Dropped HCPs</span>
-                <span className="text-lg font-semibold text-orange-400">481</span>
+                <span className="text-sm text-gray-300">Low Engagement HCPs</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">481</span>
+                  <span className="text-xs text-red-400">20% drop</span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">Declining CEI HCPs</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">378</span>
+                  <span className="text-xs text-orange-400">19.7% at risk</span>
+                </div>
               </div>
             </div>
           </div>
@@ -370,51 +477,315 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
             <ul className="space-y-2 text-sm text-gray-300">
               <li className="flex items-start gap-2">
                 <span className="text-orange-400">•</span>
-                Fix content-channel alignment (287 HCPs) - Expected 35% engagement lift
+                <span>Fix content-channel alignment (287 HCPs) - Expected 35% engagement lift</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-orange-400">•</span>
-                Deploy preference-based routing for Champions/Growers - Improve CEI by 0.4
+                <span>Deploy preference-based routing for Champions/Growers - Improve CEI by 0.4</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-orange-400">•</span>
-                Optimize engagement frequency by microsegment - Reduce fatigue by 23%
+                <span>Optimize engagement frequency by microsegment - Reduce fatigue by 23%</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-orange-400">•</span>
-                Implement omnichannel orchestration - Increase coordination efficiency by 40%
+                <span>Implement omnichannel orchestration - Increase coordination efficiency by 40%</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Address declining CEI HCPs (378) to prevent further disengagement</span>
               </li>
             </ul>
           </div>
         </div>
+      </div>
 
-        {/* CEI Trend */}
-        <div className="mt-4 p-4 rounded-lg" style={{
-          background: 'rgba(30, 41, 59, 0.3)',
-          border: '1px solid rgba(255, 255, 255, 0.05)'
-        }}>
-          <div className="flex justify-between items-center mb-3">
-            <h4 className="text-sm font-medium text-gray-400">CEI Score Trend</h4>
-            <div className="flex gap-2 text-xs">
-              {ceiTrend.map((cei, index) => (
-                <span key={index} className={`px-2 py-1 rounded ${
-                  index === ceiTrend.length - 1 ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300'
-                }`}>
-                  Q{index + 1}: {cei}
-                </span>
-              ))}
+      {/* Quarterly Engagement Metrics */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">Quarterly Engagement Metrics</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* CEI Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">Customer Engagement Index</h4>
+              <span className={`text-xs text-green-400`}>
+                +{engagementMetrics.cei.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-cei)"
+                  strokeWidth="2"
+                  points={engagementMetrics.cei.trend.map((value, index) => {
+                    const x = (index / (engagementMetrics.cei.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 2.5) / 1) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-cei" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#3b82f6" />
+                    <stop offset="100%" stopColor="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                {engagementMetrics.cei.trend.map((value, index) => {
+                  const x = (index / (engagementMetrics.cei.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 2.5) / 1) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#3b82f6" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-blue-400 mt-2">{engagementMetrics.cei.current}</p>
+            <p className="text-xs text-gray-400">Current Quarter CEI</p>
+          </div>
+
+          {/* Engagement Rate Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">Engagement Rate</h4>
+              <span className={`text-xs text-green-400`}>
+                {engagementMetrics.engagementRate.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-engagement)"
+                  strokeWidth="2"
+                  points={engagementMetrics.engagementRate.trend.map((value, index) => {
+                    const x = (index / (engagementMetrics.engagementRate.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 72) / 10) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-engagement" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#22d397" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </linearGradient>
+                </defs>
+                {engagementMetrics.engagementRate.trend.map((value, index) => {
+                  const x = (index / (engagementMetrics.engagementRate.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 72) / 10) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#22d397" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}%
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-white mt-2">{engagementMetrics.engagementRate.current}%</p>
+            <p className="text-xs text-gray-400">Current Quarter</p>
+          </div>
+
+          {/* Touch Frequency Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">Touch Frequency</h4>
+              <span className={`text-xs text-green-400`}>
+                +{engagementMetrics.touchFrequency.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-touch)"
+                  strokeWidth="2"
+                  points={engagementMetrics.touchFrequency.trend.map((value, index) => {
+                    const x = (index / (engagementMetrics.touchFrequency.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 4) / 1) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-touch" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#a855f7" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </linearGradient>
+                </defs>
+                {engagementMetrics.touchFrequency.trend.map((value, index) => {
+                  const x = (index / (engagementMetrics.touchFrequency.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 4) / 1) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#a855f7" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-white mt-2">{engagementMetrics.touchFrequency.current}</p>
+            <p className="text-xs text-gray-400">Avg Touches/HCP</p>
+          </div>
+        </div>
+      </div>
+
+      {/* HCP Segmentation by CEI Performance */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">HCP Segmentation by CEI Performance</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Incliners */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(34, 211, 153, 0.1), rgba(16, 185, 129, 0.1))',
+            border: '1px solid rgba(34, 211, 153, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ArrowUp className="w-5 h-5 text-green-400" />
+                <h4 className="text-base font-medium text-white">Incliners</h4>
+              </div>
+              <span className="text-xs text-green-400">{hcpSegmentationByCEI.incliners.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.incliners.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Engaged</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.incliners.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg CEI</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.incliners.avgCEI}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentationByCEI.incliners.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-400">
-            <Activity className="w-4 h-4" />
-            <span>Customer Engagement Index showing steady improvement</span>
+
+          {/* Stable */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.1))',
+            border: '1px solid rgba(59, 130, 246, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Minus className="w-5 h-5 text-blue-400" />
+                <h4 className="text-base font-medium text-white">Stable</h4>
+              </div>
+              <span className="text-xs text-blue-400">{hcpSegmentationByCEI.stable.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.stable.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Engaged</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.stable.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg CEI</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.stable.avgCEI}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentationByCEI.stable.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Decliners */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1))',
+            border: '1px solid rgba(239, 68, 68, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ArrowDown className="w-5 h-5 text-red-400" />
+                <h4 className="text-base font-medium text-white">Decliners</h4>
+              </div>
+              <span className="text-xs text-red-400">{hcpSegmentationByCEI.decliners.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.decliners.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Engaged</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.decliners.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg CEI</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentationByCEI.decliners.avgCEI}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentationByCEI.decliners.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Profile of HCPs with Low Engagement */}
       <div>
-        <h3 className="text-lg font-medium text-white mb-4">Profile of HCPs with Low Engagement</h3>
+        <div className="flex items-center gap-3 mb-4">
+          <h3 className="text-lg font-medium text-white">Profile of HCPs with Low Engagement</h3>
+          <span className="px-3 py-1 rounded-full text-xs font-medium"
+            style={{
+              background: 'rgba(249, 115, 22, 0.2)',
+              border: '1px solid rgba(249, 115, 22, 0.4)',
+              color: '#fb923c'
+            }}>
+            Engagement Metric: CEI
+          </span>
+        </div>
         
         {/* Dynamic Cross-Tab Selection */}
         <div className="mb-4 p-4 rounded-lg" style={{
@@ -451,7 +822,7 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
               </select>
             </div>
             <div className="ml-auto">
-              <p className="text-xs text-gray-400">Total Dropped</p>
+              <p className="text-xs text-gray-400">Low Engagement (CEI &lt; 2.0)</p>
               <p className="text-2xl font-bold text-orange-400">481 HCPs</p>
             </div>
           </div>
@@ -622,6 +993,14 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
         <DriverAnalysisPanel drivers={driverAnalysis} />
       </div>
 
+      {/* Driver Analysis for Declining HCPs (CEI-based) */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">
+          Driver Analysis for Declining HCPs (378 HCPs with Declining CEI)
+        </h3>
+        <DriverAnalysisPanel drivers={declinerDrivers} />
+      </div>
+
       {/* HCP Level Action Plan - Channel Optimization */}
       <div>
         <div className="flex justify-between items-center mb-4">
@@ -664,6 +1043,9 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
                     <span className="text-white">44 HCPs</span>
                   </div>
                 </div>
+                <div className="mt-2 pt-2 border-t border-gray-700">
+                  <p className="text-xs text-blue-400">Expected: +0.6 CEI improvement</p>
+                </div>
               </div>
               
               <div className="p-3 rounded" style={{ background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.3)' }}>
@@ -686,6 +1068,9 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
                     <span className="text-white">46 HCPs</span>
                   </div>
                 </div>
+                <div className="mt-2 pt-2 border-t border-gray-700">
+                  <p className="text-xs text-purple-400">Expected: +0.4 CEI improvement</p>
+                </div>
               </div>
               
               <div className="p-3 rounded" style={{ background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)' }}>
@@ -704,6 +1089,9 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
                     <span className="text-white">21 HCPs</span>
                   </div>
                 </div>
+                <div className="mt-2 pt-2 border-t border-gray-700">
+                  <p className="text-xs text-yellow-400">Expected: Reduce fatigue by 30%</p>
+                </div>
               </div>
             </div>
           </div>
@@ -713,7 +1101,7 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
             background: 'rgba(30, 41, 59, 0.3)',
             border: '1px solid rgba(255, 255, 255, 0.1)'
           }}>
-            <h4 className="text-sm font-medium text-gray-400 mb-3">Content Strategy Realignment</h4>
+            <h4 className="text-sm font-medium text-gray-400 mb-3">Engagement Recovery Timeline</h4>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-blue-500" />
@@ -738,6 +1126,17 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
               </div>
               
               <div className="flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full bg-red-500" />
+                <div className="flex-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-white">Week 1-3: Decliner Intervention</span>
+                    <span className="text-xs text-gray-400">378 HCPs</span>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">Address channel fatigue, personalize content, optimize timing</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-yellow-500" />
                 <div className="flex-1">
                   <div className="flex justify-between items-center">
@@ -745,6 +1144,26 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
                     <span className="text-xs text-gray-400">198 HCPs</span>
                   </div>
                   <p className="text-xs text-gray-400 mt-1">Adjust touchpoint frequency to reduce fatigue</p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-4 pt-4 border-t border-gray-700">
+              <div className="grid grid-cols-3 gap-4 text-center">
+                <div>
+                  <p className="text-xs text-gray-400">Expected CEI Lift</p>
+                  <p className="text-lg font-bold text-blue-400">+0.5</p>
+                  <p className="text-xs text-gray-500">average</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Engagement Recovery</p>
+                  <p className="text-lg font-bold text-green-400">+378</p>
+                  <p className="text-xs text-gray-500">HCPs re-engaged</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">Revenue Impact</p>
+                  <p className="text-lg font-bold text-orange-400">$14.2M</p>
+                  <p className="text-xs text-gray-500">annualized</p>
                 </div>
               </div>
             </div>
@@ -763,6 +1182,7 @@ export function ExecutionToEngagement({ data, onComplete }: ExecutionToEngagemen
           }}
         >
           Continue to Conversion Analysis
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </div>

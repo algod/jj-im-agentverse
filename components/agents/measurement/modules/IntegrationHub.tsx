@@ -20,90 +20,118 @@ export function IntegrationHub({ recommendations, onComplete }: IntegrationHubPr
 
   const defaultRecommendations = recommendations || {
     engagement: {
-      title: 'Optimize Budget Allocation',
-      description: 'Shift $500K from conferences to digital channels',
-      impact: '+12% ROI',
+      title: 'Channel Optimization by Affinity',
+      description: 'Reallocate $920K based on channel-customer affinity mismatches',
+      impact: '+35% efficiency',
       status: 'pending',
       details: {
-        current_allocation: {
-          'Field': '$8.2M',
-          'Digital': '$3.1M', 
-          'Conferences': '$2.5M',
-          'Other': '$1.2M'
+        segment_reallocation: {
+          'Defenders to Digital': '234 HCPs ($420K shift)',
+          'Champions to Peer Programs': '178 HCPs (+25% budget)',
+          'Growers to Virtual': '156 HCPs ($280K)',
+          'Maintainers Frequency': '189 HCPs (-$120K)'
         },
-        recommended_allocation: {
-          'Field': '$8.2M',
-          'Digital': '$3.6M',
-          'Conferences': '$2.0M',
-          'Other': '$1.2M'
+        channel_optimization: {
+          'Digital-First Model': '234 Defenders with 3.2x affinity',
+          'Peer Program Expansion': '$220K for KOL content',
+          'Virtual Enhancement': 'Add interactive modules',
+          'Field Focus': 'Concentrate on Converters only'
         },
         expected_outcomes: [
-          'Increase digital engagement by 25%',
-          'Improve ROI from 3.4x to 3.8x',
-          'Reach 450 additional HCPs'
+          '35% cost reduction for Defenders segment',
+          '2.5x engagement lift for Champions',
+          'Reach 450 previously unengaged HCPs',
+          'Improve channel ROI from 3.4x to 4.8x'
         ]
       },
-      hcp_list: '287 HCPs targeted for reallocation'
+      hcp_list: '757 HCPs for channel reallocation'
     },
     content: {
-      title: 'Address Content Gaps',
-      description: 'Create 15 new assets for Champions segment',
-      impact: '+8% engagement',
+      title: 'Barrier-Focused Content Development',
+      description: 'Create tailored content to address barriers causing 23% conversion drop',
+      impact: '+15% conversion recovery',
       status: 'pending',
       details: {
-        gap_analysis: {
-          'Clinical Data': '3 assets needed',
-          'Patient Outcomes': '5 assets needed',
-          'Formulary Support': '4 assets needed',
-          'Side Effect Management': '3 assets needed'
+        barrier_specific_gaps: {
+          'B002 Side Effects': '8 assets (4 HCP guides, 4 patient tools)',
+          'B003 Prior Auth': '3 navigation toolkits',
+          'B001 Referral Paths': '5 specialist connection resources',
+          'Peer Testimonials': '5 KOL case studies for Champions'
         },
-        priority_segments: ['Champions', 'Growers'],
-        channels: ['Email', 'Web', 'Virtual'],
-        timeline: 'Complete within 4 weeks'
+        content_strategy: {
+          'Growers Focus': 'Address B002 causing conversion drops',
+          'Champions Enhancement': 'Peer-led content priority',
+          'Defenders Digital': 'Mobile-optimized assets',
+          'MLR Fast-Track': 'Use pre-approved clinical templates'
+        },
+        deployment_plan: [
+          'Week 1-2: Develop B002 side effects content',
+          'Week 2-3: Create peer testimonials for Champions',
+          'Week 3-4: MLR accelerated review',
+          'Week 4: Deploy through multiple channels'
+        ]
       },
-      hcp_list: '423 Champions segment HCPs'
+      hcp_list: '512 Growers + 423 Champions priority'
     },
     field: {
-      title: 'Activate New Triggers',
-      description: 'Enable speaker program follow-up trigger',
-      impact: '+5% conversion',
+      title: 'Smart Trigger Optimization',
+      description: 'Enable time-sensitive triggers with channel suppression logic',
+      impact: '+28% speaker conversion',
       status: 'pending',
       details: {
-        triggers_to_activate: [
-          'Speaker program follow-up (Priority 1)',
-          'Low prescription fulfillment alert (Priority 2)',
-          'Positive payer coverage notification (Priority 3)'
-        ],
-        expected_volume: '145 suggestions/week',
-        field_capacity: 'Within current capacity',
-        monitoring: 'Weekly performance review'
-      },
-      hcp_list: '156 HCPs for immediate follow-up'
-    },
-    orchestration: {
-      title: 'Optimize Customer Journeys',
-      description: 'Refine journey for Growers segment',
-      impact: '+15% NBRx',
-      status: 'pending',
-      details: {
-        journey_optimization: {
-          'Awareness': 'Increase touchpoints from 2 to 3',
-          'Consideration': 'Add peer testimonials',
-          'Trial': 'Implement patient starter program',
-          'Adoption': 'Deploy adherence support'
+        trigger_enhancements: {
+          '48-Hour Speaker Follow-up': '156 HCPs attended without contact',
+          'Digital Affinity Suppression': 'Remove 234 Defenders from field',
+          'Peer Content Alert': 'Notify when KOL materials available',
+          'Barrier-Specific Coaching': 'B002 objection handling for Growers'
         },
-        nba_adjustments: [
-          'Prioritize clinical education for new adopters',
-          'Increase frequency for high-potential HCPs',
-          'Add formulary navigation support'
+        timing_optimization: [
+          'Speaker follow-up within 48 hours (+28% conversion)',
+          'Prior auth alert within 24 hours of denial',
+          'Peer content push before Champions calls',
+          'Weekly cadence for non-urgent suggestions'
         ],
-        expected_lift: {
-          'NBRx': '+15%',
-          'TRx': '+8%',
-          'Retention': '+12%'
+        capacity_management: {
+          'Weekly Volume': '165 high-priority suggestions',
+          'Rep Capacity': 'Average 8 suggestions per rep',
+          'Completion Target': '85% within timing window',
+          'Feedback Loop': 'Daily dismissal reason tracking'
         }
       },
-      hcp_list: '512 Growers segment HCPs'
+      hcp_list: '156 speaker attendees + 512 Growers priority'
+    },
+    orchestration: {
+      title: 'Journey Resequencing by Influence',
+      description: 'Redesign Champions journeys with peer influence priority',
+      impact: '+18% NBRx',
+      status: 'pending',
+      details: {
+        journey_redesign: {
+          'Champions Path': 'Peer content at 3 of 5 touchpoints',
+          'Growers Barrier Focus': 'B002 content in consideration phase',
+          'Defenders Digital': 'Mobile-first, self-service journey',
+          'Converters Acceleration': 'Compress timeline by 30%'
+        },
+        conditional_logic: [
+          'If barrier B002 detected → Deploy SE management content',
+          'If peer receptive → Prioritize KOL testimonials',
+          'If digital affinity high → Suppress field touches',
+          'If speaker attended → Immediate follow-up sequence'
+        ],
+        nba_refinements: {
+          'Barrier-Based Routing': 'Content matches top 2 barriers',
+          'Channel Preference': 'Honor affinity scores >2.5x',
+          'Timing Windows': 'Respect engagement frequency limits',
+          'Influence Mapping': 'Peer content for high-influence HCPs'
+        },
+        expected_outcomes: {
+          'Champions NBRx': '+18% with peer influence',
+          'Growers Conversion': '+15% barrier resolution',
+          'Overall Efficiency': '+35% channel match',
+          'Engagement Quality': '2.5x content relevance score'
+        }
+      },
+      hcp_list: '512 Champions + 512 Growers priority'
     }
   };
 
@@ -174,28 +202,27 @@ export function IntegrationHub({ recommendations, onComplete }: IntegrationHubPr
             <div className="p-3 rounded" style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
               <p className="text-xs font-medium text-green-400 mb-2">High Impact / Low Effort (Quick Wins)</p>
               <ul className="space-y-1 text-xs text-gray-300">
-                <li>• Fix vendor matching (234 HCPs, $4.2M)</li>
-                <li>• Enable speaker follow-up trigger (156 HCPs)</li>
+                <li>• Activate digital channels for 234 high-affinity Defenders ($4.2M)</li>
+                <li>• Enable 48-hour speaker follow-up trigger (156 HCPs, +28% conversion)</li>
               </ul>
             </div>
             <div className="p-3 rounded" style={{ background: 'rgba(251, 146, 60, 0.1)', border: '1px solid rgba(251, 146, 60, 0.3)' }}>
               <p className="text-xs font-medium text-orange-400 mb-2">High Impact / High Effort (Strategic)</p>
               <ul className="space-y-1 text-xs text-gray-300">
-                <li>• Optimize Growers journey (512 HCPs, +15% NBRx)</li>
-                <li>• Create 15 new content assets (+8% engagement)</li>
+                <li>• Develop barrier-specific content for Growers conversion drop (+15% recovery)</li>
+                <li>• Resequence 512 Champions journeys with peer influence (+18% NBRx)</li>
               </ul>
             </div>
             <div className="p-3 rounded" style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
               <p className="text-xs font-medium text-blue-400 mb-2">Low Impact / Low Effort (Fill-ins)</p>
               <ul className="space-y-1 text-xs text-gray-300">
-                <li>• Adjust email frequency for Maintainers</li>
-                <li>• Update field coaching materials</li>
+                <li>• Optimize email frequency for low engagers (-40% unsubscribes)</li>
+                <li>• Refresh competitive positioning for field coaching (+5% effectiveness)</li>
               </ul>
             </div>
             <div className="p-3 rounded" style={{ background: 'rgba(156, 163, 175, 0.1)', border: '1px solid rgba(156, 163, 175, 0.3)' }}>
               <p className="text-xs font-medium text-gray-400 mb-2">Low Impact / High Effort (Deprioritize)</p>
               <ul className="space-y-1 text-xs text-gray-300">
-                <li>• Complete system integration overhaul</li>
                 <li>• Renegotiate all vendor contracts</li>
               </ul>
             </div>
@@ -208,33 +235,33 @@ export function IntegrationHub({ recommendations, onComplete }: IntegrationHubPr
             background: 'rgba(30, 41, 59, 0.5)',
             border: '1px solid rgba(255, 255, 255, 0.1)'
           }}>
-            <p className="text-xs text-gray-400">If Budget Optimized</p>
-            <p className="text-lg font-bold text-green-400">+12% ROI</p>
-            <p className="text-xs text-gray-300 mt-1">$500K reallocation</p>
+            <p className="text-xs text-gray-400">Channel Optimization</p>
+            <p className="text-lg font-bold text-green-400">+35% Efficiency</p>
+            <p className="text-xs text-gray-300 mt-1">$920K reallocation</p>
           </div>
           <div className="p-3 rounded-lg" style={{
             background: 'rgba(30, 41, 59, 0.5)',
             border: '1px solid rgba(255, 255, 255, 0.1)'
           }}>
-            <p className="text-xs text-gray-400">If Content Created</p>
-            <p className="text-lg font-bold text-purple-400">+8% Engage</p>
-            <p className="text-xs text-gray-300 mt-1">15 new assets</p>
+            <p className="text-xs text-gray-400">Barrier Content</p>
+            <p className="text-lg font-bold text-purple-400">+15% Conv</p>
+            <p className="text-xs text-gray-300 mt-1">21 targeted assets</p>
           </div>
           <div className="p-3 rounded-lg" style={{
             background: 'rgba(30, 41, 59, 0.5)',
             border: '1px solid rgba(255, 255, 255, 0.1)'
           }}>
-            <p className="text-xs text-gray-400">If Field Activated</p>
-            <p className="text-lg font-bold text-orange-400">+15% Recovery</p>
-            <p className="text-xs text-gray-300 mt-1">156 Champions</p>
+            <p className="text-xs text-gray-400">Smart Triggers</p>
+            <p className="text-lg font-bold text-orange-400">+28% Speaker</p>
+            <p className="text-xs text-gray-300 mt-1">668 priority HCPs</p>
           </div>
           <div className="p-3 rounded-lg" style={{
             background: 'rgba(30, 41, 59, 0.5)',
             border: '1px solid rgba(255, 255, 255, 0.1)'
           }}>
-            <p className="text-xs text-gray-400">Total Opportunity</p>
-            <p className="text-lg font-bold text-blue-400">$8.6M</p>
-            <p className="text-xs text-gray-300 mt-1">442 HCPs</p>
+            <p className="text-xs text-gray-400">Total Impact</p>
+            <p className="text-lg font-bold text-blue-400">$12.4M</p>
+            <p className="text-xs text-gray-300 mt-1">1,024 HCPs targeted</p>
           </div>
         </div>
       </div>

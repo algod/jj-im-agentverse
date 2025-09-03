@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { BarChart3, TrendingUp, Target, Activity, GitMerge } from 'lucide-react';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayoutDark';
 import { measurementWorkflow, generateFunnelMetrics, generateDriverAnalysis, generateIntegrationRecommendations } from '@/lib/workflows/measurement-workflow';
+import { approveModuleStep, executeWorkflowStep } from '@/lib/workflows/workflow-utils';
 import { FunnelOverview } from './measurement/modules/FunnelOverview';
 import { PlanningToExecution } from './measurement/modules/PlanningToExecution';
 import { ExecutionToEngagement } from './measurement/modules/ExecutionToEngagement';
@@ -114,7 +115,17 @@ export function MeasurementWorkflow({
 
   const renderModuleVisualization = (moduleId: string, results: any) => {
     const handleModuleComplete = () => {
-      // Module completion is handled by the layout
+      // Approve current step and advance to next
+      if (workflow && onWorkflowUpdate) {
+        const updatedWorkflow = approveModuleStep(workflow, workflow.currentStep);
+        const nextWorkflow = executeWorkflowStep(updatedWorkflow, workflow.currentStep + 1);
+        onWorkflowUpdate(nextWorkflow);
+        
+        // Call onComplete if this was the last module
+        if (workflow.currentStep === workflow.steps.length - 1) {
+          onComplete();
+        }
+      }
     };
 
     switch (moduleId) {
@@ -176,6 +187,7 @@ export function MeasurementWorkflow({
       moduleConfigs={moduleConfigs}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
+      hideWorkflowButtons={true}
     />
   );
 }
