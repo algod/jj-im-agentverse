@@ -173,6 +173,6 @@ export const cssVariables = `
     --color-text-secondary: ${colors.text.secondary};
     --color-background: ${colors.background.default};
     --color-surface: ${colors.background.paper};
-    --color-border: ${colors.border.default};
+    --color-border: ${colors.border.light};
   }
 `;

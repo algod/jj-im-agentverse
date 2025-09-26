@@ -110,9 +110,9 @@ const ReportRenderer: React.FC<{ report: ReportData }> = ({ report }) => {
                 outerRadius={100}
                 fill="#8884d8"
                 labelLine={false}
-                label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
-                  if (!midAngle || percent === undefined) return null;
-                  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+                label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+                  if (!midAngle || percent === undefined || !innerRadius || !outerRadius) return null;
+                  const radius = (innerRadius as number) + ((outerRadius as number) - (innerRadius as number)) * 0.5;
                   const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
                   const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
                   return (

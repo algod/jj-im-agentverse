@@ -35,3 +35,22 @@ h1, h2, h3, h4, h5, h6 {
 code, pre {
   font-family: var(--font-mono), 'Courier New', monospace;
 }
+
+/* Agent Header Color Overrides - High Specificity */
+.agent-header-container {
+  color: var(--agent-color) !important;
+}
+
+.agent-header-container .agent-name-text {
+  color: var(--agent-color) !important;
+  font-weight: 500 !important;
+}
+
+.agent-header-container .agent-icon-wrapper {
+  color: var(--agent-color) !important;
+}
+
+.agent-header-container svg {
+  color: var(--agent-color) !important;
+  fill: var(--agent-color) !important;
+}

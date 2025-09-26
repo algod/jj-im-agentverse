@@ -7,7 +7,19 @@ import { mockDataService } from '@/lib/services/mock-data-service';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    // Check if the request has content
+    const text = await req.text();
+    if (!text || text.trim() === '') {
+      console.log('[Performance API] Empty request body, using default analyze action');
+      const engine = PerformanceMetricsEngine.getInstance();
+      const result = await engine.analyzePerformance();
+      return NextResponse.json({
+        success: true,
+        data: result
+      });
+    }
+    
+    const body = JSON.parse(text);
     const { action, config, sessionId = 'demo-session' } = body;
     
     const engine = PerformanceMetricsEngine.getInstance();

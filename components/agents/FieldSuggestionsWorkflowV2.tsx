@@ -330,8 +330,8 @@ function FieldSuggestionsWorkflowV2({ workflow, onWorkflowUpdate, brandContext }
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={results.trigger_performance}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#D1D5DB' }} angle={-45} textAnchor="end" height={80} />
-                  <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} angle={-45} textAnchor="end" height={80} />
+                  <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
                     labelStyle={{ color: '#fff' }}
@@ -444,8 +444,8 @@ function FieldSuggestionsWorkflowV2({ workflow, onWorkflowUpdate, brandContext }
               <ResponsiveContainer width="100%" height={150}>
                 <LineChart data={results.trend_data}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#D1D5DB' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
                     labelStyle={{ color: '#fff' }}
@@ -1324,9 +1324,9 @@ function FieldSuggestionsWorkflowV2({ workflow, onWorkflowUpdate, brandContext }
       <AgentWorkflowLayout
         workflow={currentWorkflow}
         onWorkflowUpdate={updateWorkflow}
-        agentName="Field Suggestions Agent"
-        agentIcon={AlertCircle}
-        agentColor={{ primary: '#F59E0B', light: '#FBBF24', dark: '#D97706' }}
+        agentName="Field Suggestions"
+        agentIcon={Lightbulb}
+        agentColor={{ primary: '#fbbf24', light: '#fcd34d', dark: '#f59e0b' }}
         moduleConfigs={moduleConfigs}
         brandContext={brandContext}
         renderModuleVisualization={renderModuleVisualization}

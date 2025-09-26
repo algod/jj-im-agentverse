@@ -24,7 +24,7 @@ export function AppleCard({
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={`relative overflow-hidden ${noPadding ? '' : 'p-4'} ${className}`}
       style={{
-        ...getGlassStyles(variant === 'hover'),
+        ...getGlassStyles(),
         borderRadius: appleTheme.borderRadius.xl,
       }}
       {...motionProps}
@@ -110,7 +110,7 @@ export function CardSection({
   return (
     <div 
       className={`pt-3 border-t ${className}`}
-      style={{ borderColor: appleTheme.colors.border.default }}
+      style={{ borderColor: appleTheme.colors.border.light }}
     >
       {children}
     </div>

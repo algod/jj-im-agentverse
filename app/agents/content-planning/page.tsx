@@ -5,6 +5,8 @@ import { DarkThemeWrapper } from '@/components/design-system/DarkThemeWrapper';
 import { ContentPlanningWorkflow } from '@/components/agents/workflows/ContentPlanningWorkflow';
 import { contentPlanningWorkflow } from '@/lib/workflows/content-planning-workflow';
 import { executeWorkflowStep } from '@/lib/workflows/workflow-utils';
+import { AgentHeader } from '@/components/ui/AgentHeader';
+import { FileCheck } from 'lucide-react';
 
 function ContentPlanningAgentContent() {
   const [activeWorkflow, setActiveWorkflow] = useState(contentPlanningWorkflow);
@@ -25,16 +27,19 @@ function ContentPlanningAgentContent() {
   return (
     <div className="min-h-screen relative overflow-hidden"
       style={{ 
-        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%)'
       }}>
       {/* Ambient background effect */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full blur-3xl animate-pulse" 
           style={{ animationDelay: '1s' }} />
       </div>
+
+      {/* Agent Header */}
+      <AgentHeader agentName="Planning" agentIcon={FileCheck} agentColor="#a78bfa" />
       
-      <div className="relative z-10 p-6">
+      <div className="relative z-10 p-6 pt-20">
         <ContentPlanningWorkflow 
           workflow={activeWorkflow}
           onWorkflowUpdate={setActiveWorkflow}

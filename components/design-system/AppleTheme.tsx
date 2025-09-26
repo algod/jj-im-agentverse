@@ -4,141 +4,76 @@ export const appleTheme = {
   colors: {
     // Backgrounds
     background: {
-      primary: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)',
-      secondary: 'rgba(17, 24, 39, 0.6)',
-      tertiary: 'rgba(30, 41, 59, 0.8)',
-      glass: 'rgba(17, 24, 39, 0.6)',
-      glassHover: 'rgba(30, 41, 59, 0.8)',
+      primary: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%)',
+      secondary: 'rgba(255, 255, 255, 0.8)',
+      tertiary: 'rgba(255, 255, 255, 0.9)',
+      glass: 'rgba(255, 255, 255, 0.8)',
+      glassHover: 'rgba(255, 255, 255, 0.9)',
     },
     
-    // Text
+    // Text - Professional contrast colors
     text: {
-      primary: '#f3f4f6',
-      secondary: '#d1d5db',
-      muted: '#6b7280',
-      accent: '#94a3b8',
+      primary: '#1a1a1a',      // Very dark for excellent readability
+      secondary: '#2d2d2d',    // Dark gray for secondary text  
+      muted: '#4a4a4a',        // Medium gray for muted text
+      accent: '#1a1a1a',       // Dark for accent text
+      light: '#ffffff',        // White for dark backgrounds
     },
     
-    // Borders
+    // UI Elements
     border: {
-      default: 'rgba(255, 255, 255, 0.1)',
-      hover: 'rgba(255, 255, 255, 0.2)',
-      active: 'rgba(255, 255, 255, 0.3)',
+      light: 'rgba(0, 0, 0, 0.06)',
+      medium: 'rgba(0, 0, 0, 0.1)',
+      dark: 'rgba(0, 0, 0, 0.15)',
     },
     
-    // Status
-    status: {
-      success: '#4caf50',
-      warning: '#ff9800',
-      error: '#f44336',
-      info: '#2196f3',
-    },
+    // Ambient Effects
+    ambient: {
+      blue: 'bg-blue-200',
+      purple: 'bg-purple-200',
+      orange: 'bg-orange-200',
+      amber: 'bg-amber-200',
+      pink: 'bg-pink-200',
+    }
   },
   
-  // Glass morphism styles
-  glass: {
-    background: 'rgba(17, 24, 39, 0.6)',
-    backgroundHover: 'rgba(30, 41, 59, 0.8)',
-    backdropFilter: 'blur(20px)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    borderHover: '1px solid rgba(255, 255, 255, 0.2)',
-    shadow: `
-      0 4px 6px rgba(0, 0, 0, 0.1),
-      0 10px 40px rgba(0, 0, 0, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1)
-    `,
-    shadowHover: `
-      0 4px 6px rgba(0, 0, 0, 0.1),
-      0 10px 40px rgba(0, 0, 0, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.15)
-    `,
+  // Effects
+  effects: {
+    blur: 'backdrop-blur-md',
+    shadow: {
+      sm: '0 2px 4px rgba(0, 0, 0, 0.05)',
+      md: '0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 40px rgba(0, 0, 0, 0.1)',
+      lg: '0 8px 32px rgba(0, 0, 0, 0.1)'
+    }
   },
   
-  // Typography
-  typography: {
-    fontFamily: {
-      heading: 'var(--font-space-grotesk), system-ui, sans-serif',
-      body: 'var(--font-inter), -apple-system, sans-serif',
-      mono: 'var(--font-jetbrains-mono), monospace',
-    },
-    fontSize: {
-      xs: '12px',
-      sm: '14px',
-      base: '16px',
-      lg: '18px',
-      xl: '20px',
-      '2xl': '24px',
-      '3xl': '30px',
-      '4xl': '36px',
-    },
-    fontWeight: {
-      normal: 400,
-      medium: 500,
-      semibold: 600,
-      bold: 700,
-    },
+  // Animation
+  transitions: {
+    default: 'transition-all duration-200',
+    slow: 'transition-all duration-300',
   },
-  
-  // Spacing
-  spacing: {
-    xs: '4px',
-    sm: '8px',
-    md: '12px',
-    lg: '16px',
-    xl: '24px',
-    '2xl': '32px',
-    '3xl': '48px',
-  },
-  
-  // Border radius
+
+  // Border Radius
   borderRadius: {
-    sm: '6px',
+    sm: '4px',
     md: '8px',
     lg: '12px',
     xl: '16px',
-    '2xl': '24px',
-    full: '9999px',
   },
-  
-  // Transitions
-  transitions: {
-    fast: '150ms ease',
-    normal: '300ms ease-out',
-    slow: '600ms ease-out',
-    bounce: '600ms cubic-bezier(0.16, 1, 0.3, 1)',
-  },
-  
-  // Animations
-  animations: {
-    fadeIn: {
-      from: { opacity: 0 },
-      to: { opacity: 1 },
-    },
-    slideUp: {
-      from: { opacity: 0, y: 20 },
-      to: { opacity: 1, y: 0 },
-    },
-    scaleIn: {
-      from: { opacity: 0, scale: 0.9 },
-      to: { opacity: 1, scale: 1 },
-    },
-    pulse: {
-      '0%, 100%': { opacity: 1 },
-      '50%': { opacity: 0.5 },
-    },
-  },
+
+  // Typography
+  typography: {
+    fontFamily: {
+      heading: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      body: 'Open Sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    }
+  }
 };
 
-// Helper function to get glass morphism styles
-export const getGlassStyles = (isHovered = false) => ({
-  background: isHovered ? appleTheme.glass.backgroundHover : appleTheme.glass.background,
-  backdropFilter: appleTheme.glass.backdropFilter,
-  WebkitBackdropFilter: appleTheme.glass.backdropFilter,
-  border: isHovered ? appleTheme.glass.borderHover : appleTheme.glass.border,
-  boxShadow: isHovered ? appleTheme.glass.shadowHover : appleTheme.glass.shadow,
+// Helper function for glass morphism styles
+export const getGlassStyles = () => ({
+  background: appleTheme.colors.background.glass,
+  backdropFilter: 'blur(20px)',
+  border: `1px solid ${appleTheme.colors.border.light}`,
+  boxShadow: appleTheme.effects.shadow.md
 });
-
-// Helper function to get text color based on importance
-export const getTextColor = (level: 'primary' | 'secondary' | 'muted' | 'accent' = 'primary') => {
-  return appleTheme.colors.text[level];
-};

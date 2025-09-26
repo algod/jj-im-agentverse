@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, TrendingUp, FileCheck, Brain, Lightbulb, HeadphonesIcon,
   Zap, Sparkles, ArrowUpRight, Package, GitBranch, CheckCircle2,
-  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut, BarChart3
+  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut, BarChart3, Upload
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -235,13 +235,13 @@ export function FlowVisualizationApple() {
   return (
     <div className="h-screen relative overflow-y-auto"
       style={{ 
-        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%)'
       }}>
       
       {/* Ambient background effect */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full blur-3xl animate-pulse" 
           style={{ animationDelay: '1s' }} />
       </div>
 
@@ -283,19 +283,20 @@ export function FlowVisualizationApple() {
         >
           <button
             onClick={logout}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all duration-200 group"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all duration-200 group"
             style={{
-              background: 'rgba(17, 24, 39, 0.6)',
+              background: 'rgba(255, 255, 255, 0.8)',
               backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              border: '1px solid rgba(0, 0, 0, 0.1)',
+              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)'
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(17, 24, 39, 0.8)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.95)';
+              e.currentTarget.style.borderColor = 'rgba(0, 0, 0, 0.15)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(17, 24, 39, 0.6)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.8)';
+              e.currentTarget.style.borderColor = 'rgba(0, 0, 0, 0.1)';
             }}
           >
             <LogOut className="w-4 h-4 group-hover:rotate-12 transition-transform duration-200" />
@@ -312,13 +313,11 @@ export function FlowVisualizationApple() {
           <h1 className="text-4xl font-semibold mb-1 tracking-tight"
             style={{ 
               fontFamily: 'var(--font-space-grotesk)',
-              background: 'linear-gradient(180deg, #ffffff 0%, #94a3b8 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: '#1f2937'
             }}>
             BMS CX AgentVerse
           </h1>
-          <p className="text-sm text-gray-400" 
+          <p className="text-sm text-gray-600" 
             style={{ fontFamily: 'var(--font-inter)' }}>
             Intelligent Agent Orchestration Platform
           </p>
@@ -337,13 +336,13 @@ export function FlowVisualizationApple() {
               transition={{ duration: 0.3, ease: 'easeOut' }}
               className="relative overflow-hidden rounded-xl p-2 cursor-pointer"
               style={{
-                background: 'rgba(17, 24, 39, 0.6)',
+                background: 'rgba(255, 255, 255, 0.8)',
                 backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(0, 0, 0, 0.1)',
                 boxShadow: `
-                  0 4px 6px rgba(0, 0, 0, 0.1),
-                  0 10px 40px rgba(0, 0, 0, 0.2),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.1)
+                  0 4px 6px rgba(0, 0, 0, 0.05),
+                  0 10px 40px rgba(0, 0, 0, 0.1),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.8)
                 `
               }}
             >
@@ -368,11 +367,11 @@ export function FlowVisualizationApple() {
                   </motion.div>
                   
                   <div>
-                    <h2 className="text-lg font-semibold text-white"
+                    <h2 className="text-lg font-semibold text-gray-900"
                       style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                       Omni CX Agent
                     </h2>
-                    <p className="text-xs text-gray-400"
+                    <p className="text-xs text-gray-700"
                       style={{ fontFamily: 'var(--font-inter)' }}>
                       Master Orchestrator
                     </p>
@@ -385,7 +384,7 @@ export function FlowVisualizationApple() {
                     transition={{ duration: 2, repeat: Infinity }}
                     className="w-3 h-3 rounded-full bg-green-400"
                   />
-                  <span className="text-sm text-green-400 font-medium">Live</span>
+                  <span className="text-sm text-green-600 font-medium">Live</span>
                 </div>
               </div>
             </motion.div>
@@ -405,13 +404,13 @@ export function FlowVisualizationApple() {
               transition={{ duration: 0.3, ease: 'easeOut' }}
               className="relative overflow-hidden rounded-xl p-2 cursor-pointer"
               style={{
-                background: 'rgba(17, 24, 39, 0.6)',
+                background: 'rgba(255, 255, 255, 0.8)',
                 backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(0, 0, 0, 0.1)',
                 boxShadow: `
-                  0 4px 6px rgba(0, 0, 0, 0.1),
-                  0 10px 40px rgba(0, 0, 0, 0.2),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.1)
+                  0 4px 6px rgba(0, 0, 0, 0.05),
+                  0 10px 40px rgba(0, 0, 0, 0.1),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.8)
                 `
               }}
             >
@@ -436,11 +435,11 @@ export function FlowVisualizationApple() {
                   </motion.div>
                   
                   <div>
-                    <h2 className="text-lg font-semibold text-white"
+                    <h2 className="text-lg font-semibold text-gray-900"
                       style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                       Customer 360
                     </h2>
-                    <p className="text-xs text-gray-400"
+                    <p className="text-xs text-gray-700"
                       style={{ fontFamily: 'var(--font-inter)' }}>
                       Data Foundation & Connectivity Hub
                     </p>
@@ -467,35 +466,29 @@ export function FlowVisualizationApple() {
                     transition={{ duration: 2, repeat: Infinity }}
                     className="w-3 h-3 rounded-full bg-cyan-400"
                   />
-                  <span className="text-sm text-cyan-400 font-medium">Connected</span>
+                  <span className="text-sm text-cyan-600 font-medium">Connected</span>
                 </div>
               </div>
               
               {/* Data Sources Preview */}
-              <div className="mt-4 grid grid-cols-4 gap-3">
-                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-800/50">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center mb-2">
-                    <span className="text-xs font-bold text-blue-400">3P</span>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
+                  <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center mb-2">
+                    <Database className="w-5 h-5 text-cyan-400" />
                   </div>
-                  <span className="text-xs text-gray-400">3rd Party Engagement</span>
+                  <span className="text-xs text-gray-700 text-center">CSCAN<br/>(40 feeds)</span>
                 </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-800/50">
-                  <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center mb-2">
-                    <span className="text-xs font-bold text-green-400">SF</span>
+                <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
+                  <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center mb-2">
+                    <Cloud className="w-5 h-5 text-blue-400" />
                   </div>
-                  <span className="text-xs text-gray-400">SF Activity (Calls, L&L, RTE)</span>
+                  <span className="text-xs text-gray-700 text-center">Enterprise Data Lake<br/>(5 feeds)</span>
                 </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-800/50">
-                  <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center mb-2">
-                    <span className="text-xs font-bold text-purple-400">OD</span>
+                <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
+                  <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center mb-2">
+                    <Upload className="w-5 h-5 text-green-400" />
                   </div>
-                  <span className="text-xs text-gray-400">Owned Data (Web, HQ)</span>
-                </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-800/50">
-                  <div className="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center mb-2">
-                    <span className="text-xs font-bold text-orange-400">HCP</span>
-                  </div>
-                  <span className="text-xs text-gray-400">HCP Attributes</span>
+                  <span className="text-xs text-gray-700 text-center">Other External Sources<br/>(3 feeds)</span>
                 </div>
               </div>
             </motion.div>
@@ -513,15 +506,15 @@ export function FlowVisualizationApple() {
               transition={{ delay: 0.4, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="relative overflow-hidden rounded-2xl"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
+                background: 'rgba(255, 255, 255, 0.7)',
                 backdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
+                border: '1px solid rgba(0, 0, 0, 0.06)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
               }}
             >
               <div className="p-4">
-                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <h3 className="text-lg font-semibold text-white"
+                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
+                  <h3 className="text-lg font-semibold text-gray-900"
                     style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                     Customer Strategy
                   </h3>
@@ -547,15 +540,15 @@ export function FlowVisualizationApple() {
               transition={{ delay: 0.5, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="relative overflow-hidden rounded-2xl"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
+                background: 'rgba(255, 255, 255, 0.7)',
                 backdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
+                border: '1px solid rgba(0, 0, 0, 0.06)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
               }}
             >
               <div className="p-4">
-                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <h3 className="text-lg font-semibold text-white"
+                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
+                  <h3 className="text-lg font-semibold text-gray-900"
                     style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                     Content Hub
                   </h3>
@@ -584,15 +577,15 @@ export function FlowVisualizationApple() {
               transition={{ delay: 0.6, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="relative overflow-hidden rounded-2xl"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
+                background: 'rgba(255, 255, 255, 0.7)',
                 backdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
+                border: '1px solid rgba(0, 0, 0, 0.06)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
               }}
             >
               <div className="p-4">
-                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <h3 className="text-lg font-semibold text-white"
+                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
+                  <h3 className="text-lg font-semibold text-gray-900"
                     style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                     Customer Orchestration
                   </h3>
@@ -618,15 +611,15 @@ export function FlowVisualizationApple() {
               transition={{ delay: 0.7, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="relative overflow-hidden rounded-2xl"
               style={{
-                background: 'rgba(15, 23, 42, 0.6)',
+                background: 'rgba(255, 255, 255, 0.7)',
                 backdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.04)'
+                border: '1px solid rgba(0, 0, 0, 0.06)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8)'
               }}
             >
               <div className="p-4">
-                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <h3 className="text-lg font-semibold text-white"
+                <div className="text-center pb-2 mb-3" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
+                  <h3 className="text-lg font-semibold text-gray-900"
                     style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                     Omni Activation
                   </h3>
@@ -661,13 +654,13 @@ export function FlowVisualizationApple() {
                   transition={{ duration: 0.3, ease: 'easeOut' }}
                   className="relative overflow-hidden rounded-xl p-3 cursor-pointer"
                   style={{
-                    background: 'rgba(17, 24, 39, 0.6)',
+                    background: 'rgba(255, 255, 255, 0.8)',
                     backdropFilter: 'blur(20px)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(0, 0, 0, 0.1)',
                     boxShadow: `
-                      0 4px 6px rgba(0, 0, 0, 0.1),
-                      0 10px 40px rgba(0, 0, 0, 0.2),
-                      inset 0 1px 0 rgba(255, 255, 255, 0.1)
+                      0 4px 6px rgba(0, 0, 0, 0.05),
+                      0 10px 40px rgba(0, 0, 0, 0.1),
+                      inset 0 1px 0 rgba(255, 255, 255, 0.8)
                     `
                   }}
                   onMouseEnter={() => setHoveredAgent(agent.id)}
@@ -694,11 +687,11 @@ export function FlowVisualizationApple() {
                       </motion.div>
                       
                       <div>
-                        <h2 className="text-lg font-semibold text-white"
+                        <h2 className="text-lg font-semibold text-gray-900"
                           style={{ fontFamily: 'var(--font-space-grotesk)' }}>
                           {agent.name}
                         </h2>
-                        <p className="text-xs text-gray-400"
+                        <p className="text-xs text-gray-700"
                           style={{ fontFamily: 'var(--font-inter)' }}>
                           {agent.description}
                         </p>
@@ -764,13 +757,13 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
       className={`relative h-full overflow-hidden rounded-2xl ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
         background: isHovered && !isDisabled
-          ? 'rgba(30, 41, 59, 0.95)' 
-          : 'rgba(20, 27, 45, 0.8)',
+          ? 'rgba(255, 255, 255, 0.95)' 
+          : 'rgba(255, 255, 255, 0.8)',
         backdropFilter: 'blur(16px)',
-        border: `1px solid ${isActive && !isDisabled ? agent.color.primary + '50' : 'rgba(255, 255, 255, 0.06)'}`,
+        border: `1px solid ${isActive && !isDisabled ? agent.color.primary + '50' : 'rgba(0, 0, 0, 0.06)'}`,
         boxShadow: isActive && !isDisabled
-          ? `0 0 24px ${agent.color.primary}25, 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08)`
-          : '0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.02)',
+          ? `0 0 24px ${agent.color.primary}25, 0 4px 12px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9)`
+          : '0 2px 8px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
         minHeight: '110px',
         opacity: isDisabled ? 0.5 : 1,
         filter: isDisabled ? 'grayscale(0.5)' : 'none'
@@ -779,7 +772,7 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
       {/* Sequence Badge - Top right corner with better visibility */}
       <div className="absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center z-10"
         style={{ 
-          background: `rgba(30, 30, 45, 0.9)`,
+          background: `rgba(255, 255, 255, 0.9)`,
           border: `1px solid ${agent.color.primary}40`,
           fontFamily: 'var(--font-jetbrains-mono)',
           fontSize: '11px',
@@ -825,11 +818,11 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
           </motion.div>
           
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-white leading-tight break-words"
+            <h3 className="text-sm font-semibold text-gray-900 leading-tight break-words"
               style={{ fontFamily: 'var(--font-space-grotesk)' }}>
               {agent.name}
             </h3>
-            <p className="text-xs text-gray-400 leading-relaxed break-words"
+            <p className="text-xs text-gray-700 leading-relaxed break-words"
               style={{ fontFamily: 'var(--font-inter)' }}>
               {agent.description}
             </p>
@@ -844,14 +837,14 @@ function AppleAgentCard({ agent, isActive, isHovered, onHover }: AppleAgentCardP
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="space-y-2 mt-2 pt-2 border-t border-gray-700"
+              className="space-y-2 mt-2 pt-2 border-t border-gray-300"
             >
               <div>
                 <div className="flex items-center gap-1 mb-1">
                   <Target size={12} className="text-gray-500" />
                   <span className="text-xs font-medium text-gray-500 uppercase">Objective</span>
                 </div>
-                <p className="text-xs text-gray-300">{agent.objective}</p>
+                <p className="text-xs text-gray-700">{agent.objective}</p>
               </div>
 
               <div>

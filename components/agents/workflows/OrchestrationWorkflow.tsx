@@ -395,7 +395,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
                   <XAxis 
                     type="number" 
                     domain={[0, 100]}
-                    tick={{ fill: '#9CA3AF', fontSize: 11 }}
+                    tick={{ fill: '#374151', fontWeight: '500', fontSize: 11 }}
                     axisLine={{ stroke: '#4B5563' }}
                   />
                   <YAxis 
@@ -673,6 +673,7 @@ export function OrchestrationWorkflow({ workflow, onWorkflowUpdate, brandContext
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
+      hideHeader={true}
     />
   );
 }

@@ -28,12 +28,12 @@ function ContentGenerationAgentContent() {
   return (
     <div className="min-h-screen relative overflow-hidden"
       style={{ 
-        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%)'
       }}>
       {/* Ambient background effect */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full blur-3xl animate-pulse" 
           style={{ animationDelay: '1s' }} />
       </div>
       

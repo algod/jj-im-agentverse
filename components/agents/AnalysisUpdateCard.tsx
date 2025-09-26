@@ -61,8 +61,8 @@ export function AnalysisUpdateCard({ update, moduleColor }: AnalysisUpdateCardPr
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={viz.data}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#9CA3AF' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px' }}
                 labelStyle={{ color: '#F3F4F6' }}
@@ -84,8 +84,8 @@ export function AnalysisUpdateCard({ update, moduleColor }: AnalysisUpdateCardPr
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={viz.data}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9CA3AF' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} />
+              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
               <Tooltip 
                 contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px' }}
                 labelStyle={{ color: '#F3F4F6' }}
@@ -116,8 +116,8 @@ export function AnalysisUpdateCard({ update, moduleColor }: AnalysisUpdateCardPr
           <ResponsiveContainer width="100%" height={250}>
             <RadarChart data={viz.data}>
               <PolarGrid stroke="#374151" />
-              <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 10, fill: '#9CA3AF' }} />
-              <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: '#9CA3AF' }} />
+              <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
+              <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
               <Radar 
                 name="Weight %" 
                 dataKey="weight" 

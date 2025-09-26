@@ -136,7 +136,7 @@ export function ModuleExecutorDark({ moduleData, isActive, executionSteps }: Mod
                     borderLeft: `2px solid ${
                       step.status === 'completed' ? '#4CAF50' :
                       step.status === 'running' ? '#FF9800' : 
-                      appleTheme.colors.border.default
+                      appleTheme.colors.border.light
                     }`,
                     paddingLeft: '8px',
                   }}
@@ -156,7 +156,7 @@ export function ModuleExecutorDark({ moduleData, isActive, executionSteps }: Mod
                   <span style={{ 
                     color: appleTheme.colors.text.secondary, 
                     fontSize: '11px',
-                    fontFamily: appleTheme.typography.fontFamily.mono 
+                    fontFamily: appleTheme.typography.fontFamily.body 
                   }}>
                     {step.step}
                   </span>

@@ -805,6 +805,7 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
       generateModuleResults={generateModuleResults}
       renderModuleVisualization={renderModuleVisualization}
       brandContext={brandContext}
+      hideHeader={true}
     />
   );
 }

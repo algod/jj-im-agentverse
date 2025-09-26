@@ -6,9 +6,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, Send, Bot, ArrowRight, Brain, Loader2, 
   Workflow as WorkflowIcon, CheckCircle, AlertCircle,
-  TrendingUp, Zap, Target, MessageSquare
+  TrendingUp, Zap, Target, MessageSquare, Users, FileCheck, Database,
+  HeadphonesIcon, Shield, BarChart3, Upload, Power, PowerOff
 } from 'lucide-react';
-import { appleTheme, getGlassStyles } from '@/components/design-system/AppleTheme';
+import { AgentHeader } from '@/components/ui/AgentHeader';
+import { appleTheme } from '@/components/design-system/AppleTheme';
+
+// Light theme glass styles
+const getGlassStyles = () => ({
+  background: 'rgba(255, 255, 255, 0.8)',
+  backdropFilter: 'blur(20px)',
+  border: '1px solid rgba(0, 0, 0, 0.06)',
+  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 40px rgba(0, 0, 0, 0.1)'
+});
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { WorkflowVisualization } from '@/components/WorkflowVisualization';
@@ -16,6 +26,166 @@ import { CustomerPlanningWorkflow } from '@/components/agents/CustomerPlanningWo
 import { detectWorkflow, executeWorkflowStep, Workflow } from '@/lib/workflows/customer-priority-workflow';
 import { detectMLRWorkflow } from '@/lib/workflows/mlr-accelerator-workflow';
 import { agentMappings } from '@/lib/agents/agent-module-mappings';
+
+// Agent data matching the main dashboard structure
+const agents = [
+  {
+    id: 'customer360',
+    name: 'Customer 360',
+    icon: Database,
+    description: 'Data ingestion & connectivity',
+    objective: 'Connect and ingest data from CSCAN/EDL sources',
+    color: { primary: '#06b6d4', light: '#67e8f9', dark: '#0891b2' },
+    sequence: 1,
+    section: 'data-foundation',
+    route: '/agents/customer360'
+  },
+  {
+    id: 'customer',
+    name: 'Customer Planning',
+    icon: Users,
+    description: '5-module microsegmentation',
+    objective: '4P framework: Persona, Performance, Potential, Preference',
+    color: { primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' },
+    sequence: 2,
+    section: 'customer-strategy',
+    route: '/agents/customer'
+  },
+  {
+    id: 'engagement',
+    name: 'MMx',
+    icon: TrendingUp,
+    description: 'Budget optimization',
+    objective: 'ROI maximization across channels × segments',
+    color: { primary: '#34d399', light: '#6ee7b7', dark: '#10b981' },
+    sequence: 3,
+    section: 'customer-strategy',
+    route: '/agents/engagement'
+  },
+  {
+    id: 'ce3-outputs',
+    name: 'CE3 Outputs',
+    icon: Target,
+    description: 'Quarterly recommendations',
+    objective: 'SF calls & Rep triggered email recommendations for 12K customers',
+    color: { primary: '#f59e0b', light: '#fbbf24', dark: '#d97706' },
+    sequence: 4,
+    section: 'customer-strategy',
+    route: '/agents/ce3-outputs'
+  },
+  {
+    id: 'guardrails',
+    name: 'Guardrails',
+    icon: Shield,
+    description: '4C compliance controls',
+    objective: 'Channel × Content guardrails at HCP level across 9 channels',
+    color: { primary: '#ef4444', light: '#f87171', dark: '#dc2626' },
+    sequence: 5,
+    section: 'customer-strategy',
+    route: '/agents/guardrails'
+  },
+  {
+    id: 'content-planning',
+    name: 'Content Planning',
+    icon: FileCheck,
+    description: 'Content intelligence',
+    objective: 'Gap analysis and inventory management',
+    color: { primary: '#a78bfa', light: '#c4b5fd', dark: '#9333ea' },
+    sequence: 6,
+    section: 'content-supply',
+    route: '/agents/content-planning'
+  },
+  {
+    id: 'content-generation',
+    name: 'Content Generation',
+    icon: Sparkles,
+    description: 'Asset creation & variants',
+    objective: 'AI-powered content creation',
+    color: { primary: '#818cf8', light: '#a5b4fc', dark: '#6366f1' },
+    sequence: 7,
+    section: 'content-supply',
+    route: '/agents/content-generation',
+    disabled: true
+  },
+  {
+    id: 'mlr-accelerator',
+    name: 'Content Approval',
+    icon: CheckCircle,
+    description: 'MLR review',
+    objective: 'Automated compliance and approval',
+    color: { primary: '#34d399', light: '#6ee7b7', dark: '#10b981' },
+    sequence: 8,
+    section: 'content-supply',
+    route: '/agents/mlr-accelerator'
+  },
+  {
+    id: 'suggestions',
+    name: 'Field Suggestions',
+    icon: Target,
+    description: 'HQ-designed triggers',
+    objective: '7 trigger types with prioritization',
+    color: { primary: '#fbbf24', light: '#fcd34d', dark: '#f59e0b' },
+    sequence: 9,
+    section: 'customer-orchestration',
+    route: '/agents/suggestions'
+  },
+  {
+    id: 'orchestration',
+    name: 'Omni Orchestration',
+    icon: Brain,
+    description: 'Journey optimization',
+    objective: 'AI-powered engagement sequences',
+    color: { primary: '#f472b6', light: '#f9a8d4', dark: '#ec4899' },
+    sequence: 10,
+    section: 'customer-orchestration',
+    route: '/agents/orchestration'
+  },
+  {
+    id: 'content-hyperpersonalization',
+    name: 'Content Hyperpersonalization',
+    icon: Sparkles,
+    description: 'AI-driven content personalization',
+    objective: 'Hyper-personalized content delivery at scale',
+    color: { primary: '#8b5cf6', light: '#a78bfa', dark: '#7c3aed' },
+    sequence: 11,
+    section: 'customer-orchestration',
+    route: '/agents/content-hyperpersonalization'
+  },
+  {
+    id: 'activation',
+    name: 'Digital Activation',
+    icon: Zap,
+    description: 'Vendor integration',
+    objective: 'Executes campaigns via partners',
+    color: { primary: '#14b8a6', light: '#5eead4', dark: '#0d9488' },
+    sequence: 12,
+    section: 'omni-activation',
+    route: '/agents/activation'
+  },
+  {
+    id: 'copilot',
+    name: 'Field Copilot',
+    icon: HeadphonesIcon,
+    description: 'Rep AI assistant',
+    objective: 'Pre-call planning & coaching',
+    color: { primary: '#66bb6a', light: '#81c784', dark: '#4caf50' },
+    sequence: 13,
+    section: 'omni-activation',
+    route: '/agents/copilot',
+    disabled: true
+  },
+  {
+    id: 'measurement',
+    name: 'Measurement & Insights',
+    icon: BarChart3,
+    description: 'Funnel analytics, OMEGA, and Optimization',
+    objective: 'Marketing funnel effectiveness & customer progression analysis',
+    color: { primary: '#f97316', light: '#fb923c', dark: '#ea580c' },
+    sequence: 14,
+    section: 'measurement',
+    route: '/agents/measurement'
+  }
+];
 
 interface Message {
   id: string;
@@ -79,6 +249,23 @@ export default function OmniAgent() {
   const [currentIntent, setCurrentIntent] = useState<IntentDetectionResult | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  
+  // Agent activation state
+  const [agentStatus, setAgentStatus] = useState<Record<string, boolean>>(() => {
+    const initialStatus: Record<string, boolean> = {};
+    agents.forEach(agent => {
+      // Default: Field Copilot and Content Generation are disabled, others enabled
+      initialStatus[agent.id] = !agent.disabled;
+    });
+    return initialStatus;
+  });
+
+  const toggleAgentStatus = (agentId: string) => {
+    setAgentStatus(prev => ({
+      ...prev,
+      [agentId]: !prev[agentId]
+    }));
+  };
 
   // Real-time intent detection as user types
   useEffect(() => {
@@ -301,62 +488,18 @@ export default function OmniAgent() {
     <DarkThemeWrapper>
     <div className="min-h-screen relative overflow-hidden"
       style={{ 
-        background: 'linear-gradient(180deg, #000000 0%, #0a0f1c 50%, #111827 100%)'
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%)'
       }}>
       
       {/* Ambient background effects */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full blur-3xl animate-pulse" 
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full blur-3xl animate-pulse" 
           style={{ animationDelay: '1s' }} />
       </div>
       
-      {/* Header */}
-      <div className="relative z-10 border-b" style={{ borderColor: appleTheme.colors.border.default }}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center"
-                style={{ 
-                  background: 'linear-gradient(135deg, #6B46C1, #9F7AEA)',
-                  boxShadow: '0 4px 12px rgba(107, 70, 193, 0.3)'
-                }}>
-                <Sparkles className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: appleTheme.colors.text.primary }}>
-                  Omni Agent
-                  <span className="text-xs px-2 py-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white">
-                    Master Orchestrator
-                  </span>
-                </h1>
-                <p className="text-sm" style={{ color: appleTheme.colors.text.muted }}>
-                  Intelligent routing to agentic workflows based on your business needs
-                </p>
-              </div>
-            </div>
-            <Link href="/">
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                style={{
-                  ...getGlassStyles(),
-                  color: appleTheme.colors.text.primary
-                }}
-                onMouseEnter={(e) => {
-                  Object.assign(e.currentTarget.style, getGlassStyles(true));
-                }}
-                onMouseLeave={(e) => {
-                  Object.assign(e.currentTarget.style, getGlassStyles(false));
-                }}
-              >
-                Back to Dashboard
-              </motion.button>
-            </Link>
-          </div>
-        </div>
-      </div>
+      {/* Agent Header */}
+      <AgentHeader agentName="Omni Agent" agentIcon={Sparkles} agentColor="#6366f1" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
         
@@ -481,7 +624,7 @@ export default function OmniAgent() {
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     className="border-t border-b overflow-hidden"
-                    style={{ borderColor: appleTheme.colors.border.default }}
+                    style={{ borderColor: appleTheme.colors.border.light }}
                   >
                     <div className="p-3" style={{ background: 'linear-gradient(to right, rgba(107, 70, 193, 0.1), rgba(159, 122, 234, 0.1))' }}>
                       <div className="flex items-center justify-between">
@@ -538,7 +681,7 @@ export default function OmniAgent() {
                       className="absolute bottom-full left-0 right-0 mb-2 rounded-lg shadow-lg border"
                       style={{ 
                         ...getGlassStyles(),
-                        borderColor: appleTheme.colors.border.default
+                        borderColor: appleTheme.colors.border.light
                       }}
                     >
                       <div className="p-2">
@@ -569,7 +712,7 @@ export default function OmniAgent() {
                   )}
                 </AnimatePresence>
 
-                <div className="border-t p-4" style={{ borderColor: appleTheme.colors.border.default }}>
+                <div className="border-t p-4" style={{ borderColor: appleTheme.colors.border.light }}>
                   <div className="flex gap-3">
                     <div className="flex-1 relative">
                       <input
@@ -580,7 +723,7 @@ export default function OmniAgent() {
                         placeholder="Ask about any agent or module... (e.g., 'review content approval summary')"
                         className="w-full px-4 py-3 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-purple-500"
                         style={{
-                          borderColor: appleTheme.colors.border.default,
+                          borderColor: appleTheme.colors.border.light,
                           backgroundColor: appleTheme.colors.background.secondary,
                           color: appleTheme.colors.text.primary,
                           backdropFilter: 'blur(10px)'
@@ -659,6 +802,40 @@ export default function OmniAgent() {
               </div>
             </motion.div>
 
+            {/* Workflow Sequence */}
+            <div className="rounded-xl p-6"
+              style={{ ...getGlassStyles() }}>
+              <h3 className="text-lg font-bold mb-4" style={{ color: appleTheme.colors.text.primary }}>
+                Agent Workflow Sequence
+              </h3>
+              
+              <div className="space-y-4">
+                {/* Workflow Flow Visualization */}
+                <div className="flex flex-wrap items-center gap-2 mb-4">
+                  {agents.slice(0, 6).map((agent, index) => (
+                    <div key={agent.id} className="flex items-center">
+                      <div 
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
+                        style={{ 
+                          backgroundColor: agentStatus[agent.id] ? agent.color.primary : '#6b7280',
+                          color: 'white'
+                        }}
+                      >
+                        {agent.sequence}
+                      </div>
+                      {index < 5 && (
+                        <ArrowRight size={12} className="text-gray-500 mx-1" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+                
+                <div className="text-xs text-gray-400 mb-4">
+                  Data Foundation → Customer Strategy → Content Hub → Orchestration → Activation → Measurement
+                </div>
+              </div>
+            </div>
+
             {/* Available Agents */}
             <div className="rounded-xl p-6"
               style={{ ...getGlassStyles() }}>
@@ -666,52 +843,92 @@ export default function OmniAgent() {
                 Available Agents
               </h3>
               
-              <div className="space-y-3 max-h-[300px] overflow-y-auto">
-                {agentMappings.map((agent) => (
-                  <motion.div
-                    key={agent.id}
-                    animate={{
-                      scale: activeRoute === agent.id ? 1.05 : 1,
-                      opacity: activeRoute === agent.id ? 1 : (activeRoute ? 0.5 : 1)
-                    }}
-                    className="rounded-lg p-3 border transition-all"
-                    style={{
-                      borderColor: activeRoute === agent.id 
-                        ? agent.color.primary 
-                        : appleTheme.colors.border.default,
-                      backgroundColor: activeRoute === agent.id 
-                        ? `${agent.color.primary}20` 
-                        : 'transparent'
-                    }}
-                  >
-                    <Link href={agent.route}>
-                      <div className="flex items-center gap-3 cursor-pointer">
-                        <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-                          style={{ 
-                            background: `linear-gradient(135deg, ${agent.color.primary}, ${agent.color.light})`
-                          }}>
-                          <Brain className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium text-sm" style={{ color: appleTheme.colors.text.primary }}>
-                            {agent.name}
-                          </p>
-                          <p className="text-xs" style={{ color: appleTheme.colors.text.muted }}>
-                            {agent.modules.length} modules available
-                          </p>
-                        </div>
-                        {activeRoute === agent.id && (
-                          <motion.div
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                          >
-                            <Loader2 size={16} style={{ color: agent.color.primary }} />
-                          </motion.div>
+              <div className="space-y-3 max-h-[500px] overflow-y-auto">
+                {agents.map((agent) => {
+                  const isActive = agentStatus[agent.id];
+                  const isRouteActive = activeRoute === agent.id;
+                  
+                  return (
+                    <motion.div
+                      key={agent.id}
+                      animate={{
+                        scale: isRouteActive ? 1.05 : 1,
+                        opacity: isRouteActive ? 1 : (activeRoute && !isRouteActive ? 0.5 : 1)
+                      }}
+                      className="rounded-lg p-3 border transition-all"
+                      style={{
+                        borderColor: isRouteActive 
+                          ? agent.color.primary 
+                          : appleTheme.colors.border.light,
+                        backgroundColor: isRouteActive 
+                          ? `${agent.color.primary}20` 
+                          : 'transparent',
+                        opacity: !isActive ? 0.6 : 1
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Activation Toggle */}
+                        <button
+                          onClick={() => toggleAgentStatus(agent.id)}
+                          className="flex items-center justify-center w-6 h-6 rounded-full transition-all"
+                          style={{
+                            backgroundColor: isActive ? agent.color.primary : '#6b7280'
+                          }}
+                        >
+                          {isActive ? (
+                            <Power className="w-3 h-3 text-white" />
+                          ) : (
+                            <PowerOff className="w-3 h-3 text-white" />
+                          )}
+                        </button>
+                        
+                        {/* Agent Link */}
+                        {isActive ? (
+                          <Link href={agent.route || `/agents/${agent.id}`} className="flex-1">
+                            <div className="flex items-center gap-3 cursor-pointer">
+                              <div className="w-8 h-8 rounded-lg flex items-center justify-center"
+                                style={{ 
+                                  background: `linear-gradient(135deg, ${agent.color.primary}, ${agent.color.dark})`
+                                }}>
+                                <agent.icon className="w-4 h-4 text-white" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="font-medium text-sm" style={{ color: appleTheme.colors.text.primary }}>
+                                  {agent.name}
+                                </p>
+                                <p className="text-xs" style={{ color: appleTheme.colors.text.muted }}>
+                                  {agent.description} • Stage {agent.sequence}
+                                </p>
+                              </div>
+                              {isRouteActive && (
+                                <motion.div
+                                  animate={{ rotate: 360 }}
+                                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                                >
+                                  <Loader2 size={16} style={{ color: agent.color.primary }} />
+                                </motion.div>
+                              )}
+                            </div>
+                          </Link>
+                        ) : (
+                          <div className="flex-1 flex items-center gap-3 opacity-50">
+                            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-600">
+                              <agent.icon className="w-4 h-4 text-gray-300" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-medium text-sm text-gray-500">
+                                {agent.name}
+                              </p>
+                              <p className="text-xs text-gray-600">
+                                {agent.description} • Stage {agent.sequence} • Deactivated
+                              </p>
+                            </div>
+                          </div>
                         )}
                       </div>
-                    </Link>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
 

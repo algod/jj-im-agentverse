@@ -72,8 +72,8 @@ function renderZaidynData(content: string): React.ReactNode {
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={data.data}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#D1D5DB' }} />
-                <YAxis tick={{ fontSize: 10, fill: '#D1D5DB' }} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
+                <YAxis tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
                 <Tooltip contentStyle={{ backgroundColor: '#1a1a1a', border: 'none' }} />
                 <Bar dataKey={data.dataKey} fill="#F59E0B" />
               </BarChart>
@@ -217,6 +217,16 @@ export function ModuleChatInterfaceDark({
         "What are the top improvement areas?",
         "Compare monthly completion trends"
       ],
+      attribution: [
+        "What is the impact of detailing for champions?",
+        "What are the sales in absence of promotion?",
+        "Show ROI comparison across all channels"
+      ],
+      response: [
+        "Show response curves by channel",
+        "What is the optimal spend level for samples?",
+        "Compare channel saturation points"
+      ],
       configuration: [
         "How should I adjust trigger sensitivity?",
         "Show current prioritization weights",
@@ -240,6 +250,37 @@ export function ModuleChatInterfaceDark({
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsTyping(true);
+
+    // Check for budget optimization specific queries with custom handler
+    if (moduleId === 'budgetOptimization' && workflowContext?.handleBudgetOptimizationChat) {
+      try {
+        const response = workflowContext.handleBudgetOptimizationChat(query);
+        
+        const botMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: response.message,
+          timestamp: new Date(),
+        };
+
+        setMessages(prev => [...prev, botMessage]);
+        setIsTyping(false);
+        
+        // If successful update, trigger parameter update to refresh the UI
+        if (response.type === 'success') {
+          onParameterUpdate({ 
+            type: 'budget_update',
+            query,
+            updatedData: workflowContext.mROIData
+          });
+        }
+        
+        return;
+      } catch (error) {
+        console.error('Custom budget handler error:', error);
+        // Fall through to regular API call if custom handler fails
+      }
+    }
 
     try {
       // Prepare context data for the API
@@ -662,7 +703,7 @@ export function ModuleChatInterfaceDark({
                     ? 'linear-gradient(135deg, #6B46C1, #9F7AEA)'
                     : appleTheme.colors.background.glass,
                   backdropFilter: message.role === 'assistant' ? 'blur(10px)' : 'none',
-                  border: message.role === 'assistant' ? `1px solid ${appleTheme.colors.border.default}` : 'none',
+                  border: message.role === 'assistant' ? `1px solid ${appleTheme.colors.border.light}` : 'none',
                 }}
               >
                 {message.role === 'assistant' ? (
@@ -704,7 +745,7 @@ export function ModuleChatInterfaceDark({
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
                   style={{ 
                     background: appleTheme.colors.background.secondary,
-                    border: `1px solid ${appleTheme.colors.border.default}`,
+                    border: `1px solid ${appleTheme.colors.border.light}`,
                   }}>
                   <User size={16} style={{ color: appleTheme.colors.text.primary }} />
                 </div>
@@ -732,7 +773,7 @@ export function ModuleChatInterfaceDark({
                 style={{
                   background: appleTheme.colors.background.glass,
                   backdropFilter: 'blur(10px)',
-                  border: `1px solid ${appleTheme.colors.border.default}`,
+                  border: `1px solid ${appleTheme.colors.border.light}`,
                 }}>
                 <div className="flex gap-1">
                   <motion.span
@@ -763,7 +804,7 @@ export function ModuleChatInterfaceDark({
       </div>
 
       {/* Input Area */}
-      <div className="p-3 border-t" style={{ borderColor: appleTheme.colors.border.default }}>
+      <div className="p-3 border-t" style={{ borderColor: appleTheme.colors.border.light }}>
         {/* Suggested Questions */}
         {sampleQuestions.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
@@ -787,7 +828,7 @@ export function ModuleChatInterfaceDark({
                 }}
                 className="px-3 py-1.5 text-xs rounded-full transition-all"
                 style={{
-                  border: `1px solid ${appleTheme.colors.border.default}`,
+                  border: `1px solid ${appleTheme.colors.border.light}`,
                   backgroundColor: appleTheme.colors.background.tertiary,
                   color: appleTheme.colors.text.secondary
                 }}
@@ -807,16 +848,16 @@ export function ModuleChatInterfaceDark({
             className="flex-1 px-4 py-2 rounded-lg text-sm"
             style={{
               background: appleTheme.colors.background.secondary,
-              border: `1px solid ${appleTheme.colors.border.default}`,
+              border: `1px solid ${appleTheme.colors.border.light}`,
               color: appleTheme.colors.text.primary,
               outline: 'none',
             }}
             onFocus={(e) => {
-              e.currentTarget.style.border = `1px solid ${appleTheme.colors.border.hover}`;
+              e.currentTarget.style.border = `1px solid ${appleTheme.colors.border.medium}`;
               e.currentTarget.style.boxShadow = `0 0 0 3px rgba(107, 70, 193, 0.1)`;
             }}
             onBlur={(e) => {
-              e.currentTarget.style.border = `1px solid ${appleTheme.colors.border.default}`;
+              e.currentTarget.style.border = `1px solid ${appleTheme.colors.border.light}`;
               e.currentTarget.style.boxShadow = 'none';
             }}
           />

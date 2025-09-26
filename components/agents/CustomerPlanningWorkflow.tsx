@@ -1586,11 +1586,11 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     percentOfTotal: Math.round((seg.count / (results.totalHCPs || 2847)) * 100)
                   }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="segment" tick={{ fontSize: 11, fill: '#D1D5DB' }} angle={-20} textAnchor="end" height={60} />
-                    <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                    <XAxis dataKey="segment" tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} angle={-20} textAnchor="end" height={60} />
+                    <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
-                      labelStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(255, 255, 255, 0.95)', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                      labelStyle={{ color: '#374151', fontWeight: '500' }}
                       formatter={(value: any, name: any) => {
                         if (name === 'count') return [`${value} HCPs`, 'Count'];
                         if (name === 'avgScore') return [`${value}%`, 'Avg Score'];
@@ -1646,8 +1646,8 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     };
                   })}>
                   <PolarGrid stroke="#374151" />
-                  <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 10, fill: '#D1D5DB' }} />
-                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: '#9CA3AF' }} />
+                  <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
+                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: '#374151', fontWeight: '500' }} />
                   <Radar 
                     name="Avg Performance" 
                     dataKey="score" 
@@ -1656,8 +1656,8 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     fillOpacity={0.3}
                   />
                   <Tooltip 
-                    contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
-                    labelStyle={{ color: '#fff' }}
+                    contentStyle={{ backgroundColor: 'rgba(255, 255, 255, 0.95)', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                    labelStyle={{ color: '#374151', fontWeight: '500' }}
                     formatter={(value: any, name: any, props: any) => [
                       `${value}%`,
                       props.payload.fullName || name
@@ -1677,11 +1677,11 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                 <ResponsiveContainer width="100%" height={160}>
                   <LineChart data={results.trend_data}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#D1D5DB' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
-                      labelStyle={{ color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(255, 255, 255, 0.95)', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                      labelStyle={{ color: '#374151', fontWeight: '500' }}
                       formatter={(value: any, name: any) => {
                         const displayName = name === 'product_rx_volume' ? 'Product Rx Volume' :
                                           name === 'market_rx_volume' ? 'Market Rx Volume' :
@@ -2410,12 +2410,12 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis 
                       dataKey="name" 
-                      tick={{ fontSize: 11, fill: '#D1D5DB' }}
+                      tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }}
                       angle={-20}
                       textAnchor="end"
                       height={60}
                     />
-                    <YAxis tick={{ fontSize: 11, fill: '#D1D5DB' }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#374151', fontWeight: '500' }} />
                     <Tooltip 
                       contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px' }}
                       labelStyle={{ color: '#fff' }}
@@ -2465,7 +2465,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
       <AgentWorkflowLayout
         workflow={currentWorkflow}
         onWorkflowUpdate={updateWorkflow}
-        agentName="Customer Planning Agent"
+        agentName="Customer Planning"
         agentIcon={Users}
         agentColor={{ primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' }}
         moduleConfigs={moduleConfigs}
@@ -2473,6 +2473,7 @@ export function CustomerPlanningWorkflow({ workflow, onWorkflowUpdate, brandCont
         renderModuleVisualization={renderModuleVisualization}
         generateModuleResults={generateModuleResults}
         onGeminiModification={applyBackendModification}
+        hideHeader={true}
       />
     </>
   );

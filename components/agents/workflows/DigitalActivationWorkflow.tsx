@@ -93,13 +93,14 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
         ]
       },
       translation: {
-        formats_created: 5,
+        formats_created: 6,
         vendor_formats: [
-          { vendor: 'Salesforce', format: 'JSON API', records: 250, status: 'Ready' },
-          { vendor: 'Adobe', format: 'XML Batch', records: 180, status: 'Ready' },
-          { vendor: 'HubSpot', format: 'CSV Import', records: 120, status: 'Ready' },
-          { vendor: 'Marketo', format: 'REST API', records: 95, status: 'Ready' },
-          { vendor: 'Custom Email', format: 'SMTP', records: 75, status: 'Ready' }
+          { vendor: 'Salesforce HQ Email', format: 'JSON API', records: 250, status: 'Ready' },
+          { vendor: 'Medscape', format: 'XML Batch', records: 180, status: 'Ready' },
+          { vendor: 'Doximity', format: 'CSV Import', records: 120, status: 'Ready' },
+          { vendor: 'Haymarket', format: 'REST API', records: 95, status: 'Ready' },
+          { vendor: 'Pulsepoint', format: 'SMTP', records: 75, status: 'Ready' },
+          { vendor: 'Veeva', format: 'API', records: 65, status: 'Ready' }
         ],
         translation_metrics: {
           success_rate: 98.5,
@@ -108,11 +109,12 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
           data_transformed: '423 NBAs → 720 Actions'
         },
         payload_sizes: [
-          { vendor: 'Salesforce', size: 2.4, unit: 'MB' },
-          { vendor: 'Adobe', size: 1.8, unit: 'MB' },
-          { vendor: 'HubSpot', size: 1.2, unit: 'MB' },
-          { vendor: 'Marketo', size: 0.9, unit: 'MB' },
-          { vendor: 'Custom Email', size: 0.6, unit: 'MB' }
+          { vendor: 'Salesforce HQ Email', size: 2.4, unit: 'MB' },
+          { vendor: 'Medscape', size: 1.8, unit: 'MB' },
+          { vendor: 'Doximity', size: 1.2, unit: 'MB' },
+          { vendor: 'Haymarket', size: 0.9, unit: 'MB' },
+          { vendor: 'Pulsepoint', size: 0.6, unit: 'MB' },
+          { vendor: 'Veeva', size: 0.5, unit: 'MB' }
         ]
       },
       validation: {
@@ -139,11 +141,12 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
       },
       routing: {
         vendor_distribution: [
-          { vendor: 'Salesforce', campaigns: 12, percentage: 28 },
-          { vendor: 'Adobe', campaigns: 10, percentage: 24 },
-          { vendor: 'HubSpot', campaigns: 8, percentage: 19 },
-          { vendor: 'Marketo', campaigns: 7, percentage: 17 },
-          { vendor: 'Custom Email', campaigns: 5, percentage: 12 }
+          { vendor: 'Salesforce HQ Email', campaigns: 12, percentage: 22 },
+          { vendor: 'Medscape', campaigns: 10, percentage: 20 },
+          { vendor: 'Doximity', campaigns: 8, percentage: 18 },
+          { vendor: 'Haymarket', campaigns: 7, percentage: 16 },
+          { vendor: 'Pulsepoint', campaigns: 6, percentage: 12 },
+          { vendor: 'Veeva', campaigns: 5, percentage: 12 }
         ],
         load_balancing: {
           strategy: 'Performance-Based',
@@ -152,11 +155,12 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
           throughput: '850 req/min'
         },
         api_performance: [
-          { vendor: 'Salesforce', success: 98, latency: 0.8 },
-          { vendor: 'Adobe', success: 97, latency: 1.1 },
-          { vendor: 'HubSpot', success: 99, latency: 0.6 },
-          { vendor: 'Marketo', success: 96, latency: 1.4 },
-          { vendor: 'Custom Email', success: 95, latency: 1.8 }
+          { vendor: 'Salesforce HQ Email', success: 98, latency: 0.8 },
+          { vendor: 'Medscape', success: 97, latency: 1.1 },
+          { vendor: 'Doximity', success: 99, latency: 0.6 },
+          { vendor: 'Haymarket', success: 96, latency: 1.4 },
+          { vendor: 'Pulsepoint', success: 95, latency: 1.8 },
+          { vendor: 'Veeva', success: 94, latency: 1.2 }
         ],
         execution_timeline: [
           { hour: '1', executed: 85 },
@@ -180,11 +184,12 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
           { metric: 'Error Rate', value: 1.7, target: 2, unit: '%' }
         ],
         vendor_health: [
-          { vendor: 'Salesforce', status: 'Healthy', uptime: 99.9 },
-          { vendor: 'Adobe', status: 'Healthy', uptime: 99.5 },
-          { vendor: 'HubSpot', status: 'Healthy', uptime: 99.8 },
-          { vendor: 'Marketo', status: 'Warning', uptime: 98.2 },
-          { vendor: 'Custom Email', status: 'Healthy', uptime: 99.1 }
+          { vendor: 'Salesforce HQ Email', status: 'Healthy', uptime: 99.9 },
+          { vendor: 'Medscape', status: 'Healthy', uptime: 99.5 },
+          { vendor: 'Doximity', status: 'Healthy', uptime: 99.8 },
+          { vendor: 'Haymarket', status: 'Warning', uptime: 98.2 },
+          { vendor: 'Pulsepoint', status: 'Healthy', uptime: 99.1 },
+          { vendor: 'Veeva', status: 'Healthy', uptime: 99.6 }
         ],
         notifications_sent: {
           success: 42,
@@ -589,6 +594,7 @@ export function DigitalActivationWorkflow({ workflow, onWorkflowUpdate, brandCon
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
+      hideHeader={true}
     />
   );
 }

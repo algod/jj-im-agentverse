@@ -150,7 +150,7 @@ export function BudgetOptimizationChart({ channels, scenarios }: BudgetOptimizat
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, value }) => `${name}: $${value?.toFixed(1) || 0}M`}
+                label={({ name, value }: any) => `${name}: $${(value as number)?.toFixed(1) || 0}M`}
                 outerRadius={100}
                 fill="#8884d8"
                 dataKey="value"

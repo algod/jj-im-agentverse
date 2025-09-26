@@ -84,7 +84,7 @@ export function AgentReasoningPanelDark({ reasoningSteps, isActive }: AgentReaso
                       : isCurrentStep 
                       ? appleTheme.colors.text.secondary 
                       : appleTheme.colors.text.muted,
-                    fontFamily: appleTheme.typography.fontFamily.mono,
+                    fontFamily: appleTheme.typography.fontFamily.body,
                     fontSize: '12px',
                     lineHeight: '1.5',
                   }}
@@ -109,7 +109,7 @@ export function AgentReasoningPanelDark({ reasoningSteps, isActive }: AgentReaso
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             className="mt-3 pt-3 border-t flex items-center gap-2"
-            style={{ borderColor: appleTheme.colors.border.default }}
+            style={{ borderColor: appleTheme.colors.border.light }}
           >
             <Brain size={16} style={{ color: '#9F7AEA' }} />
             <span style={{ 

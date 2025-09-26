@@ -170,10 +170,11 @@ export function MeasurementWorkflow({
     <AgentWorkflowLayout
       workflow={workflow}
       onWorkflowUpdate={onWorkflowUpdate}
-      agentName="Performance Measurement"
+      agentName="Measurement & Insights"
       agentIcon={BarChart3}
       agentColor={{ primary: '#f97316', light: '#fb923c', dark: '#ea580c' }}
       moduleConfigs={moduleConfigs}
+      hideHeader={true}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
     />

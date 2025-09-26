@@ -46,6 +46,7 @@ interface AgentWorkflowLayoutDarkProps {
   generateModuleResults?: (moduleId: string) => any;
   onGeminiModification?: (intent: any) => void;
   customWorkflowContext?: any; // Allow custom workflow context for specific agents
+  hideHeader?: boolean; // Hide the header when used within a page that already has AgentHeader
 }
 
 export function AgentWorkflowLayoutDark({ 
@@ -59,7 +60,8 @@ export function AgentWorkflowLayoutDark({
   renderModuleVisualization,
   generateModuleResults,
   onGeminiModification,
-  customWorkflowContext
+  customWorkflowContext,
+  hideHeader = false
 }: AgentWorkflowLayoutDarkProps) {
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [showReasoningPanel, setShowReasoningPanel] = useState(true);
@@ -226,15 +228,9 @@ export function AgentWorkflowLayoutDark({
     }
   };
 
-  return (
-    <AppleLayout
-      title={agentName}
-      subtitle="AI-Powered Workflow Automation"
-      icon={AgentIcon}
-      showBackButton={true}
-    >
-      {/* Unified Container for Alignment */}
-      <div className="w-full space-y-6">
+  // Content component that can be used with or without header
+  const content = (
+    <div className="w-full space-y-6">
         {/* Progress Bar */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -251,7 +247,7 @@ export function AgentWorkflowLayoutDark({
                 </span>
               </div>
               <div className="w-full h-2 rounded-full overflow-hidden"
-                style={{ backgroundColor: appleTheme.colors.border.default }}>
+                style={{ backgroundColor: appleTheme.colors.border.light }}>
                 <motion.div
                   className="h-full rounded-full"
                   style={{ background: `linear-gradient(90deg, ${agentColor.primary}, ${agentColor.light})` }}
@@ -299,7 +295,7 @@ export function AgentWorkflowLayoutDark({
                           : isCompleted
                           ? appleTheme.colors.background.secondary
                           : 'transparent',
-                        border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.default}`,
+                        border: `1px solid ${isActive ? moduleConfig.color.primary : appleTheme.colors.border.light}`,
                         cursor: 'pointer',
                         opacity: isPending ? 0.7 : 1,
                       }}
@@ -546,6 +542,17 @@ export function AgentWorkflowLayoutDark({
         </motion.div>
       </div>
       </div>
+  );
+
+  // Return with or without header based on hideHeader prop
+  return hideHeader ? content : (
+    <AppleLayout
+      title={agentName}
+      subtitle="AI-Powered Workflow Automation"
+      icon={AgentIcon}
+      showBackButton={true}
+    >
+      {content}
     </AppleLayout>
   );
 }

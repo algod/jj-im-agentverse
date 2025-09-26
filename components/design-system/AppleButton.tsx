@@ -42,7 +42,7 @@ export function AppleButton({
     ghost: {
       background: 'transparent',
       color: appleTheme.colors.text.secondary,
-      border: `1px solid ${appleTheme.colors.border.default}`,
+      border: `1px solid ${appleTheme.colors.border.light}`,
     },
   };
 
@@ -61,7 +61,7 @@ export function AppleButton({
         ...variantStyles[variant],
         borderRadius: appleTheme.borderRadius.lg,
         fontFamily: appleTheme.typography.fontFamily.body,
-        transition: appleTheme.transitions.normal,
+        transition: appleTheme.transitions.default,
       }}
       {...motionProps}
     >

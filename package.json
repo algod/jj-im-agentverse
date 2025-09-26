@@ -1,9 +1,9 @@
 {
-  "name": "cx-agentverse",
+  "name": "bms-cx-agentverse-v2",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
@@ -41,6 +41,7 @@
     "recharts": "^3.1.2",
     "tailwind-merge": "^3.3.1",
     "uuid": "^11.1.0",
+    "xlsx": "^0.18.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

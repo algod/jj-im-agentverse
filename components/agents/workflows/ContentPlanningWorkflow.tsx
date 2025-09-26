@@ -705,9 +705,9 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
                       textAnchor="end" 
                       height={80}
                       interval={0}
-                      tick={{ fill: '#9CA3AF', fontSize: 10 }}
+                      tick={{ fill: '#374151', fontWeight: '500', fontSize: 10 }}
                     />
-                    <YAxis tick={{ fill: '#9CA3AF' }} />
+                    <YAxis tick={{ fill: '#374151', fontWeight: '500' }} />
                     <Tooltip 
                       contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151' }}
                       labelStyle={{ color: '#D1D5DB' }}
@@ -1250,6 +1250,7 @@ export function ContentPlanningWorkflow({ workflow, onWorkflowUpdate, brandConte
       brandContext={brandContext}
       renderModuleVisualization={renderModuleVisualization}
       generateModuleResults={generateModuleResults}
+      hideHeader={true}
     />
   );
 }
