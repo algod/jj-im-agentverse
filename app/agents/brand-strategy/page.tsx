@@ -380,7 +380,7 @@ export default function BrandStrategyPage() {
                         </div>
                       )}
                       
-                      "{question}"
+                      &quot;{question}&quot;
                       
                       {/* Loading text */}
                       {isLoading && (
