@@ -279,7 +279,7 @@ export default function BrandStrategyPage() {
                     }}
                     className="text-left p-2 text-xs text-gray-700 bg-gray-50 hover:bg-blue-50 hover:text-blue-700 rounded-lg border border-gray-200 hover:border-blue-300 transition-all duration-200"
                   >
-                    "{question}"
+                    &quot;{question}&quot;
                   </button>
                 ))}
               </div>
