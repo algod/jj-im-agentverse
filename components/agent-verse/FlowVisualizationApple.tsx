@@ -166,7 +166,7 @@ const agents = [
     icon: Brain,
     description: 'AI-Powered Digital Twin Strategy Team',
     objective: 'Multi-agent collaboration for brand strategy and marketing intelligence',
-    toolkit: ['Competitive Intelligence', 'Market Research', 'Campaign Strategy', 'Regulatory Compliance', 'Clinical Insights', 'Analytics', 'Rep Notes', 'Trend Analysis', 'Strategic Orchestration'],
+    toolkit: ['Competitive Intelligence Agent', 'Market Research Agent', 'Marketing Strategist Agent', 'Regulatory & Compliance Agent', 'Clinical Insights Agent', 'Analytics Agent', 'Rep Note Synthesizer Agent', 'Trend Analysis Agent', 'Strategic Orchestration Agent'],
     outputs: 'Comprehensive brand strategy recommendations',
     color: { primary: '#1f2937', light: '#374151', dark: '#111827' },
     sequence: 14,
@@ -574,49 +574,49 @@ export function FlowVisualizationApple() {
                   <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center mb-1">
                     <Target className="w-4 h-4 text-red-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">CI Agent</span>
+                  <span className="text-xs text-gray-700 text-center">Competitive Intelligence</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center mb-1">
                     <BarChart3 className="w-4 h-4 text-blue-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Analytics</span>
+                  <span className="text-xs text-gray-700 text-center">Analytics Agent</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-yellow-500/20 flex items-center justify-center mb-1">
                     <Lightbulb className="w-4 h-4 text-yellow-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Marketing</span>
+                  <span className="text-xs text-gray-700 text-center">Marketing Strategist</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center mb-1">
                     <Search className="w-4 h-4 text-purple-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Research</span>
+                  <span className="text-xs text-gray-700 text-center">Market Researcher</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center mb-1">
                     <FileText className="w-4 h-4 text-green-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Rep Notes</span>
+                  <span className="text-xs text-gray-700 text-center">Rep Note Synthesizer</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-gray-600/20 flex items-center justify-center mb-1">
                     <Shield className="w-4 h-4 text-gray-600" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Regulatory</span>
+                  <span className="text-xs text-gray-700 text-center">Regulatory & Compliance</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-1">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Clinical</span>
+                  <span className="text-xs text-gray-700 text-center">Clinical Insights</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center mb-1">
                     <TrendingUp className="w-4 h-4 text-violet-500" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Trend Scout</span>
+                  <span className="text-xs text-gray-700 text-center">Trend Analysis</span>
                 </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
                   <div className="w-8 h-8 rounded-lg bg-gray-700/20 flex items-center justify-center mb-1">

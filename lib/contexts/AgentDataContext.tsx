@@ -107,6 +107,9 @@ interface AgentDataContextType {
   addDataFlowEvent: (event: Omit<DataFlowEvent, 'id' | 'timestamp'>) => void;
   clearDataFlowEvents: () => void;
   isDataAvailable: (agentId: string) => boolean;
+  // Global preloading for brand strategy
+  preloadedAnswers: Record<string, { response: string; timestamp: Date }>;
+  isPreloading: boolean;
 }
 
 const AgentDataContext = createContext<AgentDataContextType | undefined>(undefined);
@@ -137,9 +140,19 @@ const AGENT_FLOW_ORDER = [
   'copilot'
 ];
 
+// Common questions for brand strategy preloading
+const COMMON_QUESTIONS = [
+  "Tell me the barriers Nurtec is facing based on rep notes",
+  "What are the key messages we can use to address these barriers",
+  "What campaigns can be created to effectively convey these messages",
+  "How will market react to these campaigns based on market research"
+];
+
 export function AgentDataProvider({ children }: { children: React.ReactNode }) {
   const [agentData, setAgentData] = useState<AgentData>({});
   const [dataFlowEvents, setDataFlowEvents] = useState<DataFlowEvent[]>([]);
+  const [preloadedAnswers, setPreloadedAnswers] = useState<Record<string, { response: string; timestamp: Date }>>({});
+  const [isPreloading, setIsPreloading] = useState(true);
 
   // Initialize with mock data for demo
   useEffect(() => {
@@ -163,6 +176,48 @@ export function AgentDataProvider({ children }: { children: React.ReactNode }) {
       }
     };
     setAgentData(mockData);
+  }, []);
+
+  // Global preloading of brand strategy questions
+  useEffect(() => {
+    const preloadQuestions = async () => {
+      console.log('[AgentDataProvider] Starting global preload of brand strategy questions...');
+      
+      for (const question of COMMON_QUESTIONS) {
+        try {
+          const response = await fetch('/api/agents/brand-strategy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: question,
+              mode: 'team',
+              selectedAgent: null,
+              conversationHistory: []
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            setPreloadedAnswers(prev => ({
+              ...prev,
+              [question]: {
+                response: data.response,
+                timestamp: new Date()
+              }
+            }));
+            console.log(`[AgentDataProvider] Preloaded: "${question.substring(0, 30)}..."`);
+          }
+        } catch (error) {
+          console.error(`[AgentDataProvider] Failed to preload question: ${question}`, error);
+        }
+      }
+      
+      setIsPreloading(false);
+      console.log('[AgentDataProvider] Global preloading completed!');
+    };
+
+    const timer = setTimeout(preloadQuestions, 2000); // Start after 2 seconds
+    return () => clearTimeout(timer);
   }, []);
 
   const updateAgentData = useCallback((agentId: string, data: any) => {
@@ -265,7 +320,9 @@ export function AgentDataProvider({ children }: { children: React.ReactNode }) {
         dataFlowEvents,
         addDataFlowEvent,
         clearDataFlowEvents,
-        isDataAvailable
+        isDataAvailable,
+        preloadedAnswers,
+        isPreloading
       }}
     >
       {children}

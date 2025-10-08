@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useAgentData } from '@/lib/contexts/AgentDataContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Send, Bot, User, Loader2, Users, Brain, Target, 
@@ -104,12 +105,27 @@ interface Message {
   agent?: typeof SPECIALIZED_AGENTS[0];
 }
 
+interface PreloadedAnswer {
+  response: string;
+  timestamp: Date;
+}
+
+const COMMON_QUESTIONS = [
+  "Tell me the barriers Nurtec is facing based on rep notes",
+  "What are the key messages we can use to address these barriers",
+  "What campaigns can be created to effectively convey these messages",
+  "How will market react to these campaigns based on market research"
+];
+
 export default function BrandStrategyPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [interactionMode, setInteractionMode] = useState<'single' | 'team'>('team');
   const [selectedSingleAgent, setSelectedSingleAgent] = useState<string | null>(null);
+  
+  // Use global preloaded answers from context
+  const { preloadedAnswers, isPreloading } = useAgentData();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +133,51 @@ export default function BrandStrategyPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Preload common questions in the background
+  useEffect(() => {
+    const preloadQuestions = async () => {
+      console.log('Starting background preload of common questions...');
+      
+      for (const question of COMMON_QUESTIONS) {
+        try {
+          const response = await fetch('/api/agents/brand-strategy', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: question,
+              mode: 'team',
+              selectedAgent: null,
+              conversationHistory: []
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            setPreloadedAnswers(prev => ({
+              ...prev,
+              [question]: {
+                response: data.response,
+                timestamp: new Date()
+              }
+            }));
+            console.log(`Preloaded: "${question.substring(0, 30)}..."`);
+          }
+        } catch (error) {
+          console.error(`Failed to preload question: ${question}`, error);
+        }
+      }
+      
+      setIsPreloading(false);
+      console.log('Background preloading completed!');
+    };
+
+    // Start preloading after a short delay to not interfere with initial page load
+    const timer = setTimeout(preloadQuestions, 1000);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -208,80 +269,128 @@ export default function BrandStrategyPage() {
           {/* Common Questions - Compact version */}
           <div className="mb-4">
             <div className="bg-white/95 rounded-xl p-4 backdrop-blur-sm border border-gray-200 shadow-lg">
-              <h3 className="text-sm font-semibold text-gray-900 mb-3">Quick Start Questions</h3>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-gray-900">Quick Start Questions</h3>
+                {isPreloading && (
+                  <div className="flex items-center gap-2 text-xs text-blue-600">
+                    <div className="w-3 h-3 border border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    Pre-loading answers...
+                  </div>
+                )}
+                {!isPreloading && Object.keys(preloadedAnswers).length > 0 && (
+                  <div className="flex items-center gap-1 text-xs text-green-600">
+                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                    {Object.keys(preloadedAnswers).length} cached
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {[
-                  "Tell me the barriers Nurtec is facing based on rep notes",
-                  "What are the key messages we can use to address these barriers",
-                  "What campaigns can be created to effectively convey these messages",
-                  "How will market react to these campaigns based on market research"
-                ].map((question, idx) => (
-                  <button
-                    key={idx}
-                    onClick={async () => {
-                      // Switch to team collaboration mode
-                      setInteractionMode('team');
-                      setSelectedSingleAgent(null);
-                      
-                      // Create and send the message directly with team mode
-                      const userMessage: Message = {
-                        id: Date.now().toString(),
-                        type: 'user',
-                        content: question,
-                        timestamp: new Date()
-                      };
-
-                      setMessages(prev => [...prev, userMessage]);
-                      setInputValue('');
-                      setIsLoading(true);
-
-                      try {
-                        const response = await fetch('/api/agents/brand-strategy', {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                          },
-                          body: JSON.stringify({
-                            message: question,
-                            mode: 'team',
-                            selectedAgent: null,
-                            conversationHistory: messages
-                          }),
-                        });
-
-                        if (!response.ok) {
-                          throw new Error('Failed to get response');
-                        }
-
-                        const data = await response.json();
+                {COMMON_QUESTIONS.map((question, idx) => {
+                  const isPreloaded = preloadedAnswers[question];
+                  
+                  return (
+                    <button
+                      key={idx}
+                      onClick={async () => {
+                        // Prevent multiple clicks while processing
+                        if (isLoading) return;
                         
-                        const assistantMessage: Message = {
-                          id: (Date.now() + 1).toString(),
-                          type: 'assistant',
-                          content: data.response,
-                          timestamp: new Date(),
-                          agent: data.agent ? SPECIALIZED_AGENTS.find(a => a.id === data.agent) : undefined
-                        };
-
-                        setMessages(prev => [...prev, assistantMessage]);
-                      } catch (error) {
-                        console.error('Error sending message:', error);
-                        const errorMessage: Message = {
-                          id: (Date.now() + 1).toString(),
-                          type: 'assistant',
-                          content: 'Sorry, I encountered an error. Please try again.',
+                        // Switch to team collaboration mode
+                        setInteractionMode('team');
+                        setSelectedSingleAgent(null);
+                        
+                        // Create user message
+                        const userMessage: Message = {
+                          id: Date.now().toString(),
+                          type: 'user',
+                          content: question,
                           timestamp: new Date()
                         };
-                        setMessages(prev => [...prev, errorMessage]);
-                      } finally {
-                        setIsLoading(false);
-                      }
-                    }}
-                    className="text-left p-2 text-xs text-gray-700 bg-gray-50 hover:bg-blue-50 hover:text-blue-700 rounded-lg border border-gray-200 hover:border-blue-300 transition-all duration-200"
-                  >
-                    &quot;{question}&quot;
-                  </button>
-                ))}
+
+                        setMessages(prev => [...prev, userMessage]);
+                        setInputValue('');
+                        setIsLoading(true);
+
+                        try {
+                          let responseContent: string;
+                          
+                          // Use preloaded answer if available
+                          if (preloadedAnswers[question]) {
+                            console.log(`Using preloaded answer for: "${question.substring(0, 30)}..."`);
+                            responseContent = preloadedAnswers[question].response;
+                            
+                            // Simulate 2-second loading for better UX
+                            await new Promise(resolve => setTimeout(resolve, 2000));
+                          } else {
+                            console.log(`Fetching fresh answer for: "${question.substring(0, 30)}..."`);
+                            const response = await fetch('/api/agents/brand-strategy', {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                              },
+                              body: JSON.stringify({
+                                message: question,
+                                mode: 'team',
+                                selectedAgent: null,
+                                conversationHistory: []
+                              }),
+                            });
+
+                            if (!response.ok) {
+                              throw new Error('Failed to get response');
+                            }
+
+                            const data = await response.json();
+                            responseContent = data.response;
+                          }
+                          
+                          const assistantMessage: Message = {
+                            id: (Date.now() + 1).toString(),
+                            type: 'assistant',
+                            content: responseContent,
+                            timestamp: new Date(),
+                            agent: undefined // Team mode doesn't have a specific agent
+                          };
+
+                          setMessages(prev => [...prev, assistantMessage]);
+                        } catch (error) {
+                          console.error('Error processing question:', error);
+                          const errorMessage: Message = {
+                            id: (Date.now() + 1).toString(),
+                            type: 'assistant',
+                            content: 'Sorry, I encountered an error. Please try again.',
+                            timestamp: new Date()
+                          };
+                          setMessages(prev => [...prev, errorMessage]);
+                        } finally {
+                          setIsLoading(false);
+                        }
+                      }}
+                      disabled={isLoading}
+                      className={`text-left p-2 text-xs rounded-lg border transition-all duration-200 relative ${
+                        isLoading 
+                          ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                          : 'text-gray-700 bg-gray-50 hover:bg-blue-50 hover:text-blue-700 border-gray-200 hover:border-blue-300'
+                      }`}
+                    >
+                      {/* Preload indicator */}
+                      {isPreloaded && (
+                        <div className="absolute top-1 right-1">
+                          <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                        </div>
+                      )}
+                      
+                      "{question}"
+                      
+                      {/* Loading text */}
+                      {isLoading && (
+                        <div className="text-xs text-gray-500 mt-1">
+                          {isPreloaded ? 'Loading cached response...' : 'Generating response...'}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -291,7 +400,7 @@ export default function BrandStrategyPage() {
             <div className="lg:col-span-2">
               <div className="bg-white/95 rounded-2xl p-4 backdrop-blur-sm border border-gray-200 shadow-lg h-full">
                 <div className="mb-4">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Digital Twin Strategy Team</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Digital Twin Agents</h2>
                   <p className="text-sm text-gray-600">
                     Choose your interaction mode to engage with our AI-powered digital twin agents
                   </p>
@@ -459,7 +568,7 @@ export default function BrandStrategyPage() {
                       <Brain className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <h3 className="text-lg font-semibold text-gray-900 mb-2">Digital Twin Agents</h3>
                       <p className="text-gray-600">
-                        Ask questions to our AI-Powered Digital Twin Strategy Team
+                        Ask questions to our AI-Powered Digital Twin Agents
                       </p>
                       {interactionMode === 'single' && !selectedSingleAgent && (
                         <p className="text-blue-600 mt-2 text-sm">
