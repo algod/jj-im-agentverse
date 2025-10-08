@@ -134,50 +134,7 @@ export default function BrandStrategyPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Preload common questions in the background
-  useEffect(() => {
-    const preloadQuestions = async () => {
-      console.log('Starting background preload of common questions...');
-      
-      for (const question of COMMON_QUESTIONS) {
-        try {
-          const response = await fetch('/api/agents/brand-strategy', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              message: question,
-              mode: 'team',
-              selectedAgent: null,
-              conversationHistory: []
-            }),
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            setPreloadedAnswers(prev => ({
-              ...prev,
-              [question]: {
-                response: data.response,
-                timestamp: new Date()
-              }
-            }));
-            console.log(`Preloaded: "${question.substring(0, 30)}..."`);
-          }
-        } catch (error) {
-          console.error(`Failed to preload question: ${question}`, error);
-        }
-      }
-      
-      setIsPreloading(false);
-      console.log('Background preloading completed!');
-    };
-
-    // Start preloading after a short delay to not interfere with initial page load
-    const timer = setTimeout(preloadQuestions, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  // Note: Preloading is now handled globally in AgentDataContext
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
