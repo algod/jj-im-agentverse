@@ -7,7 +7,7 @@ import {
   Sparkles, Send, Bot, ArrowRight, Brain, Loader2, 
   Workflow as WorkflowIcon, CheckCircle, AlertCircle,
   TrendingUp, Zap, Target, MessageSquare, Users, FileCheck, Database,
-  HeadphonesIcon, Shield, BarChart3, Upload, Power, PowerOff
+  HeadphonesIcon, Shield, BarChart3, Upload, Power, PowerOff, Lightbulb
 } from 'lucide-react';
 import { AgentHeader } from '@/components/ui/AgentHeader';
 import { appleTheme } from '@/components/design-system/AppleTheme';
@@ -34,11 +34,22 @@ const agents = [
     name: 'Customer 360',
     icon: Database,
     description: 'Data ingestion & connectivity',
-    objective: 'Connect and ingest data from CSCAN/EDL sources',
+    objective: 'Connect and ingest data from EDL & External sources',
     color: { primary: '#06b6d4', light: '#67e8f9', dark: '#0891b2' },
     sequence: 1,
     section: 'data-foundation',
     route: '/agents/customer360'
+  },
+  {
+    id: 'brand-strategy',
+    name: 'Brand Strategy',
+    icon: Lightbulb,
+    description: 'Strategic brand insights & positioning',
+    objective: 'Competitive intelligence, analytics, and strategic planning',
+    color: { primary: '#8b5cf6', light: '#a78bfa', dark: '#7c3aed' },
+    sequence: 2,
+    section: 'customer-strategy',
+    route: '/agents/brand-strategy'
   },
   {
     id: 'customer',
@@ -47,7 +58,7 @@ const agents = [
     description: '5-module microsegmentation',
     objective: '4P framework: Persona, Performance, Potential, Preference',
     color: { primary: '#60a5fa', light: '#93bbfc', dark: '#3b82f6' },
-    sequence: 2,
+    sequence: 3,
     section: 'customer-strategy',
     route: '/agents/customer'
   },
@@ -58,20 +69,9 @@ const agents = [
     description: 'Budget optimization',
     objective: 'ROI maximization across channels × segments',
     color: { primary: '#34d399', light: '#6ee7b7', dark: '#10b981' },
-    sequence: 3,
-    section: 'customer-strategy',
-    route: '/agents/engagement'
-  },
-  {
-    id: 'ce3-outputs',
-    name: 'CE3 Outputs',
-    icon: Target,
-    description: 'Quarterly recommendations',
-    objective: 'SF calls & Rep triggered email recommendations for 12K customers',
-    color: { primary: '#f59e0b', light: '#fbbf24', dark: '#d97706' },
     sequence: 4,
     section: 'customer-strategy',
-    route: '/agents/ce3-outputs'
+    route: '/agents/engagement'
   },
   {
     id: 'guardrails',

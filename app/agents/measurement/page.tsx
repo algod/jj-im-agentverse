@@ -22,6 +22,7 @@ function MeasurementAgentContent() {
   
   const [selectedQuarter, setSelectedQuarter] = useState('Q4 2024');
   const [comparisonQuarters, setComparisonQuarters] = useState(['Q1 2024', 'Q2 2024', 'Q3 2024']);
+  const [selectedBrand, setSelectedBrand] = useState('Vyndamax');
   
   // Data flow integration
   const { currentData, upstreamData, updateData, dataAvailable, previewDownstreamImpact } = useAgentDataFlow('measurement');
@@ -42,7 +43,8 @@ function MeasurementAgentContent() {
         'planning-execution': 1,
         'execution-engagement': 2,
         'engagement-conversion': 3,
-        'integration': 4
+        'campaign-analytics': 4,
+        'integration': 5
       };
       
       const targetStep = moduleStepMap[targetModule] || 0;
@@ -99,7 +101,13 @@ function MeasurementAgentContent() {
       </div>
       
       {/* Agent Header */}
-      <AgentHeader agentName="Measurement & Insights" agentIcon={BarChart3} agentColor="#f97316" />
+      <AgentHeader 
+        agentName="Measurement & Insights" 
+        agentIcon={BarChart3} 
+        agentColor="#f97316"
+        selectedBrand={selectedBrand}
+        onBrandChange={setSelectedBrand}
+      />
       
       <div className="relative z-10 p-6 pt-20">
         <MeasurementWorkflow
@@ -109,6 +117,7 @@ function MeasurementAgentContent() {
           onQuarterChange={setSelectedQuarter}
           comparisonQuarters={comparisonQuarters}
           onComparisonChange={setComparisonQuarters}
+          selectedBrand={selectedBrand}
           onComplete={handleWorkflowComplete}
         />
         

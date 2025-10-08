@@ -81,7 +81,7 @@ export function FlowVisualizationSlide() {
         {/* Exact PowerPoint Layout Implementation */}
         <div className="relative h-[900px] w-full">
           
-          {/* LEFT COLUMN - Customer 360 (CSCAN/EDL) */}
+          {/* LEFT COLUMN - Customer 360 (EDL/External) */}
           <div className="absolute left-8 top-20 w-56">
             <motion.div
               className="p-4 rounded-xl border-2 h-96"
@@ -97,7 +97,7 @@ export function FlowVisualizationSlide() {
                 <Users className="w-6 h-6 text-blue-400" />
                 <div>
                   <div className="font-bold text-white text-lg">Customer 360</div>
-                  <div className="text-sm text-blue-300">(CSCAN/EDL)</div>
+                  <div className="text-sm text-blue-300">(EDL/External)</div>
                 </div>
               </div>
               <div className="space-y-3">

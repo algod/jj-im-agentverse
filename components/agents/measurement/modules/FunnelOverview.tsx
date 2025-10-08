@@ -1,11 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, Minus, ArrowRight, Activity, DollarSign, Target, AlertTriangle } from 'lucide-react';
-import { FunnelDiagram } from '@/components/charts/measurement/FunnelDiagram';
-import { TrendComparison } from '@/components/charts/measurement/TrendComparison';
-import { SankeyDiagram } from '@/components/charts/measurement/SankeyDiagram';
-import { generateFunnelMetrics, generateMicrosegmentFlow } from '@/lib/workflows/measurement-workflow';
+import { TrendingUp, TrendingDown, Minus, ArrowRight, Activity, DollarSign, Target, AlertTriangle, BarChart3 } from 'lucide-react';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
 
 interface FunnelOverviewProps {
   metrics: any;
@@ -14,17 +12,25 @@ interface FunnelOverviewProps {
   onComplete: () => void;
 }
 
+// Generate default metrics if not provided
+const generateDefaultMetrics = () => ({
+  planning: { count: 2847, rate: 100 },
+  execution: { count: 2405, rate: 84.5 },
+  engagement: { count: 1924, rate: 80.0 },
+  conversion: { nbrx: 423, trx: 1256, claims: 892, rate: 22.0 }
+});
+
 export function FunnelOverview({ metrics, quarter, comparisonQuarters, onComplete }: FunnelOverviewProps) {
-  const defaultMetrics = metrics || generateFunnelMetrics(quarter);
+  const [showCampaignPerformance, setShowCampaignPerformance] = useState(false);
+  const defaultMetrics = metrics || generateDefaultMetrics();
   const previousQuarter = comparisonQuarters[comparisonQuarters.length - 1] || 'Q3 2024';
-  const microsegmentFlow = generateMicrosegmentFlow();
 
   const calculateROI = () => {
-    return 3.4; // Mock ROI calculation
+    return 3.4;
   };
 
   const calculateEffectiveness = () => {
-    return 78; // Mock effectiveness score
+    return 78;
   };
 
   const getTrend = (current: number, previous: number) => {
@@ -34,6 +40,21 @@ export function FunnelOverview({ metrics, quarter, comparisonQuarters, onComplet
     return { icon: Minus, color: 'text-gray-400', value: `${change.toFixed(1)}%` };
   };
 
+  // Simple funnel chart data
+  const funnelData = [
+    { name: 'Planning', value: defaultMetrics.planning.count, rate: 100 },
+    { name: 'Execution', value: defaultMetrics.execution.count, rate: defaultMetrics.execution.rate },
+    { name: 'Engagement', value: defaultMetrics.engagement.count, rate: defaultMetrics.engagement.rate },
+    { name: 'Conversion', value: defaultMetrics.conversion.nbrx, rate: defaultMetrics.conversion.rate }
+  ];
+
+  const trendData = [
+    { quarter: 'Q1 2024', planning: 2650, execution: 2067, engagement: 1550, conversion: 318 },
+    { quarter: 'Q2 2024', planning: 2720, execution: 2176, engagement: 1688, conversion: 362 },
+    { quarter: 'Q3 2024', planning: 2785, execution: 2285, engagement: 1828, conversion: 393 },
+    { quarter: 'Q4 2024', planning: 2847, execution: 2405, engagement: 1924, conversion: 423 }
+  ];
+
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
@@ -42,14 +63,16 @@ export function FunnelOverview({ metrics, quarter, comparisonQuarters, onComplet
           <h2 className="text-2xl font-semibold text-white">Customer Funnel Overview</h2>
           <p className="text-sm text-gray-400 mt-1">Quarterly performance analysis for {quarter}</p>
         </div>
-        <div className="flex gap-4">
-          <div className="text-center">
-            <p className="text-sm text-gray-400">Overall ROI</p>
-            <p className="text-2xl font-bold text-green-400">{calculateROI()}x</p>
-          </div>
-          <div className="text-center">
-            <p className="text-sm text-gray-400">Overall Conversion Rate</p>
-            <p className="text-2xl font-bold text-blue-400">{((defaultMetrics.conversion.nbrx / defaultMetrics.planning.count) * 100).toFixed(1)}%</p>
+        <div className="flex items-center gap-4">
+          <div className="flex gap-4">
+            <div className="text-center">
+              <p className="text-sm text-gray-400">Overall ROI</p>
+              <p className="text-2xl font-bold text-green-400">{calculateROI()}x</p>
+            </div>
+            <div className="text-center">
+              <p className="text-sm text-gray-400">Overall Conversion Rate</p>
+              <p className="text-2xl font-bold text-blue-400">{((defaultMetrics.conversion.nbrx / defaultMetrics.planning.count) * 100).toFixed(1)}%</p>
+            </div>
           </div>
         </div>
       </div>
@@ -102,7 +125,21 @@ export function FunnelOverview({ metrics, quarter, comparisonQuarters, onComplet
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <h3 className="text-lg font-medium text-white mb-4">Funnel Progression</h3>
-          <FunnelDiagram metrics={defaultMetrics} comparisonQuarter={previousQuarter} />
+          <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={funnelData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey="name" stroke="#9CA3AF" />
+                <YAxis stroke="#9CA3AF" />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151', borderRadius: '8px' }}
+                />
+                <Legend />
+                <Bar dataKey="value" fill="#F59E0B" name="Count" />
+                <Bar dataKey="rate" fill="#10B981" name="Rate %" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
         
         <div>
@@ -239,21 +276,26 @@ export function FunnelOverview({ metrics, quarter, comparisonQuarters, onComplet
         </div>
       </div>
 
-
-      {/* Microsegment Flow Analysis */}
-      <div>
-        <h3 className="text-lg font-medium text-white mb-4">Microsegment Journey Analysis</h3>
-        <SankeyDiagram microsegments={microsegmentFlow} showDataLabels={true} />
-      </div>
-
       {/* Quarterly Comparison */}
       <div>
         <h3 className="text-lg font-medium text-white mb-4">Historical Trend Analysis</h3>
-        <TrendComparison 
-          currentQuarter={quarter}
-          comparisonQuarters={comparisonQuarters}
-          metrics={defaultMetrics}
-        />
+        <div className="bg-gray-800/50 p-4 rounded-xl border border-gray-700">
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={trendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+              <XAxis dataKey="quarter" stroke="#9CA3AF" />
+              <YAxis stroke="#9CA3AF" />
+              <Tooltip 
+                contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151', borderRadius: '8px' }}
+              />
+              <Legend />
+              <Line type="monotone" dataKey="planning" stroke="#3B82F6" strokeWidth={2} name="Planning" />
+              <Line type="monotone" dataKey="execution" stroke="#10B981" strokeWidth={2} name="Execution" />
+              <Line type="monotone" dataKey="engagement" stroke="#8B5CF6" strokeWidth={2} name="Engagement" />
+              <Line type="monotone" dataKey="conversion" stroke="#F59E0B" strokeWidth={2} name="Conversion" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       {/* So What? Box */}

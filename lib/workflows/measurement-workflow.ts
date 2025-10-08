@@ -80,6 +80,18 @@ export const measurementWorkflow: Workflow = {
     },
     {
       agent: 'measurement',
+      action: 'Analyzing campaign performance',
+      status: 'pending',
+      module: 'campaignAnalytics',
+      reasoning: [
+        'Loading live campaign data',
+        'Calculating Rx lift metrics by campaign',
+        'Analyzing engagement rates across channels',
+        'Generating comprehensive performance reports'
+      ]
+    },
+    {
+      agent: 'measurement',
       action: 'Generating integration plans',
       status: 'pending',
       module: 'integration',

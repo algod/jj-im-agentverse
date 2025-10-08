@@ -12,82 +12,44 @@ import { AgentHeader } from '@/components/ui/AgentHeader';
 
 const dataSources = [
   {
-    id: 'cscan',
-    name: 'CSCAN',
-    description: 'Data source for customer insights',
-    status: 'connected',
-    tables: [
-      'Activation Meeting Calendar CAR-T',
-      'Call Activity (all Brands)',
-      'Account Grouping',
-      'aCoach',
-      'CAR-T Market Status Assessment (MSA) Site Status',
-      'Chargeback Data / Kaiser / Sprycel',
-      'IQVIA National Prescriber Audit (NPA) Monthly',
-      'SP Dispense & Start Form',
-      'Budget Projection',
-      'Avalare - Medical Policy for Oncology',
-      'Alignment Master (US)',
-      'McKesson Copay - Daily',
-      'Veeva Email Data (hCelgene)',
-      'SHS Patient Transactional Data (PTD)',
-      'Patient Hub - Camzyos',
-      'Patient Hub - Zeposia (MS/UC)',
-      'SHS Patient Lab Data / Quest / NeoGenomics',
-      'Zoho HCP Out of Specification Data',
-      'Speaker Program / HCP Connect',
-      'Customer and Product Reference Data Monthly',
-      'REMS Anonymized Patient Data',
-      'Demand 2.0 data',
-      'Shipment & Returns Data',
-      'BMS Smart Alerts',
-      'Target List & Segmentation Feeds- CV',
-      'Time Absence Reporting',
-      'Expense Reporting - SAP',
-      'BMS Scorecard and transplant reports',
-      'Wearable Shipment Extract - Hibbert',
-      'FASST - Zeposia',
-      'Veeva Link - Scientific Experts',
-      'Qpharma Samples data',
-      'FASST - HEM Call Activity',
-      'C-SCAN Utilization Report (CUR) Phase 3',
-      'Consultant Links Activity',
-      'Call Planning / Multi Channel Cycle plan / CV only',
-      'Sales Patient Claims Call Activity Alignment',
-      'KarXT HCP Triggers',
-      'Access and Affinity Monitor data',
-      'FASST CV'
-    ],
-    lastSync: '2 minutes ago',
-    recordCount: '2.4M'
-  },
-  {
     id: 'edl',
     name: 'EDL (Enterprise Data Lake)',
-    description: 'Comprehensive enterprise data repository',
+    description: 'Pfizer comprehensive enterprise data repository',
     status: 'connected',
     tables: [
-      'DTC_Feeds',
-      'DOMO',
-      '3rd_Party_Datasets',
-      'Website_Activity',
-      'Event_Data'
+      'Pfizer Data Catalogue v3.csv',
+      'HCP Profiles & Preferences',
+      'Patient Journey Analytics',
+      'Prescription & Claims Data',
+      'Digital Engagement Metrics',
+      'Market Access & Formulary',
+      'Medical Affairs Activities',
+      'Commercial Operations',
+      'Safety & Adverse Events',
+      'Regulatory & Compliance'
     ],
     lastSync: '1 minute ago',
-    recordCount: '1.8M'
+    recordCount: '3.2M'
   },
   {
     id: 'external',
-    name: 'Other External Sources',
-    description: 'Additional data feeds and external integrations',
+    name: 'External Data Sources',
+    description: 'Third-party data feeds and external integrations',
     status: 'connected',
     tables: [
-      'Adhoc_Data_Feeds',
-      'SFTP_Drops',
-      'Excel_Data_Feeds'
+      'IQVIA Prescription Analytics',
+      'Symphony Health Claims Data',
+      'Veeva CRM Activities',
+      'Medical Affairs Event Data',
+      'Market Research Insights',
+      'Competitive Intelligence',
+      'Healthcare Provider Networks',
+      'Patient Support Programs',
+      'Adherence & Outcomes Data',
+      'Real-World Evidence Studies'
     ],
     lastSync: '3 minutes ago',
-    recordCount: '650K'
+    recordCount: '1.8M'
   }
 ];
 
@@ -101,7 +63,7 @@ const ingestionPipeline = [
 ];
 
 export default function Customer360Page() {
-  const [selectedSource, setSelectedSource] = useState<string | null>('cscan');
+  const [selectedSource, setSelectedSource] = useState<string | null>('edl');
   const [isIngesting, setIsIngesting] = useState(false);
 
   // Calculate total live streams from all data sources (count all data feeds)
@@ -185,7 +147,7 @@ export default function Customer360Page() {
                           {dataSources.find(s => s.id === selectedSource)?.tables.length} data feeds available
                         </span>
                         <span className="text-xs text-cyan-400">
-                          {selectedSource === 'cscan' ? 'All CSCAN Data Catalogue feeds' : 'Active feeds'}
+                          {selectedSource === 'edl' ? 'Pfizer Data Catalogue feeds' : 'Active feeds'}
                         </span>
                       </div>
                     </div>

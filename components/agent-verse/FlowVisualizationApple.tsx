@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, TrendingUp, FileCheck, Brain, Lightbulb, HeadphonesIcon,
   Zap, Sparkles, ArrowUpRight, Package, GitBranch, CheckCircle2,
-  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut, BarChart3, Upload
+  Cpu, Target, Layers, Code, Database, Cloud, Shield, Activity, LogOut, BarChart3, Upload, Search, FileText
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -19,8 +19,8 @@ const agents = [
     name: 'Customer 360',
     icon: Database,
     description: 'Data ingestion & connectivity',
-    objective: 'Connect and ingest data from CSCAN/EDL sources',
-    toolkit: ['CSCAN Connector', 'EDL Integration', 'Data Pipeline'],
+    objective: 'Connect and ingest data from EDL & External sources',
+    toolkit: ['EDL Integration', 'Pfizer Data Catalogue v3', 'External Data Feeds'],
     outputs: 'Unified customer data foundation',
     color: { primary: '#06b6d4', light: '#67e8f9', dark: '#0891b2' },
     sequence: 1,
@@ -51,18 +51,6 @@ const agents = [
     section: 'customer-strategy'
   },
   {
-    id: 'ce3-outputs',
-    name: 'CE3 Outputs',
-    icon: Target,
-    description: 'Quarterly recommendations',
-    objective: 'SF calls & Rep triggered email recommendations for 12K customers',
-    toolkit: ['Call Optimizer', 'Email Trigger Engine', 'Content Categorizer'],
-    outputs: 'Quarterly customer engagement plan',
-    color: { primary: '#f59e0b', light: '#fbbf24', dark: '#d97706' },
-    sequence: 4,
-    section: 'customer-strategy'
-  },
-  {
     id: 'guardrails',
     name: 'Guardrails',
     icon: Shield,
@@ -71,7 +59,7 @@ const agents = [
     toolkit: ['Compliance Engine', 'Rule Builder', 'Channel Monitor'],
     outputs: 'Approved guardrail framework',
     color: { primary: '#ef4444', light: '#f87171', dark: '#dc2626' },
-    sequence: 5,
+    sequence: 4,
     section: 'customer-strategy'
   },
   {
@@ -83,7 +71,7 @@ const agents = [
     toolkit: ['Gap Analyzer', 'Content Inventory', 'Strategy Builder'],
     outputs: 'Content requirements matrix',
     color: { primary: '#a78bfa', light: '#c4b5fd', dark: '#9333ea' },
-    sequence: 6,
+    sequence: 5,
     section: 'content-supply'
   },
   {
@@ -95,7 +83,7 @@ const agents = [
     toolkit: ['Content Generator', 'Variant Engine', 'Quality Checker'],
     outputs: 'Content assets library',
     color: { primary: '#818cf8', light: '#a5b4fc', dark: '#6366f1' },
-    sequence: 7,
+    sequence: 6,
     section: 'content-supply',
     disabled: true
   },
@@ -108,7 +96,7 @@ const agents = [
     toolkit: ['MLR Engine', 'Compliance Checker', 'Veeva Integration'],
     outputs: 'Approved content library',
     color: { primary: '#34d399', light: '#6ee7b7', dark: '#10b981' },
-    sequence: 8,
+    sequence: 7,
     section: 'content-supply'
   },
   {
@@ -120,7 +108,7 @@ const agents = [
     toolkit: ['Trigger Engine', 'Priority Matrix', 'Feedback Loop'],
     outputs: 'Prioritized field actions',
     color: { primary: '#fbbf24', light: '#fcd34d', dark: '#f59e0b' },
-    sequence: 9,
+    sequence: 8,
     section: 'customer-orchestration'
   },
   {
@@ -132,7 +120,7 @@ const agents = [
     toolkit: ['BERT Model', 'Genetic Algorithms', 'NBA Engine'],
     outputs: 'Personalized customer journeys',
     color: { primary: '#f472b6', light: '#f9a8d4', dark: '#ec4899' },
-    sequence: 10,
+    sequence: 9,
     section: 'customer-orchestration'
   },
   {
@@ -144,7 +132,7 @@ const agents = [
     toolkit: ['Content AI Engine', 'Personalization Algorithms', 'Dynamic Rendering'],
     outputs: 'Personalized content experiences',
     color: { primary: '#8b5cf6', light: '#a78bfa', dark: '#7c3aed' },
-    sequence: 11,
+    sequence: 10,
     section: 'customer-orchestration'
   },
   {
@@ -156,7 +144,7 @@ const agents = [
     toolkit: ['API Gateway', 'Vendor Connectors', 'Execution Monitor'],
     outputs: 'Activated campaigns',
     color: { primary: '#14b8a6', light: '#5eead4', dark: '#0d9488' },
-    sequence: 12,
+    sequence: 11,
     section: 'omni-activation'
   },
   {
@@ -168,9 +156,21 @@ const agents = [
     toolkit: ['Virtual Coach', 'Call Planner', 'Territory Insights'],
     outputs: 'Field insights & feedback',
     color: { primary: '#66bb6a', light: '#81c784', dark: '#4caf50' },
-    sequence: 13,
+    sequence: 12,
     section: 'omni-activation',
     disabled: true
+  },
+  {
+    id: 'brand-strategy',
+    name: 'Brand Strategy',
+    icon: Brain,
+    description: 'AI-Powered Digital Twin Strategy Team',
+    objective: 'Multi-agent collaboration for brand strategy and marketing intelligence',
+    toolkit: ['Competitive Intelligence', 'Market Research', 'Campaign Strategy', 'Regulatory Compliance', 'Clinical Insights', 'Analytics', 'Rep Notes', 'Trend Analysis', 'Strategic Orchestration'],
+    outputs: 'Comprehensive brand strategy recommendations',
+    color: { primary: '#1f2937', light: '#374151', dark: '#111827' },
+    sequence: 14,
+    section: 'measurement'
   },
   {
     id: 'measurement',
@@ -181,7 +181,7 @@ const agents = [
     toolkit: ['Funnel Analytics', 'Driver Analysis', 'Action Planning'],
     outputs: 'Quarterly insights & action plans',
     color: { primary: '#f97316', light: '#fb923c', dark: '#ea580c' },
-    sequence: 14,
+    sequence: 15,
     section: 'measurement'
   },
 ];
@@ -263,8 +263,8 @@ export function FlowVisualizationApple() {
           >
             <div className="flex items-center justify-center w-32 h-12 bg-white rounded-xl shadow-xl p-2">
               <Image
-                src="/images/bms-logo2.png"
-                alt="BMS Logo"
+                src="/images/pfizer-logo2.png"
+                alt="Pfizer Logo"
                 width={120}
                 height={40}
                 className="object-contain"
@@ -315,7 +315,7 @@ export function FlowVisualizationApple() {
               fontFamily: 'var(--font-space-grotesk)',
               color: '#1f2937'
             }}>
-            BMS CX AgentVerse
+            Pfizer CX AgentVerse
           </h1>
           <p className="text-sm text-gray-600" 
             style={{ fontFamily: 'var(--font-inter)' }}>
@@ -471,24 +471,158 @@ export function FlowVisualizationApple() {
               </div>
               
               {/* Data Sources Preview */}
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
-                  <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center mb-2">
-                    <Database className="w-5 h-5 text-cyan-400" />
-                  </div>
-                  <span className="text-xs text-gray-700 text-center">CSCAN<br/>(40 feeds)</span>
-                </div>
+              <div className="mt-4 grid grid-cols-2 gap-4">
                 <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
                   <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center mb-2">
-                    <Cloud className="w-5 h-5 text-blue-400" />
+                    <Database className="w-5 h-5 text-blue-400" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Enterprise Data Lake<br/>(5 feeds)</span>
+                  <span className="text-xs text-gray-700 text-center">EDL (Enterprise Data Lake)<br/>(10 feeds)</span>
                 </div>
                 <div className="flex flex-col items-center p-3 rounded-lg bg-gray-100/70">
                   <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center mb-2">
-                    <Upload className="w-5 h-5 text-green-400" />
+                    <Cloud className="w-5 h-5 text-green-400" />
                   </div>
-                  <span className="text-xs text-gray-700 text-center">Other External Sources<br/>(3 feeds)</span>
+                  <span className="text-xs text-gray-700 text-center">External Data Sources<br/>(10 feeds)</span>
+                </div>
+              </div>
+            </motion.div>
+          </Link>
+        </motion.div>
+
+        {/* Brand Strategy - Standalone */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-2"
+        >
+          <Link href="/agents/brand-strategy">
+            <motion.div
+              whileHover={{ scale: 1.02, y: -2 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              className="relative overflow-hidden rounded-xl p-2 cursor-pointer"
+              style={{
+                background: 'rgba(255, 255, 255, 0.8)',
+                backdropFilter: 'blur(20px)',
+                border: '1px solid rgba(0, 0, 0, 0.1)',
+                boxShadow: `
+                  0 4px 6px rgba(0, 0, 0, 0.05),
+                  0 10px 40px rgba(0, 0, 0, 0.1),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.8)
+                `
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <motion.div 
+                    className="w-10 h-10 rounded-xl flex items-center justify-center"
+                    style={{ 
+                      background: 'linear-gradient(135deg, #1f2937 0%, #111827 100%)',
+                      boxShadow: '0 8px 32px rgba(31, 41, 55, 0.3)'
+                    }}
+                    animate={{ 
+                      boxShadow: [
+                        '0 8px 32px rgba(31, 41, 55, 0.3)',
+                        '0 8px 48px rgba(31, 41, 55, 0.5)',
+                        '0 8px 32px rgba(31, 41, 55, 0.3)'
+                      ]
+                    }}
+                    transition={{ duration: 3, repeat: Infinity }}
+                  >
+                    <Brain className="w-5 h-5 text-white" />
+                  </motion.div>
+                  
+                  <div>
+                    <h2 className="text-lg font-semibold text-gray-900"
+                      style={{ fontFamily: 'var(--font-space-grotesk)' }}>
+                      Brand Strategy
+                    </h2>
+                    <p className="text-xs text-gray-700"
+                      style={{ fontFamily: 'var(--font-inter)' }}>
+                      AI-Powered Digital Twin Strategy Team
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="px-3 py-1 rounded-full flex items-center gap-2"
+                    style={{ 
+                      background: '#1f293720',
+                      border: '1px solid #1f293740'
+                    }}>
+                    <span style={{ 
+                      fontFamily: 'var(--font-jetbrains-mono)',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      color: '#374151'
+                    }}>
+                      Digital Twin Agents
+                    </span>
+                  </div>
+                  <motion.div
+                    animate={{ opacity: [0.5, 1, 0.5] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="w-3 h-3 rounded-full bg-gray-600"
+                  />
+                  <span className="text-sm text-gray-600 font-medium">Active</span>
+                </div>
+              </div>
+              
+              {/* Specialized Agents Preview */}
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center mb-1">
+                    <Target className="w-4 h-4 text-red-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">CI Agent</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center mb-1">
+                    <BarChart3 className="w-4 h-4 text-blue-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Analytics</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-yellow-500/20 flex items-center justify-center mb-1">
+                    <Lightbulb className="w-4 h-4 text-yellow-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Marketing</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center mb-1">
+                    <Search className="w-4 h-4 text-purple-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Research</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center mb-1">
+                    <FileText className="w-4 h-4 text-green-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Rep Notes</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-gray-600/20 flex items-center justify-center mb-1">
+                    <Shield className="w-4 h-4 text-gray-600" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Regulatory</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-1">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Clinical</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center mb-1">
+                    <TrendingUp className="w-4 h-4 text-violet-500" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Trend Scout</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-100/70">
+                  <div className="w-8 h-8 rounded-lg bg-gray-700/20 flex items-center justify-center mb-1">
+                    <Brain className="w-4 h-4 text-gray-700" />
+                  </div>
+                  <span className="text-xs text-gray-700 text-center">Orchestrator</span>
                 </div>
               </div>
             </motion.div>
@@ -640,7 +774,7 @@ export function FlowVisualizationApple() {
           </div>
 
           {/* Performance Measurement - Standalone like Omni CX Agent */}
-          {sections['measurement'].agents.map((agent) => (
+          {sections['measurement'].agents.filter(agent => agent.id !== 'brand-strategy').map((agent) => (
             <motion.div
               key={agent.id}
               initial={{ opacity: 0, y: 20 }}

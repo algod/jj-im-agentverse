@@ -10,24 +10,28 @@ interface AgentHeaderProps {
   agentName?: string;
   agentIcon?: React.ComponentType<{ className?: string }>;
   agentColor?: string;
+  selectedBrand?: string;
+  onBrandChange?: (brand: string) => void;
 }
 
-export function AgentHeader({ agentName, agentIcon: AgentIcon, agentColor = '#1a1a1a' }: AgentHeaderProps) {
+export function AgentHeader({ agentName, agentIcon: AgentIcon, agentColor = '#1a1a1a', selectedBrand: propSelectedBrand, onBrandChange }: AgentHeaderProps) {
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState('US');
-  const [selectedBrand, setSelectedBrand] = useState('Cobenfy');
+  const [internalSelectedBrand, setInternalSelectedBrand] = useState('Vyndamax');
+  
+  // Use prop selectedBrand if provided, otherwise use internal state
+  const selectedBrand = propSelectedBrand !== undefined ? propSelectedBrand : internalSelectedBrand;
 
   const countries = [
     { code: 'US', name: 'United States', flag: '🇺🇸' }
   ];
 
   const brands = [
-    'Cobenfy',
-    'Reblozyl', 
-    'Qvantig',
-    'Sotyktu',
-    'Camzyos'
+    'Vyndamax',
+    'Nurtec', 
+    'Lorbrena',
+    'Paxlovid'
   ];
 
   return (
@@ -126,7 +130,11 @@ export function AgentHeader({ agentName, agentIcon: AgentIcon, agentColor = '#1a
                   <button
                     key={brand}
                     onClick={() => {
-                      setSelectedBrand(brand);
+                      if (onBrandChange) {
+                        onBrandChange(brand);
+                      } else {
+                        setInternalSelectedBrand(brand);
+                      }
                       setBrandDropdownOpen(false);
                     }}
                     className="w-full px-4 py-3 text-left text-gray-900 hover:bg-gray-900/10 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg"

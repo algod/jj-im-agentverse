@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, Target, Activity, GitMerge } from 'lucide-react';
+import { BarChart3, TrendingUp, Target, Activity, MessageCircle, GitMerge } from 'lucide-react';
 import { AgentWorkflowLayoutDark as AgentWorkflowLayout, ModuleConfig } from './workflows/AgentWorkflowLayoutDark';
 import { measurementWorkflow, generateFunnelMetrics, generateDriverAnalysis, generateIntegrationRecommendations } from '@/lib/workflows/measurement-workflow';
 import { FunnelOverview } from './measurement/modules/FunnelOverview';
 import { PlanningToExecution } from './measurement/modules/PlanningToExecution';
 import { ExecutionToEngagement } from './measurement/modules/ExecutionToEngagement';
 import { EngagementToConversion } from './measurement/modules/EngagementToConversion';
+import { CampaignAnalyticsChat } from './measurement/modules/CampaignAnalyticsChat';
 import { IntegrationHub } from './measurement/modules/IntegrationHub';
 
 const moduleConfigs: Record<string, ModuleConfig> = {
@@ -16,7 +17,7 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     name: 'Customer Funnel',
     icon: BarChart3,
     color: { primary: '#f97316', light: '#fb923c', dark: '#ea580c' },
-    description: 'Quarterly performance overview'
+    description: 'Quarterly performance overview & campaign analysis. Try: "How many campaigns are live and show performance report"'
   },
   planningExecution: {
     id: 'planningExecution',
@@ -39,6 +40,13 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     color: { primary: '#8B5CF6', light: '#A78BFA', dark: '#7C3AED' },
     description: 'NBRx, TRx, Claims analysis'
   },
+  campaignAnalytics: {
+    id: 'campaignAnalytics',
+    name: 'Campaign Analytics Chat',
+    icon: MessageCircle,
+    color: { primary: '#06B6D4', light: '#22D3EE', dark: '#0891B2' },
+    description: 'Interactive campaign performance analysis. Ask: "How many campaigns are live and show performance report"'
+  },
   integration: {
     id: 'integration',
     name: 'Integration Hub',
@@ -55,6 +63,7 @@ interface MeasurementWorkflowProps {
   onQuarterChange?: (quarter: string) => void;
   comparisonQuarters?: string[];
   onComparisonChange?: (quarters: string[]) => void;
+  selectedBrand?: string;
   onComplete?: () => void;
 }
 
@@ -65,6 +74,7 @@ export function MeasurementWorkflow({
   onQuarterChange = () => {},
   comparisonQuarters = ['Q1 2024', 'Q2 2024', 'Q3 2024'],
   onComparisonChange = () => {},
+  selectedBrand = 'Vyndamax',
   onComplete = () => {}
 }: MeasurementWorkflowProps) {
   const [moduleResults, setModuleResults] = useState<Record<string, any>>({});
@@ -100,6 +110,11 @@ export function MeasurementWorkflow({
           trx: 1256,
           claims: 892,
           conversionRate: 22.0
+        };
+      
+      case 'campaignAnalytics':
+        return {
+          selectedBrand: selectedBrand
         };
       
       case 'integration':
@@ -149,6 +164,14 @@ export function MeasurementWorkflow({
         return (
           <EngagementToConversion
             data={results}
+            onComplete={handleModuleComplete}
+          />
+        );
+      
+      case 'campaignAnalytics':
+        return (
+          <CampaignAnalyticsChat
+            selectedBrand={results?.selectedBrand || selectedBrand}
             onComplete={handleModuleComplete}
           />
         );

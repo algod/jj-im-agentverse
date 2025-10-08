@@ -33,7 +33,7 @@ const moduleConfigs: Record<string, ModuleConfig> = {
     name: 'Budget Optimization',
     icon: DollarSign,
     color: { primary: '#10B981', light: '#34D399', dark: '#059669' },
-    description: 'I can help you adjust optimal spend levels for any tactic and optimize budget. Try queries like:\n\n• "Update optimal spend for Speaker Programs to 7M"\n• "Set Detailing spend to 5.2M"\n• "Change Display Ads to 2.1M"\n• "Set Detailing mROI to 2"\n• "Change Conferences mROI to 8"'
+    description: 'I can help you adjust optimal spend levels for any tactic and optimize budget. Try queries like:\n\n• "Update optimal spend for Speaker Programs to 7M"\n• "Set Detailing spend to 5.2M"\n• "Change Display Ads to 2.1M"\n• "Set Detailing mROI to 2"\n• "Change Conferences mROI to 8"\n• "Run a digital only scenario"'
   },
   planning: {
     id: 'planning',
@@ -108,7 +108,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
       
       for (let i = 0; i < hcpCount; i++) {
         const hcp: any = {
-          'BMS ID': (bmsIdCounter + i).toString(),
+          'Pfizer ID': (bmsIdCounter + i).toString(),
           'HCP Name': `Dr. ${['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'][i % 10]} ${String.fromCharCode(65 + (i % 26))}`,
           'Segment': segment,
           'Territory': `Territory ${Math.floor(i / 50) + 1}`,
@@ -132,7 +132,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
 
     // Auto-size columns
     const columnWidths = [
-      { wch: 12 }, // BMS ID  
+      { wch: 12 }, // Pfizer ID  
       { wch: 25 }, // HCP Name
       { wch: 12 }, // Segment
       { wch: 15 }, // Territory
@@ -217,6 +217,63 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
     return Math.round(newSpend * 100) / 100; // Round to 2 decimal places
   };
 
+  // Function to run digital-only scenario
+  const runDigitalOnlyScenario = () => {
+    if (!mROIData) return;
+
+    const updatedData = { ...mROIData };
+    
+    // Calculate total budget from all channels
+    let totalBudget = 0;
+    Object.values(updatedData.mROIByTactic).forEach((category: any) => {
+      category.forEach((tactic: any) => {
+        totalBudget += tactic.optimalSpend;
+      });
+    });
+
+    // Set all personal channels to 0 spend and 0 mROI
+    updatedData.mROIByTactic['HCP Personal'].forEach((tactic: any, index: number) => {
+      updatedData.mROIByTactic['HCP Personal'][index] = {
+        ...tactic,
+        optimalSpend: 0,
+        recommended: 0
+      };
+    });
+
+    // Set all digital channels using the formula: optimal spend = current spend * (1 + LOG(current year mROI))
+    updatedData.mROIByTactic['HCP Digital'].forEach((tactic: any, index: number) => {
+      // Calculate optimal spend using: current spend * (1 + LOG(current year mROI))
+      const logMROI = Math.log(tactic.currentYear);
+      const optimalSpend = tactic.currentSpend * (1 + logMROI);
+      
+      updatedData.mROIByTactic['HCP Digital'][index] = {
+        ...tactic,
+        optimalSpend: Math.round(optimalSpend * 100) / 100,
+        recommended: 1  // Set recommended mROI to 1
+      };
+    });
+
+    // Recalculate totals
+    let totalCurrentSpend = 0;
+    let totalOptimalSpend = 0;
+    
+    Object.values(updatedData.mROIByTactic).forEach((category: any) => {
+      category.forEach((tactic: any) => {
+        totalCurrentSpend += tactic.currentSpend;
+        totalOptimalSpend += tactic.optimalSpend;
+      });
+    });
+
+    updatedData.totalMetrics = {
+      ...updatedData.totalMetrics,
+      currentSpend: Math.round(totalCurrentSpend * 100) / 100,
+      optimalSpend: Math.round(totalOptimalSpend * 100) / 100,
+      optimalROI: 1.0  // All digital channels set to mROI = 1
+    };
+
+    setMROIData(updatedData);
+  };
+
   // Function to handle mROI adjustment
   const handleMROIAdjustment = (category: string, tacticIndex: number, targetMROI: number) => {
     if (!mROIData) return;
@@ -262,6 +319,17 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
   const handleBudgetOptimizationChat = (query: string) => {
     // Parse natural language queries for spend adjustments
     const lowerQuery = query.toLowerCase();
+    
+    // Check for digital-only scenario
+    if (lowerQuery.includes('digital only') || lowerQuery.includes('run a digital only') || lowerQuery.includes('digital-only scenario')) {
+      runDigitalOnlyScenario();
+      return {
+        type: 'success',
+        message: `🚀 **Digital-Only Scenario Activated**\n\n**Changes Applied:**\n- Personal channels (Detailing, Samples, Speaker Programs, etc.) set to $0 spend, mROI = 0\n- Digital channels: Recommended mROI = 1, Optimal Spend calculated using formula\n- Formula: Optimal Spend = Current Spend × (1 + LOG(Current Year mROI))\n\n**New Digital Allocation (mROI = 1):**\n${mROIData ? mROIData.mROIByTactic['HCP Digital'].map((tactic: any) => 
+          `• ${tactic.tactic}: $${tactic.optimalSpend}M (mROI: ${tactic.recommended})`
+        ).join('\n') : 'Calculating...'}\n\n**Formula Applied:**\n- Personal Channels: $0 spend, mROI = 0\n- Digital Channels: Optimal Spend = Current Spend × (1 + LOG(Current Year mROI))\n- Digital mROI Target: 1.0 (all channels)\n- Total Budget: $${mROIData ? mROIData.totalMetrics.optimalSpend : 'X'}M\n\n✅ **Scenario Complete**: Digital-only budget calculated using (1 + LOG) transformation formula.`
+      };
+    }
     
     // Enhanced spend update patterns
     const spendPatterns = [
