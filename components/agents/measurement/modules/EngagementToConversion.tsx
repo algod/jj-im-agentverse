@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { 
   TrendingUp, Activity, DollarSign, FileText, 
-  Download, BarChart3
+  Download, BarChart3, ArrowRight, ArrowDown, ArrowUp, Minus
 } from 'lucide-react';
 import { DynamicCrossTab } from '@/components/charts/measurement/DynamicCrossTab';
 import { DriverAnalysisPanel } from '@/components/charts/measurement/DriverAnalysisPanel';
+import { Line, Bar } from 'recharts';
 
 interface EngagementToConversionProps {
   data: any;
@@ -26,19 +27,71 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
       current: 423, 
       trend: [380, 395, 410, 423],
       change: '+3.2%',
-      target: 450
+      monthlyData: [
+        { month: 'Q1', value: 380 },
+        { month: 'Q2', value: 395 },
+        { month: 'Q3', value: 410 },
+        { month: 'Q4', value: 423 }
+      ]
     },
     trx: { 
       current: 1256, 
       trend: [1180, 1210, 1235, 1256],
       change: '+1.7%',
-      target: 1300
+      monthlyData: [
+        { month: 'Q1', value: 1180 },
+        { month: 'Q2', value: 1210 },
+        { month: 'Q3', value: 1235 },
+        { month: 'Q4', value: 1256 }
+      ]
     },
     claims: { 
       current: 892, 
       trend: [850, 865, 878, 892],
       change: '+1.6%',
-      target: 950
+      monthlyData: [
+        { month: 'Q1', value: 850 },
+        { month: 'Q2', value: 865 },
+        { month: 'Q3', value: 878 },
+        { month: 'Q4', value: 892 }
+      ]
+    }
+  };
+
+  // HCP Segmentation Data
+  const hcpSegmentation = {
+    incliners: {
+      count: 178,
+      percentage: 42.1,
+      avgNBRx: 38.5,
+      trend: '+18.3%',
+      characteristics: {
+        'Champions': 89,
+        'Growers': 56,
+        'Converters': 33
+      }
+    },
+    stable: {
+      count: 156,
+      percentage: 36.9,
+      avgNBRx: 22.3,
+      trend: '+0.8%',
+      characteristics: {
+        'Maintainers': 78,
+        'Converters': 45,
+        'Growers': 33
+      }
+    },
+    decliners: {
+      count: 89,
+      percentage: 21.0,
+      avgNBRx: 15.2,
+      trend: '-12.4%',
+      characteristics: {
+        'Defenders': 45,
+        'Maintainers': 28,
+        'Converters': 16
+      }
     }
   };
 
@@ -150,6 +203,30 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
     }
   ];
 
+  const declinerDrivers = [
+    {
+      factor: 'Competitive Switching - New Alternative Launched',
+      impact: 'high' as const,
+      affected_hcps: 45,
+      confidence: 0.88,
+      recommendation: 'Strengthen differentiation messaging. Highlight unique value proposition. Deploy retention program'
+    },
+    {
+      factor: 'Negative Clinical Experience',
+      impact: 'high' as const,
+      affected_hcps: 28,
+      confidence: 0.82,
+      recommendation: 'Provide intensive clinical support. Address side effect management. Deploy nurse educator support'
+    },
+    {
+      factor: 'Loss of Insurance Coverage',
+      impact: 'medium' as const,
+      affected_hcps: 16,
+      confidence: 0.75,
+      recommendation: 'Activate bridge program immediately. Work with payers for reinstatement. Provide alternative access options'
+    }
+  ];
+
   const trxDrivers = [
     {
       factor: 'Patient Adherence and Persistence Issues',
@@ -171,20 +248,6 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
       affected_hcps: 312,
       confidence: 0.76,
       recommendation: 'Launch 24/7 patient hotline. Develop mobile app for patient engagement. Increase satisfaction to 85%'
-    },
-    {
-      factor: 'Competitive Product Switching',
-      impact: 'medium' as const,
-      affected_hcps: 234,
-      confidence: 0.72,
-      recommendation: 'Strengthen differentiation messaging. Highlight unique value proposition. Reduce switch rate by 40%'
-    },
-    {
-      factor: 'Dosing Complexity Issues',
-      impact: 'low' as const,
-      affected_hcps: 145,
-      confidence: 0.69,
-      recommendation: 'Simplify dosing guidance. Provide titration support tools. Improve dosing compliance to 90%'
     }
   ];
 
@@ -192,159 +255,374 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
 
   return (
     <div className="p-6 space-y-6">
-      {/* Executive Summary */}
+      {/* Title and Executive Summary Section */}
       <div className="pb-6 border-b border-gray-700">
         <h2 className="text-2xl font-semibold text-white mb-4">Engagement to Conversion Analysis</h2>
         
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* NBRx Card */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Executive Summary */}
           <div className="p-4 rounded-lg" style={{
-            background: selectedMetric === 'nbrx' ? 
-              'linear-gradient(135deg, rgba(34, 211, 153, 0.1), rgba(16, 185, 129, 0.1))' :
-              'rgba(30, 41, 59, 0.5)',
-            border: selectedMetric === 'nbrx' ? 
-              '1px solid rgba(34, 211, 153, 0.3)' :
-              '1px solid rgba(255, 255, 255, 0.1)',
-            cursor: 'pointer'
-          }}
-          onClick={() => setSelectedMetric('nbrx')}>
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-400">NBRx (New-to-Brand)</h3>
-                <p className="text-2xl font-bold text-white mt-1">
-                  {conversionMetrics.nbrx.current}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className={`text-xs ${
-                  conversionMetrics.nbrx.change.startsWith('+') ? 'text-green-400' : 'text-red-400'
-                }`}>
-                  {conversionMetrics.nbrx.change}
-                </span>
-                <p className="text-xs text-gray-500 mt-1">Target: {conversionMetrics.nbrx.target}</p>
-              </div>
-            </div>
-            <div className="flex gap-1 mt-2">
-              {conversionMetrics.nbrx.trend.map((value, index) => (
-                <div key={index} className="flex-1 h-8 bg-gray-700 rounded relative overflow-hidden">
-                  <div 
-                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-500 to-emerald-500"
-                    style={{ height: `${(value / 450) * 100}%` }}
-                  />
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <h3 className="text-sm font-medium text-gray-400 mb-3">Executive Summary</h3>
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">NBRx (New-to-Brand)</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">423</span>
+                  <span className="text-xs text-green-400">+3.2%</span>
                 </div>
-              ))}
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">TRx (Total Rx)</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">1,256</span>
+                  <span className="text-xs text-green-400">+1.7%</span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">Claims Initiations</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">892</span>
+                  <span className="text-xs text-green-400">+1.6%</span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">Non-Converting HCPs</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">1,501</span>
+                  <span className="text-xs text-red-400">15.5% drop</span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-300">Conversion Rate</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">22.0%</span>
+                  <span className="text-xs text-orange-400">vs 25% target</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* TRx Card */}
+          {/* Key Insights & Recommendations */}
           <div className="p-4 rounded-lg" style={{
-            background: selectedMetric === 'trx' ? 
-              'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.1))' :
-              'rgba(30, 41, 59, 0.5)',
-            border: selectedMetric === 'trx' ? 
-              '1px solid rgba(59, 130, 246, 0.3)' :
-              '1px solid rgba(255, 255, 255, 0.1)',
-            cursor: 'pointer'
-          }}
-          onClick={() => setSelectedMetric('trx')}>
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-400">TRx (Total Rx)</h3>
-                <p className="text-2xl font-bold text-white mt-1">
-                  {conversionMetrics.trx.current}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className={`text-xs ${
-                  conversionMetrics.trx.change.startsWith('+') ? 'text-green-400' : 'text-red-400'
-                }`}>
-                  {conversionMetrics.trx.change}
-                </span>
-                <p className="text-xs text-gray-500 mt-1">Target: {conversionMetrics.trx.target}</p>
-              </div>
-            </div>
-            <div className="flex gap-1 mt-2">
-              {conversionMetrics.trx.trend.map((value, index) => (
-                <div key={index} className="flex-1 h-8 bg-gray-700 rounded relative overflow-hidden">
-                  <div 
-                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-blue-500 to-cyan-500"
-                    style={{ height: `${(value / 1300) * 100}%` }}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Claims Card */}
-          <div className="p-4 rounded-lg" style={{
-            background: selectedMetric === 'claims' ? 
-              'linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(147, 51, 234, 0.1))' :
-              'rgba(30, 41, 59, 0.5)',
-            border: selectedMetric === 'claims' ? 
-              '1px solid rgba(168, 85, 247, 0.3)' :
-              '1px solid rgba(255, 255, 255, 0.1)',
-            cursor: 'pointer'
-          }}
-          onClick={() => setSelectedMetric('claims')}>
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-400">Claims Initiations</h3>
-                <p className="text-2xl font-bold text-white mt-1">
-                  {conversionMetrics.claims.current}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className={`text-xs ${
-                  conversionMetrics.claims.change.startsWith('+') ? 'text-green-400' : 'text-red-400'
-                }`}>
-                  {conversionMetrics.claims.change}
-                </span>
-                <p className="text-xs text-gray-500 mt-1">Target: {conversionMetrics.claims.target}</p>
-              </div>
-            </div>
-            <div className="flex gap-1 mt-2">
-              {conversionMetrics.claims.trend.map((value, index) => (
-                <div key={index} className="flex-1 h-8 bg-gray-700 rounded relative overflow-hidden">
-                  <div 
-                    className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-purple-500 to-pink-500"
-                    style={{ height: `${(value / 950) * 100}%` }}
-                  />
-                </div>
-              ))}
-            </div>
+            background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(234, 88, 12, 0.1))',
+            border: '1px solid rgba(249, 115, 22, 0.3)'
+          }}>
+            <h3 className="text-sm font-medium text-orange-400 mb-3">Key Insights & Recommendations</h3>
+            <ul className="space-y-2 text-sm text-gray-300">
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Address formulary barriers (542 HCPs) - Expected $12.3M revenue impact</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Simplify referral pathways for Champions/Growers - Improve NBRx by 35%</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Deploy patient support programs - Increase persistence to 75% at 6 months</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Accelerate prior authorization - Reduce approval time from 7 to 2 days</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-orange-400">•</span>
+                <span>Focus on declining HCPs (89) to prevent further revenue loss</span>
+              </li>
+            </ul>
           </div>
         </div>
+      </div>
 
-        {/* Recommendations */}
-        <div className="mt-4 p-4 rounded-lg" style={{
-          background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(234, 88, 12, 0.1))',
-          border: '1px solid rgba(249, 115, 22, 0.3)'
-        }}>
-          <h3 className="text-sm font-medium text-orange-400 mb-3">Key Insights & Actions</h3>
-          <ul className="space-y-2 text-sm text-gray-300">
-            <li className="flex items-start gap-2">
-              <span className="text-orange-400">•</span>
-              Address formulary barriers (542 HCPs) - Expected $12.3M revenue impact
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-orange-400">•</span>
-              Simplify referral pathways for Champions/Growers - Improve NBRx by 35%
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-orange-400">•</span>
-              Deploy patient support programs - Increase persistence to 75% at 6 months
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-orange-400">•</span>
-              Accelerate prior authorization - Reduce approval time from 7 to 2 days
-            </li>
-          </ul>
+      {/* Conversion Metrics Visualization */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">Quarterly Conversion Metrics</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* NBRx Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">NBRx (New-to-Brand)</h4>
+              <span className={`text-xs ${conversionMetrics.nbrx.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}`}>
+                {conversionMetrics.nbrx.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-nbrx)"
+                  strokeWidth="2"
+                  points={conversionMetrics.nbrx.trend.map((value, index) => {
+                    const x = (index / (conversionMetrics.nbrx.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 350) / 100) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-nbrx" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#22d397" />
+                    <stop offset="100%" stopColor="#10b981" />
+                  </linearGradient>
+                </defs>
+                {conversionMetrics.nbrx.trend.map((value, index) => {
+                  const x = (index / (conversionMetrics.nbrx.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 350) / 100) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#22d397" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-white mt-2">{conversionMetrics.nbrx.current}</p>
+            <p className="text-xs text-gray-400">Current Quarter</p>
+          </div>
+
+          {/* TRx Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">TRx (Total Rx)</h4>
+              <span className={`text-xs ${conversionMetrics.trx.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}`}>
+                {conversionMetrics.trx.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-trx)"
+                  strokeWidth="2"
+                  points={conversionMetrics.trx.trend.map((value, index) => {
+                    const x = (index / (conversionMetrics.trx.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 1150) / 150) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-trx" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#3b82f6" />
+                    <stop offset="100%" stopColor="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                {conversionMetrics.trx.trend.map((value, index) => {
+                  const x = (index / (conversionMetrics.trx.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 1150) / 150) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#3b82f6" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-white mt-2">{conversionMetrics.trx.current}</p>
+            <p className="text-xs text-gray-400">Current Quarter</p>
+          </div>
+
+          {/* Claims Chart */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            border: '1px solid rgba(255, 255, 255, 0.1)'
+          }}>
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="text-sm font-medium text-gray-300">Claims Initiations</h4>
+              <span className={`text-xs ${conversionMetrics.claims.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}`}>
+                {conversionMetrics.claims.change}
+              </span>
+            </div>
+            <div className="h-32 relative">
+              <svg className="w-full h-full" viewBox="0 0 200 100">
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-claims)"
+                  strokeWidth="2"
+                  points={conversionMetrics.claims.trend.map((value, index) => {
+                    const x = (index / (conversionMetrics.claims.trend.length - 1)) * 180 + 10;
+                    const y = 90 - ((value - 830) / 80) * 80;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+                <defs>
+                  <linearGradient id="gradient-claims" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#a855f7" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </linearGradient>
+                </defs>
+                {conversionMetrics.claims.trend.map((value, index) => {
+                  const x = (index / (conversionMetrics.claims.trend.length - 1)) * 180 + 10;
+                  const y = 90 - ((value - 830) / 80) * 80;
+                  return (
+                    <g key={index}>
+                      <circle cx={x} cy={y} r="3" fill="#a855f7" />
+                      <text x={x} y={y - 8} fontSize="10" fill="#fff" textAnchor="middle">
+                        {value}
+                      </text>
+                      <text x={x} y="98" fontSize="8" fill="#9ca3af" textAnchor="middle">
+                        Q{index + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p className="text-2xl font-bold text-white mt-2">{conversionMetrics.claims.current}</p>
+            <p className="text-xs text-gray-400">Current Quarter</p>
+          </div>
+        </div>
+      </div>
+
+      {/* HCP Segmentation by NBRx Performance */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">HCP Segmentation by NBRx Performance</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Incliners */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(34, 211, 153, 0.1), rgba(16, 185, 129, 0.1))',
+            border: '1px solid rgba(34, 211, 153, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ArrowUp className="w-5 h-5 text-green-400" />
+                <h4 className="text-base font-medium text-white">Incliners</h4>
+              </div>
+              <span className="text-xs text-green-400">{hcpSegmentation.incliners.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.incliners.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Converted</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.incliners.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg NBRx</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.incliners.avgNBRx}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentation.incliners.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Stable */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.1))',
+            border: '1px solid rgba(59, 130, 246, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Minus className="w-5 h-5 text-blue-400" />
+                <h4 className="text-base font-medium text-white">Stable</h4>
+              </div>
+              <span className="text-xs text-blue-400">{hcpSegmentation.stable.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.stable.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Converted</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.stable.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg NBRx</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.stable.avgNBRx}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentation.stable.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Decliners */}
+          <div className="p-4 rounded-lg" style={{
+            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1))',
+            border: '1px solid rgba(239, 68, 68, 0.3)'
+          }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ArrowDown className="w-5 h-5 text-red-400" />
+                <h4 className="text-base font-medium text-white">Decliners</h4>
+              </div>
+              <span className="text-xs text-red-400">{hcpSegmentation.decliners.trend}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">HCP Count</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.decliners.count}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">% of Converted</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.decliners.percentage}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-400">Avg NBRx</span>
+                <span className="text-sm font-medium text-white">{hcpSegmentation.decliners.avgNBRx}</span>
+              </div>
+              <div className="pt-2 border-t border-gray-700">
+                <p className="text-xs text-gray-400 mb-2">Top Microsegments</p>
+                {Object.entries(hcpSegmentation.decliners.characteristics).slice(0, 3).map(([segment, count]) => (
+                  <div key={segment} className="flex justify-between text-xs mb-1">
+                    <span className="text-gray-400">{segment}:</span>
+                    <span className="text-white">{count} HCPs</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Profile of Non-Converting HCPs */}
       <div>
-        <h3 className="text-lg font-medium text-white mb-4">Profile of Non-Converting HCPs</h3>
+        <div className="flex items-center gap-3 mb-4">
+          <h3 className="text-lg font-medium text-white">Profile of Non-Converting HCPs</h3>
+          <span className="px-3 py-1 rounded-full text-xs font-medium"
+            style={{
+              background: 'rgba(249, 115, 22, 0.2)',
+              border: '1px solid rgba(249, 115, 22, 0.4)',
+              color: '#fb923c'
+            }}>
+            Conversion Metric: NBRx
+          </span>
+        </div>
         
         {/* Dynamic Cross-Tab Selection */}
         <div className="mb-4 p-4 rounded-lg" style={{
@@ -379,7 +657,7 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
               </select>
             </div>
             <div className="ml-auto">
-              <p className="text-xs text-gray-400">Not Converting</p>
+              <p className="text-xs text-gray-400">Not Converting (NBRx = 0)</p>
               <p className="text-2xl font-bold text-orange-400">1,501 HCPs</p>
             </div>
           </div>
@@ -511,6 +789,14 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
           Top reasons for conversion failure ({selectedMetric === 'nbrx' ? 'NBRx Focus' : 'TRx Focus'})
         </h3>
         <DriverAnalysisPanel drivers={currentDrivers} />
+      </div>
+
+      {/* Driver Analysis for Declining HCPs */}
+      <div>
+        <h3 className="text-lg font-medium text-white mb-4">
+          Driver Analysis for Declining HCPs (89 HCPs at Risk)
+        </h3>
+        <DriverAnalysisPanel drivers={declinerDrivers} />
       </div>
 
       {/* HCP Level Action Plan - Conversion Acceleration */}
@@ -653,6 +939,17 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
               </div>
               
               <div className="flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full bg-red-500" />
+                <div className="flex-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-white">Week 1-4: Decliner Retention Program</span>
+                    <span className="text-xs text-gray-400">89 HCPs</span>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">Intensive support for declining HCPs, competitive response strategy</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-orange-500" />
                 <div className="flex-1">
                   <div className="flex justify-between items-center">
@@ -698,6 +995,7 @@ export function EngagementToConversion({ data, onComplete }: EngagementToConvers
           }}
         >
           Generate Integration Plans
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </div>

@@ -825,33 +825,18 @@ export function FlowVisualizationApple() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      {/* Stage Badge */}
-                      <div className="px-3 py-1 rounded-full flex items-center gap-2"
-                        style={{ 
-                          background: `${agent.color.primary}20`,
-                          border: `1px solid ${agent.color.primary}40`
-                        }}>
-                        <span style={{ 
-                          fontFamily: 'var(--font-jetbrains-mono)',
-                          fontSize: '11px',
-                          fontWeight: '600',
-                          color: agent.color.light
-                        }}>
-                          Stage {agent.sequence}
-                        </span>
-                      </div>
-                      
-                      {/* Live Analytics Status */}
-                      <motion.div
-                        animate={{ opacity: [0.5, 1, 0.5] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: agent.color.primary }}
-                      />
-                      <span className="text-sm font-medium" style={{ color: agent.color.primary }}>
-                        Live Analytics
-                      </span>
+                    {/* Circular Number Badge - matching other agents */}
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center"
+                      style={{ 
+                        background: `rgba(30, 30, 45, 0.9)`,
+                        border: `1px solid ${agent.color.primary}40`,
+                        fontFamily: 'var(--font-jetbrains-mono)',
+                        fontSize: '11px',
+                        fontWeight: '500',
+                        color: agent.color.primary,
+                        backdropFilter: 'blur(8px)'
+                      }}>
+                      {agent.sequence}
                     </div>
                   </div>
                 </motion.div>
