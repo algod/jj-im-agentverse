@@ -1197,10 +1197,7 @@ Would you like me to:
   };
 
   const detectModificationRequest = (query: string): boolean => {
-    const lowerQuery = query.toLowerCase();
-    console.log('[detectModificationRequest] Checking query:', lowerQuery);
-    
-    const modificationPatterns = [
+    const lowerQuery = query.toLowerCase();    const modificationPatterns = [
       /add(?:ing)?\s+(?:a\s+)?(?:new\s+)?barrier/i,
       /include\s+.*\s+barrier/i,
       /rerun\s+(?:the\s+)?(?:analysis|module)/i,
@@ -1213,19 +1210,13 @@ Would you like me to:
     
     const result = modificationPatterns.some((pattern, index) => {
       const matches = pattern.test(lowerQuery);
-      if (matches) {
-        console.log(`[detectModificationRequest] Pattern ${index} matched:`, pattern.toString());
-      }
       return matches;
     });
-    
-    console.log('[detectModificationRequest] Result:', result);
     return result;
   };
 
   const handleModificationRequest = async (query: string) => {
     if (!sessionId || !onModuleUpdate) {
-      console.warn('Session ID or update handler not provided for modification request');
       return;
     }
     
@@ -1331,14 +1322,7 @@ Would you like me to:
       modifications: [...currentMods, { query, modifications, timestamp: Date.now() }]
     });
     
-    try {
-      console.log('[ModuleChatInterface] Calling rerun API with:', {
-        moduleId,
-        sessionId,
-        modifications
-      });
-      
-      const response = await fetch('/api/v2/agents/customer-planning/rerun', {
+    try {      const response = await fetch('/api/v2/agents/customer-planning/rerun', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1350,17 +1334,10 @@ Would you like me to:
         })
       });
       
-      const data = await response.json();
-      console.log('[ModuleChatInterface] API response:', data);
-      
-      if (data.success && data.result) {
+      const data = await response.json();      if (data.success && data.result) {
         // Update module results - check if callback exists
-        if (onModuleUpdate) {
-          console.log('[ModuleChatInterface] Calling onModuleUpdate with:', data.result);
-          onModuleUpdate(data.result);
-        } else {
-          console.warn('[ModuleChatInterface] onModuleUpdate callback not provided');
-        }
+        if (onModuleUpdate) {          onModuleUpdate(data.result);
+        } else {        }
         
         // Add success message
         const successMessage: Message = {
@@ -1373,9 +1350,7 @@ Would you like me to:
       } else {
         throw new Error(data.error || 'Failed to update module');
       }
-    } catch (error) {
-      console.error('Error updating module:', error);
-      const errorMessage: Message = {
+    } catch (error) {      const errorMessage: Message = {
         id: Date.now().toString(),
         role: 'assistant',
         content: `I encountered an error while updating the analysis. Please try again or adjust your request.`,
@@ -1398,23 +1373,10 @@ Would you like me to:
     setMessages(prev => [...prev, userMessage]);
     const query = input;
     setInput('');
-    setIsProcessing(true);
-    
-    console.log('[ModuleChatInterface] User query:', query);
-    console.log('[ModuleChatInterface] Session ID:', sessionId);
-    console.log('[ModuleChatInterface] Module ID:', moduleId);
-
-    // Check if this is a modification request
-    const isModification = detectModificationRequest(query);
-    console.log('[ModuleChatInterface] Is modification request?', isModification);
-    
-    if (isModification) {
-      console.log('[ModuleChatInterface] Processing modification request...');
-      await handleModificationRequest(query);
+    setIsProcessing(true);    // Check if this is a modification request
+    const isModification = detectModificationRequest(query);    if (isModification) {      await handleModificationRequest(query);
       setIsProcessing(false);
-    } else {
-      console.log('[ModuleChatInterface] Generating contextual response...');
-      // Generate contextual AI response
+    } else {      // Generate contextual AI response
       setTimeout(() => {
         const response = generateContextualResponse(query);
         const responseMessage: Message = {

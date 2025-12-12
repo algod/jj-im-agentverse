@@ -255,7 +255,7 @@ export function FlowVisualizationEnhanced() {
             className="text-5xl font-bold mb-2"
             style={{ color: zsColors.neutral.charcoal }}
           >
-            DCE OmniVerse
+            J&J IM AgentVerse
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: -10 }}

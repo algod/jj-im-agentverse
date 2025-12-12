@@ -6,7 +6,7 @@ import { CustomBarrier, ModuleRerunRequest } from '@/lib/types/pharma';
 import { barrierInferenceEngine } from './barrier-inference-engine';
 
 // Enhanced system prompt for deep thinking and autonomous reasoning
-const CUSTOMER_PLANNING_SYSTEM_PROMPT = `You are the Customer Planning Agent in the DCE OmniVerse pharmaceutical AI system.
+const CUSTOMER_PLANNING_SYSTEM_PROMPT = `You are the Customer Planning Agent in the J&J IM AgentVerse pharmaceutical AI system.
 
 Your core capabilities:
 - Analyze 2,847 HCPs with comprehensive barrier analysis
@@ -125,7 +125,7 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
         }
       }
     } catch (error) {
-      console.error('Error detecting anomalies:', error);
+      // Error detecting anomalies
     }
   }
   
@@ -152,7 +152,7 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
         }
       }
     } catch (error) {
-      console.error('Error identifying opportunities:', error);
+      // Error identifying opportunities
     }
   }
   
@@ -176,23 +176,20 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
       const validation = JSON.parse(response.match(/\{.*\}/s)?.[0] || '{"valid": true}');
       
       this.validationResults.set(type, validation.valid);
-      
+
       if (!validation.valid && validation.issues) {
-        console.warn(`Validation issues in ${type}:`, validation.issues);
         // Self-correct if needed
         await this.selfCorrect(data, type, validation.issues);
       }
-      
+
       return validation.valid;
     } catch (error) {
-      console.error('Validation error:', error);
       return true; // Default to valid if validation fails
     }
   }
   
   // Self-correct when validation fails
   private async selfCorrect(data: any, type: string, issues: string[]): Promise<any> {
-    console.log(`Self-correcting ${type} due to issues:`, issues);
     // Re-run the analysis with adjusted parameters
     // This would trigger a re-execution of the relevant module
     return data; // For now, return original data
@@ -210,7 +207,6 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
     request: ModuleRerunRequest,
     context: AgentContext
   ): Promise<any> {
-    console.log('Rerunning module with modifications:', request);
     
     // Apply modifications based on request type
     if (request.modifications.addBarriers) {
@@ -379,7 +375,7 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
         barrierAnalysis = dbResults as any[];
       }
     } catch (error) {
-      console.log('[CustomerPlanningAgent] Using mock data, database query failed:', error);
+      // Using mock data, database query failed
     }
     
     // Add custom barriers to the analysis results
@@ -590,9 +586,6 @@ export class CustomerPlanningAgent extends EnhancedBaseAgent {
   public async executeModule(moduleId: string, params: any, context: AgentContext): Promise<any> {
     // First, think about what needs to be done
     const thoughts = await this.think(`Executing ${moduleId} module with params: ${JSON.stringify(params)}`);
-    
-    // Log thinking trace
-    console.log('Agent thinking:', thoughts);
     
     // Execute based on module
     switch (moduleId) {

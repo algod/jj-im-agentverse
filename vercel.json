@@ -1,5 +1,5 @@
 {
-  "name": "pfizer-agentverse",
+  "name": "jj-im-agentverse",
   "framework": "nextjs",
   "buildCommand": "npx prisma generate && npm run build",
   "outputDirectory": ".next",

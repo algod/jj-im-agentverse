@@ -106,9 +106,7 @@ export function EnhancedModuleChatInterface({
       if (data.sessionId) {
         setSessionId(data.sessionId);
       }
-    } catch (error) {
-      console.error('Failed to initialize session:', error);
-    }
+    } catch (error) {    }
   };
 
   const handleSend = async () => {

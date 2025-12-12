@@ -215,9 +215,7 @@ export function AgenticStateProvider({ children }: { children: React.ReactNode }
           }]
         }));
       }
-    } catch (error) {
-      console.error('Failed to refresh data:', error);
-    }
+    } catch (error) {    }
   }, []);
 
   // Computed values

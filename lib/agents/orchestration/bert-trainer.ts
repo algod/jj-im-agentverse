@@ -184,10 +184,7 @@ export class BERTTrainer {
   /**
    * Main training loop - fully automated
    */
-  async train(data: any): Promise<ModelCheckpoint> {
-    console.log('Starting automated BERT training...');
-    
-    // Preprocess data
+  async train(data: any): Promise<ModelCheckpoint> {    // Preprocess data
     const processedData = await this.preprocessData(data);
     
     // Training loop
@@ -206,9 +203,7 @@ export class BERTTrainer {
       }
       
       // Early stopping check
-      if (this.shouldStopEarly()) {
-        console.log(`Early stopping at epoch ${epoch}`);
-        break;
+      if (this.shouldStopEarly()) {        break;
       }
       
       // Auto-adjust learning rate
@@ -306,9 +301,7 @@ export class BERTTrainer {
       const avgRecentLoss = recentLosses.reduce((a, b) => a + b) / recentLosses.length;
       
       if (Math.abs(metrics.loss - avgRecentLoss) < 0.01) {
-        this.config.hyperparameters.learningRate *= 0.5;
-        console.log(`Reduced learning rate to ${this.config.hyperparameters.learningRate}`);
-      }
+        this.config.hyperparameters.learningRate *= 0.5;      }
     }
   }
 

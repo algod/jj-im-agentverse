@@ -110,7 +110,7 @@ export function CommandPalette() {
       description: 'Execute current agent analysis',
       icon: Zap,
       category: 'action',
-      action: () => console.log('Run analysis'),
+      action: () => {},
       shortcut: '⌘R',
       keywords: ['run', 'execute', 'analyze', 'process']
     },
@@ -120,7 +120,7 @@ export function CommandPalette() {
       description: 'Download visualizations and data',
       icon: FileText,
       category: 'action',
-      action: () => console.log('Export data'),
+      action: () => {},
       shortcut: '⌘E',
       keywords: ['export', 'download', 'save', 'csv', 'pdf']
     },
@@ -130,7 +130,7 @@ export function CommandPalette() {
       description: 'Performance dashboards',
       icon: BarChart,
       category: 'action',
-      action: () => console.log('View metrics'),
+      action: () => {},
       keywords: ['metrics', 'performance', 'kpi', 'dashboard']
     },
     {
@@ -139,7 +139,7 @@ export function CommandPalette() {
       description: 'View recent activities',
       icon: Activity,
       category: 'action',
-      action: () => console.log('Activity log'),
+      action: () => {},
       keywords: ['activity', 'log', 'history', 'recent']
     },
     // Help
@@ -149,7 +149,7 @@ export function CommandPalette() {
       description: 'View guides and tutorials',
       icon: HelpCircle,
       category: 'help',
-      action: () => console.log('Open help'),
+      action: () => {},
       shortcut: '⌘?',
       keywords: ['help', 'docs', 'documentation', 'guide', 'tutorial']
     },
@@ -159,7 +159,7 @@ export function CommandPalette() {
       description: 'Configure preferences',
       icon: Settings,
       category: 'help',
-      action: () => console.log('Open settings'),
+      action: () => {},
       shortcut: '⌘,',
       keywords: ['settings', 'preferences', 'config', 'configuration']
     }
@@ -506,7 +506,7 @@ export function CommandPalette() {
                   </span>
                 </div>
                 <div>
-                  DCE OmniVerse Command
+                  J&J IM AgentVerse
                 </div>
               </div>
             </motion.div>

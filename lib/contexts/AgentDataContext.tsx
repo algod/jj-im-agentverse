@@ -181,8 +181,6 @@ export function AgentDataProvider({ children }: { children: React.ReactNode }) {
   // Global preloading of brand strategy questions
   useEffect(() => {
     const preloadQuestions = async () => {
-      console.log('[AgentDataProvider] Starting global preload of brand strategy questions...');
-      
       for (const question of COMMON_QUESTIONS) {
         try {
           const response = await fetch('/api/agents/brand-strategy', {
@@ -205,15 +203,13 @@ export function AgentDataProvider({ children }: { children: React.ReactNode }) {
                 timestamp: new Date()
               }
             }));
-            console.log(`[AgentDataProvider] Preloaded: "${question.substring(0, 30)}..."`);
           }
         } catch (error) {
-          console.error(`[AgentDataProvider] Failed to preload question: ${question}`, error);
+          // Silently handle preload errors
         }
       }
-      
+
       setIsPreloading(false);
-      console.log('[AgentDataProvider] Global preloading completed!');
     };
 
     const timer = setTimeout(preloadQuestions, 2000); // Start after 2 seconds

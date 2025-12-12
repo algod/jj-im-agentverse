@@ -276,7 +276,6 @@ export class CentralDataService {
       return masterRecords;
     } catch (error) {
       // If database is not available, fall back to mock data
-      console.log('Database not available, using mock data generation');
       return this.generateMockHCPList();
     }
   }
@@ -373,7 +372,6 @@ export class CentralDataService {
       throw new Error('Using mock data');
     } catch (error) {
       // If database is not available, generate mock barrier profiles
-      console.log('Database not available for barrier profiles, generating mock data');
       return this.generateMockBarrierProfiles(targetHcpIds);
     }
   }
@@ -777,14 +775,8 @@ export class CentralDataService {
    */
   private async generateMockHCPList(): Promise<HCPMasterRecord[]> {
     const mockService = MockDataService.getInstance();
-    const mockHCPs = mockService.getHCPList();
-    
-    console.log(`Mock HCPs retrieved: ${mockHCPs ? mockHCPs.length : 'undefined'}`);
-    
-    // If no mock HCPs, generate them
-    if (!mockHCPs || mockHCPs.length === 0) {
-      console.log('No mock HCPs found, generating fallback data');
-      return this.generateFallbackHCPList();
+    const mockHCPs = mockService.getHCPList();    // If no mock HCPs, generate them
+    if (!mockHCPs || mockHCPs.length === 0) {      return this.generateFallbackHCPList();
     }
     
     // Generate master records for all HCPs

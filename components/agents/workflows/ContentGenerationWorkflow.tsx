@@ -64,13 +64,7 @@ export function ContentGenerationWorkflow({ workflow, onWorkflowUpdate, brandCon
   // Use props if provided, otherwise fall back to defaults
   const [internalWorkflow, setInternalWorkflow] = useState(workflow || contentGenerationWorkflow);
   const updateWorkflow = onWorkflowUpdate || setInternalWorkflow;
-  const currentWorkflow = workflow || internalWorkflow;
-  
-  console.log('[ContentGenerationWorkflow] Current workflow:', currentWorkflow);
-  console.log('[ContentGenerationWorkflow] Current step:', currentWorkflow.currentStep);
-  console.log('[ContentGenerationWorkflow] Current step data:', currentWorkflow.steps[currentWorkflow.currentStep]);
-
-  const generateModuleResults = async (moduleId: string) => {
+  const currentWorkflow = workflow || internalWorkflow;  const generateModuleResults = async (moduleId: string) => {
     const results: Record<string, any> = {
       blueprint: {
         requirements_analyzed: 47,

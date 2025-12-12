@@ -665,9 +665,7 @@ export function MLRAcceleratorWorkflow({ workflow, onWorkflowUpdate, brandContex
           <AssetReviewModule
             selectedAssetId={selectedAsset}
             onAssetSelect={(assetId) => setSelectedAsset(assetId)}
-            onOverride={(assetId, newStatus, reason) => {
-              console.log(`Asset ${assetId} overridden to ${newStatus}: ${reason}`);
-              // Handle the override action here
+            onOverride={(assetId, newStatus, reason) => {              // Handle the override action here
             }}
             configurationApplied={configurationApplied}
           />

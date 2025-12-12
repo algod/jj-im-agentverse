@@ -83,9 +83,7 @@ export function AgentChat({
           const data = await response.json();
           setQuickActions(data.quickActions || []);
         }
-      } catch (error) {
-        console.error('Failed to initialize chat:', error);
-      }
+      } catch (error) {      }
 
       // Set personalized welcome message
       const welcomeMessage: Message = {
@@ -167,9 +165,7 @@ export function AgentChat({
               } else if (data.error) {
                 throw new Error(data.error);
               }
-            } catch (parseError) {
-              console.warn('Failed to parse streaming chunk:', parseError);
-            }
+            } catch (parseError) {            }
           }
         }
 
@@ -199,9 +195,7 @@ export function AgentChat({
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-    } catch (error) {
-      console.error('Chat error:', error);
-      const errorMessage: Message = {
+    } catch (error) {      const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'agent',
         content: 'I apologize, but I encountered an issue processing your request. Please try again, and I\'ll do my best to assist you.',

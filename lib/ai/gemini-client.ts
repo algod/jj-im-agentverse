@@ -16,26 +16,15 @@ import { copilotIntelligence } from '@/lib/services/copilot-intelligence';
 // API Key validation and error handling
 const getApiKey = (): string => {
   const apiKey = process.env.GEMINI_API_KEY;
-  
-  console.log('[Gemini] Checking API key configuration...');
-  
+
   if (!apiKey) {
-    console.error('[Gemini] ❌ GEMINI_API_KEY environment variable not found');
-    console.log('[Gemini] Available env vars:', Object.keys(process.env).filter(k => k.includes('GEMINI')));
     return '';
   }
-  
+
   if (apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
-    console.error('[Gemini] ❌ API key is set to placeholder value');
-    console.log('[Gemini] Please set a real Gemini API key in environment variables');
     return '';
   }
-  
-  if (apiKey.length < 20) {
-    console.warn('[Gemini] ⚠️ API key seems too short, might be invalid');
-  }
-  
-  console.log(`[Gemini] ✅ API key found (length: ${apiKey.length}, prefix: ${apiKey.substring(0, 8)}...)`);
+
   return apiKey;
 };
 
@@ -46,28 +35,25 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
 export function getGeminiClient(): GoogleGenerativeAI | null {
   const now = Date.now();
-  
+
   // Check if we have a valid cached client
   if (cachedClient && (now - cacheTimestamp) < CACHE_DURATION) {
     return cachedClient;
   }
-  
+
   // Get fresh API key (don't cache this)
   const apiKey = getApiKey();
-  
+
   if (!apiKey) {
-    console.warn('[Gemini] No valid API key available - using fallback mode');
     cachedClient = null;
     return null;
   }
-  
+
   try {
     cachedClient = new GoogleGenerativeAI(apiKey);
     cacheTimestamp = now;
-    console.log('[Gemini] ✅ Fresh GoogleGenerativeAI client created successfully');
     return cachedClient;
   } catch (error) {
-    console.error('[Gemini] ❌ Failed to create Gemini client:', error);
     cachedClient = null;
     return null;
   }
@@ -157,12 +143,10 @@ export class AgentChatSession {
     const client = getGeminiClient();
     if (!client) {
       this.modelAvailable = false;
-      console.error(`[Gemini][${this.agentId}] Client not available - API key missing or invalid`);
-      console.warn(`[Gemini][${this.agentId}] Chat session will use fallback responses`);
       this.model = null;
     } else {
       try {
-        this.model = client.getGenerativeModel({ 
+        this.model = client.getGenerativeModel({
           model: 'gemini-2.5-pro',
           generationConfig: {
             temperature,
@@ -175,11 +159,9 @@ export class AgentChatSession {
           systemInstruction: this.systemPrompt,
         });
         this.modelAvailable = true;
-        console.log(`[Gemini][${this.agentId}] Model initialized successfully with fresh client`);
       } catch (error) {
         this.modelAvailable = false;
         this.model = null;
-        console.error(`[Gemini][${this.agentId}] Model creation failed:`, error);
       }
     }
   }
@@ -197,7 +179,7 @@ export class AgentChatSession {
       try {
         contextData = this.gatherContextualData(config);
       } catch (error) {
-        console.warn(`Failed to gather context for agent ${config.agentId}:`, error);
+        // Context gathering failed
       }
     }
 
@@ -240,7 +222,7 @@ export class AgentChatSession {
           break;
       }
     } catch (error) {
-      console.warn(`Failed to gather context for agent ${this.agentId}:`, error);
+      // Context gathering failed
     }
 
     return context;
@@ -248,10 +230,9 @@ export class AgentChatSession {
 
   async initializeChat(): Promise<void> {
     if (!this.modelAvailable || !this.model) {
-      console.warn(`[Gemini][${this.agentId}] Cannot initialize chat - model not available`);
       return; // Don't throw error, handle gracefully
     }
-    
+
     try {
       // Ensure conversation history starts with user message for Gemini
       const validHistory = this.conversationHistory.filter((msg, index) => {
@@ -259,13 +240,11 @@ export class AgentChatSession {
         if (index === 0) return msg.role === 'user';
         return true;
       });
-      
+
       this.chatSession = this.model.startChat({
         history: validHistory,
       });
-      console.log(`[Gemini][${this.agentId}] Chat session initialized with ${validHistory.length} messages`);
     } catch (error) {
-      console.error(`[Gemini][${this.agentId}] Failed to initialize chat session:`, error);
       this.modelAvailable = false; // Mark as unavailable
       this.chatSession = null;
     }
@@ -274,12 +253,8 @@ export class AgentChatSession {
   async sendMessage(message: string): Promise<string> {
     // Check if model is available first
     if (!this.modelAvailable) {
-      console.warn(`[Gemini][${this.agentId}] ⚠️ Model unavailable, using fallback response (check API key)`);
-      console.log(`[Gemini][${this.agentId}] Message: "${message.substring(0, 50)}..."`);
       return this.getFallbackResponse(message);
     }
-    
-    console.log(`[Gemini][${this.agentId}] ✅ Using Gemini 2.5 Pro for response`);
 
     if (!this.chatSession) {
       await this.initializeChat();
@@ -303,10 +278,8 @@ export class AgentChatSession {
         { role: 'model', parts: [{ text }] }
       );
 
-      console.log(`[Gemini][${this.agentId}] Message sent successfully`);
       return text;
     } catch (error) {
-      console.error(`[Gemini][${this.agentId}] Chat error:`, error);
       // Return fallback instead of throwing
       return this.getFallbackResponse(message);
     }
@@ -334,7 +307,6 @@ export class AgentChatSession {
   async *sendMessageStream(message: string): AsyncIterable<string> {
     // Check if model is available first
     if (!this.modelAvailable) {
-      console.warn(`[Gemini][${this.agentId}] Model unavailable, streaming fallback response`);
       const fallbackResponse = this.getFallbackResponse(message);
       yield fallbackResponse;
       return;
@@ -369,7 +341,6 @@ export class AgentChatSession {
         { role: 'model', parts: [{ text: fullResponse }] }
       );
     } catch (error) {
-      console.error(`[Gemini][${this.agentId}] Streaming error:`, error);
       // Yield fallback instead of throwing
       const fallbackResponse = this.getFallbackResponse(message);
       yield fallbackResponse;
@@ -476,9 +447,8 @@ export async function withRetry<T>(
       lastError = error as Error;
       
       if (attempt === maxRetries) break;
-      
+
       const delay = baseDelay * Math.pow(2, attempt);
-      console.warn(`Attempt ${attempt + 1} failed, retrying in ${delay}ms:`, error);
       await new Promise(resolve => setTimeout(resolve, delay));
     }
   }

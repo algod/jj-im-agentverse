@@ -142,23 +142,9 @@ export function AgentWorkflowLayoutDark({
       
       // If config contains analysisData (from chat interface), use it directly
       if (config?.analysisData && config?.moduleId) {
-        console.log('[handleRerunModule] Received analysis data:', {
-          moduleId: config.moduleId,
-          hasSegments: !!config.analysisData.segments,
-          segmentsLength: config.analysisData.segments?.length,
-          dataKeys: Object.keys(config.analysisData),
-          skipServerRefresh: config.skipServerRefresh,
-          barriersCount: config.analysisData.barriers_identified?.length
-        });
-        
         // Force a state update with new data
         setModuleResults(prev => {
           const newResults = { ...prev, [config.moduleId]: config.analysisData };
-          console.log('[handleRerunModule] Updating module results:', {
-            moduleId: config.moduleId,
-            previousBarriers: prev[config.moduleId]?.barriers_identified?.length,
-            newBarriers: config.analysisData.barriers_identified?.length
-          });
           return newResults;
         });
         
@@ -173,25 +159,19 @@ export function AgentWorkflowLayoutDark({
         // This prevents the barrier updates from being overwritten
         return;
       }
-    } catch (error) {
-      console.error('[handleRerunModule] Error:', error);
-      setProcessingModule(false);
+    } catch (error) {      setProcessingModule(false);
     }
     
     // Only regenerate if we don't have updated data from chat
     // Check if module results already exist and skip if skipServerRefresh is indicated
     const currentModule = currentStep?.module;
-    if (currentModule && moduleResults[currentModule] && config?.skipServerRefresh) {
-      console.log('[handleRerunModule] Skipping regeneration, using existing results');
-      setProcessingModule(false);
+    if (currentModule && moduleResults[currentModule] && config?.skipServerRefresh) {      setProcessingModule(false);
       return;
     }
     
     // Otherwise, regenerate through normal flow
     setTimeout(() => {
-      if (currentModule && generateModuleResults) {
-        console.log('[handleRerunModule] Regenerating module results for:', currentModule);
-        // Pass config to the generateModuleResults if provided
+      if (currentModule && generateModuleResults) {        // Pass config to the generateModuleResults if provided
         const generateWithConfig = async () => {
           // generateModuleResults only takes one argument
           return generateModuleResults(currentModule);
@@ -219,9 +199,7 @@ export function AgentWorkflowLayoutDark({
   
   const handleAnalysisUpdate = (update: any) => {
     const currentModule = currentStep?.module;
-    if (currentModule) {
-      console.log('[handleAnalysisUpdate] Adding update for module:', currentModule, update);
-      setAnalysisUpdates(prev => ({
+    if (currentModule) {      setAnalysisUpdates(prev => ({
         ...prev,
         [currentModule]: [...(prev[currentModule] || []), update]
       }));
@@ -526,9 +504,7 @@ export function AgentWorkflowLayoutDark({
                       // Note: Do NOT call handleRerunModule here as it causes the barrier updates to revert
                       // The visualization updates are already handled by the onRerunRequest callback
                       if (params.visualizationUpdates && currentStep?.module) {
-                        const currentModule = currentStep.module;
-                        console.log('[onParameterUpdate] Visualization updates received for module:', currentModule);
-                        // The visualization updates are already applied via onRerunRequest
+                        const currentModule = currentStep.module;                        // The visualization updates are already applied via onRerunRequest
                       }
                     }
                   }}

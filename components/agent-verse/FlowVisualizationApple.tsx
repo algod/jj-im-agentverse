@@ -20,7 +20,7 @@ const agents = [
     icon: Database,
     description: 'Data ingestion & connectivity',
     objective: 'Connect and ingest data from EDL & External sources',
-    toolkit: ['EDL Integration', 'Pfizer Data Catalogue v3', 'External Data Feeds'],
+    toolkit: ['EDL Integration', 'J&J Data Catalogue', 'External Data Feeds'],
     outputs: 'Unified customer data foundation',
     color: { primary: '#06b6d4', light: '#67e8f9', dark: '#0891b2' },
     sequence: 1,
@@ -262,14 +262,7 @@ export function FlowVisualizationApple() {
             }}
           >
             <div className="flex items-center justify-center w-32 h-12 bg-white rounded-xl shadow-xl p-2">
-              <Image
-                src="/images/pfizer-logo2.png"
-                alt="Pfizer Logo"
-                width={120}
-                height={40}
-                className="object-contain"
-                priority
-              />
+              <span className="text-lg font-bold text-red-600">J&J</span>
             </div>
           </div>
         </motion.div>
@@ -315,7 +308,7 @@ export function FlowVisualizationApple() {
               fontFamily: 'var(--font-space-grotesk)',
               color: '#1f2937'
             }}>
-            Pfizer CX AgentVerse
+            J&J IM AgentVerse
           </h1>
           <p className="text-sm text-gray-600" 
             style={{ fontFamily: 'var(--font-inter)' }}>

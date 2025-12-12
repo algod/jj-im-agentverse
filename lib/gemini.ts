@@ -9,9 +9,7 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 const getApiKey = (): string => {
   const apiKey = process.env.GEMINI_API_KEY;
   
-  if (!apiKey || apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
-    console.warn('[Gemini] ⚠️ API key not configured properly. Using fallback mode.');
-    return '';
+  if (!apiKey || apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {    return '';
   }
   
   return apiKey;
@@ -28,20 +26,14 @@ export function getGeminiClient(): GoogleGenerativeAI | null {
   // Get fresh API key (don't cache this)
   const apiKey = getApiKey();
   
-  if (!apiKey) {
-    console.warn('[Gemini] No valid API key available - using fallback mode');
-    cachedClient = null;
+  if (!apiKey) {    cachedClient = null;
     return null;
   }
   
   try {
     cachedClient = new GoogleGenerativeAI(apiKey);
-    cacheTimestamp = now;
-    console.log('[Gemini] ✅ Fresh GoogleGenerativeAI client created successfully');
-    return cachedClient;
-  } catch (error) {
-    console.error('[Gemini] ❌ Failed to create Gemini client:', error);
-    cachedClient = null;
+    cacheTimestamp = now;    return cachedClient;
+  } catch (error) {    cachedClient = null;
     return null;
   }
 }

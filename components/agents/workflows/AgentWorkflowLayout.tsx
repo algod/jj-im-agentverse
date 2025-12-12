@@ -71,10 +71,7 @@ export function AgentWorkflowLayout({
 
   useEffect(() => {
     // Auto-process modules when they become active
-    if (currentStep?.status === 'active' && currentStep.module && !processingModule) {
-      console.log(`[AgentWorkflowLayout] Auto-processing module: ${currentStep.module}, step: ${workflow.currentStep}`);
-      
-      // Clear any existing timer
+    if (currentStep?.status === 'active' && currentStep.module && !processingModule) {      // Clear any existing timer
       if (processingTimerRef.current) {
         clearTimeout(processingTimerRef.current);
         processingTimerRef.current = null;
@@ -88,11 +85,7 @@ export function AgentWorkflowLayout({
       processingTimerRef.current = setTimeout(() => {
         // Use the current workflow state, not the stale closure
         const currentStepIndex = workflow.currentStep;
-        const currentModule = workflow.steps[currentStepIndex]?.module;
-        
-        console.log(`[AgentWorkflowLayout] Processing complete for module: ${currentModule}, step: ${currentStepIndex}`);
-        
-        const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
+        const currentModule = workflow.steps[currentStepIndex]?.module;        const updatedWorkflow = processModuleStep(workflow, currentStepIndex);
         onWorkflowUpdate(updatedWorkflow);
         setProcessingModule(false);
         // Keep executor visible during review state
@@ -292,9 +285,7 @@ export function AgentWorkflowLayout({
                         moduleColor={currentModuleConfig.color}
                         tools={currentStep.data.tools || []}
                         metrics={currentStep.data.metrics || []}
-                        onComplete={(results) => {
-                          console.log('Module completed with results:', results);
-                        }}
+                        onComplete={(results) => {                        }}
                         isActive={processingModule}
                       />
                     </div>
@@ -381,16 +372,12 @@ export function AgentWorkflowLayout({
                   moduleResults={moduleResults[currentModuleConfig.id]}
                   onApprove={handleApproveModule}
                   onAdjust={(adjustments) => handleApproveModule(adjustments)}
-                  onModuleUpdate={(updatedResults) => {
-                    console.log('Module update received:', currentModuleConfig.id, updatedResults);
-                    // Update module results with new data
+                  onModuleUpdate={(updatedResults) => {                    // Update module results with new data
                     setModuleResults(prev => {
                       const updated = {
                         ...prev,
                         [currentModuleConfig.id]: updatedResults
-                      };
-                      console.log('Updated moduleResults:', updated);
-                      return updated;
+                      };                      return updated;
                     });
                   }}
                   sessionId={workflow.id} // Use workflow ID as session ID

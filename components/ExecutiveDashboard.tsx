@@ -232,7 +232,7 @@ export function ExecutiveDashboard() {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading DCE OmniVerse...</p>
+          <p className="text-gray-600">Loading J&J IM AgentVerse...</p>
         </div>
       </div>
     );
@@ -247,7 +247,7 @@ export function ExecutiveDashboard() {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Sparkles className="text-blue-600" size={28} />
-                <h1 className="text-2xl font-bold text-gray-900">DCE OmniVerse</h1>
+                <h1 className="text-2xl font-bold text-gray-900">J&J IM AgentVerse</h1>
               </div>
               <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
                 Powered by Advanced AI Engine

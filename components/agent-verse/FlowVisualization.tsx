@@ -158,7 +158,7 @@ export function FlowVisualization() {
             animate={{ opacity: 1, y: 0 }}
             className="text-5xl font-bold text-white mb-4"
           >
-            DCE OmniVerse Agent-Verse
+            J&J IM AgentVerse
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: -10 }}

@@ -214,26 +214,17 @@ export function StandardAgentViewLight(props: AgentViewProps) {
             <div className="flex items-center gap-4">
               <button
                 onClick={(e) => {
-                  e.preventDefault();
-                  console.log('Navigation clicked - attempting to navigate to home');
-                  setIsNavigating(true);
+                  e.preventDefault();                  setIsNavigating(true);
                   
                   // Try multiple navigation methods
                   try {
                     // Method 1: Use router.push
-                    router.push('/');
-                    console.log('Router.push executed');
-                    
-                    // Method 2: Fallback to window.location after a short delay
+                    router.push('/');                    // Method 2: Fallback to window.location after a short delay
                     setTimeout(() => {
-                      if (window.location.pathname !== '/') {
-                        console.log('Router.push may have failed, using window.location');
-                        window.location.href = '/';
+                      if (window.location.pathname !== '/') {                        window.location.href = '/';
                       }
                     }, 500);
-                  } catch (error) {
-                    console.error('Navigation error:', error);
-                    // Method 3: Direct fallback
+                  } catch (error) {                    // Method 3: Direct fallback
                     window.location.href = '/';
                   }
                 }}
@@ -2028,9 +2019,7 @@ export function StandardAgentViewLight(props: AgentViewProps) {
                   min: param.min,
                   max: param.max
                 }))}
-                onRerun={(params) => {
-                  console.log('Rerun with params:', params);
-                  // Handle parameter updates
+                onRerun={(params) => {                  // Handle parameter updates
                   Object.keys(params).forEach((key) => {
                     const idx = parseInt(key.replace('param_', ''));
                     if (!isNaN(idx) && idx < parameters.length) {

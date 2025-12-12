@@ -260,16 +260,6 @@ export class ResponseValidator {
     issues: string[],
     context?: any
   ): void {
-    if (issues.length === 0) return;
-    
-    console.warn(`[Response Validation] Issues in ${endpoint}:`, {
-      issues,
-      timestamp: new Date().toISOString(),
-      context: context ? {
-        agentId: context.agentId,
-        moduleId: context.moduleId,
-        query: context.query?.substring(0, 100)
-      } : undefined
-    });
+    // Validation logging disabled for production
   }
 }

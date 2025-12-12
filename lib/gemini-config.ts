@@ -4,9 +4,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 const getApiKey = (): string => {
   const apiKey = process.env.GEMINI_API_KEY;
   
-  if (!apiKey || apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {
-    console.warn('⚠️ Gemini API key not configured properly. Using fallback detection mode.');
-    return '';
+  if (!apiKey || apiKey === 'your_gemini_api_key_here' || apiKey === 'demo-key-please-add-real-key') {    return '';
   }
   
   return apiKey;
@@ -22,9 +20,7 @@ export const initializeGemini = () => {
   
   try {
     return new GoogleGenerativeAI(apiKey);
-  } catch (error) {
-    console.error('Failed to initialize Gemini:', error);
-    return null;
+  } catch (error) {    return null;
   }
 };
 
@@ -46,9 +42,7 @@ export const getGeminiModel = (modelName: string = 'gemini-2.5-pro') => {
         // FIXED: Removed maxOutputTokens as it was causing empty responses
       },
     });
-  } catch (error) {
-    console.error(`Failed to get ${modelName} model:`, error);
-    return null;
+  } catch (error) {    return null;
   }
 };
 
@@ -62,39 +56,18 @@ export const isGeminiConfigured = (): boolean => {
 export const testGeminiConnection = async (): Promise<boolean> => {
   const model = getGeminiModel();
   
-  if (!model) {
-    console.warn('[Gemini] No model available for connection test');
-    return false;
+  if (!model) {    return false;
   }
   
-  try {
-    console.log('[Gemini] Testing connection with simple prompt...');
-    const result = await model.generateContent('Test connection - respond with "OK"');
+  try {    const result = await model.generateContent('Test connection - respond with "OK"');
     const response = await result.response;
     const text = response.text();
     
-    if (text && text.trim()) {
-      console.log('[Gemini] ✅ Connection test successful');
-      return true;
-    } else {
-      console.warn('[Gemini] ⚠️ Connection test returned empty response');
-      return false;
+    if (text && text.trim()) {      return true;
+    } else {      return false;
     }
-  } catch (error: any) {
-    console.error('[Gemini] ❌ Connection test failed:', error.message);
-    
-    // Provide specific error guidance
-    if (error.message.includes('API_KEY_INVALID')) {
-      console.error('[Gemini] 🔑 Invalid API key. Please check your Gemini API key in Google AI Studio.');
-    } else if (error.message.includes('QUOTA_EXCEEDED')) {
-      console.error('[Gemini] 📊 API quota exceeded. Check your usage limits in Google AI Studio.');
-    } else if (error.message.includes('PERMISSION_DENIED')) {
-      console.error('[Gemini] 🚫 Permission denied. Check if your API key has the correct permissions.');
-    } else if (error.message.includes('UNAVAILABLE')) {
-      console.error('[Gemini] 🌐 Service unavailable. Please try again later.');
-    } else if (error.message.includes('NETWORK_ERROR')) {
-      console.error('[Gemini] 🌐 Network error. Check your internet connection.');
-    }
+  } catch (error: any) {    // Provide specific error guidance
+    if (error.message.includes('API_KEY_INVALID')) {    } else if (error.message.includes('QUOTA_EXCEEDED')) {    } else if (error.message.includes('PERMISSION_DENIED')) {    } else if (error.message.includes('UNAVAILABLE')) {    } else if (error.message.includes('NETWORK_ERROR')) {    }
     
     return false;
   }

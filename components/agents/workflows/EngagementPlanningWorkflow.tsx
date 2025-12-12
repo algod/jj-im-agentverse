@@ -108,7 +108,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
       
       for (let i = 0; i < hcpCount; i++) {
         const hcp: any = {
-          'Pfizer ID': (bmsIdCounter + i).toString(),
+          'J&J ID': (bmsIdCounter + i).toString(),
           'HCP Name': `Dr. ${['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'][i % 10]} ${String.fromCharCode(65 + (i % 26))}`,
           'Segment': segment,
           'Territory': `Territory ${Math.floor(i / 50) + 1}`,
@@ -132,7 +132,7 @@ export function EngagementPlanningWorkflow({ workflow, onWorkflowUpdate, brandCo
 
     // Auto-size columns
     const columnWidths = [
-      { wch: 12 }, // Pfizer ID  
+      { wch: 12 }, // J&J ID
       { wch: 25 }, // HCP Name
       { wch: 12 }, // Segment
       { wch: 15 }, // Territory

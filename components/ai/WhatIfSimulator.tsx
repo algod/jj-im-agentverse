@@ -216,9 +216,7 @@ export function WhatIfSimulator({
     try {
       const simulationResults = await runSimulation(paramValues);
       setResults(simulationResults);
-    } catch (error) {
-      console.error('Simulation error:', error);
-    } finally {
+    } catch (error) {    } finally {
       setIsSimulating(false);
     }
   };

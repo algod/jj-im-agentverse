@@ -226,9 +226,7 @@ function detectIntentType(query: string): {
 
 // Layer 1: AI-powered detection with Gemini
 async function detectWithAI(query: string, normalizedQuery: string): Promise<EnhancedIntentResult | null> {
-  if (!isGeminiConfigured()) {
-    console.log('Gemini not configured, skipping AI detection');
-    return null;
+  if (!isGeminiConfigured()) {    return null;
   }
   
   const model = getGeminiModel('gemini-2.5-pro');
@@ -298,9 +296,7 @@ async function detectWithAI(query: string, normalizedQuery: string): Promise<Enh
       targetModule: intentInfo.targetModule,
       skipToResults: intentInfo.skipToResults
     };
-  } catch (error) {
-    console.error('AI detection failed:', error);
-    return null;
+  } catch (error) {    return null;
   }
 }
 
@@ -526,34 +522,27 @@ function detectWithFuzzyMatching(query: string, normalizedQuery: string): Enhanc
 export async function detectIntentEnhanced(query: string): Promise<EnhancedIntentResult> {
   // Preprocessing
   const normalizedQuery = normalizeQuery(query);
-  console.log('Original query:', query);
-  console.log('Normalized query:', normalizedQuery);
-  
+
   // Layer 1: Try pattern matching FIRST for better output detection
   // Pattern matching is more reliable for specific output queries
   const patternResult = detectWithPatterns(query, normalizedQuery);
   if (patternResult && patternResult.confidence >= 0.7) {
-    console.log('✅ Pattern detection successful:', patternResult.confidence);
-    console.log('Pattern detected output intent:', patternResult.skipToResults);
     return patternResult;
   }
-  
+
   // Layer 2: Try AI detection if no pattern match
   const aiResult = await detectWithAI(query, normalizedQuery);
   if (aiResult && aiResult.confidence >= 0.7) {
-    console.log('✅ AI detection successful:', aiResult.confidence);
     return aiResult;
   }
-  
+
   // Layer 3: Try semantic matching
   const semanticResult = detectWithSemanticMatching(query, normalizedQuery);
   if (semanticResult && semanticResult.confidence >= 0.5) {
-    console.log('✅ Semantic detection successful:', semanticResult.confidence);
     return semanticResult;
   }
-  
+
   // Layer 4: Fuzzy matching fallback
-  console.log('⚠️ Using fuzzy matching fallback');
   return detectWithFuzzyMatching(query, normalizedQuery);
 }
 

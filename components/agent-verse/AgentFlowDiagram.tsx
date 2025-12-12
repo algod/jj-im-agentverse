@@ -229,7 +229,7 @@ export function AgentFlowDiagram({ selectedAgent, onAgentSelect, compact = false
           animate={{ opacity: 1 }}
         >
           <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            DCE OmniVerse Agent Flow
+            J&J IM AgentVerse
           </h2>
           <p className="text-gray-600">
             Connected intelligence through barrier-led engagement

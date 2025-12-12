@@ -166,9 +166,7 @@ Please provide a clear, actionable response based on the data. Include specific 
         reasoning,
         visualizations,
       };
-    } catch (error) {
-      console.error(`Agent ${this.agentId} error:`, error);
-      throw error;
+    } catch (error) {      throw error;
     }
   }
 
@@ -194,9 +192,7 @@ Please provide a clear, actionable response based on the data. Include specific 
             });
           }
         }
-      } catch (error) {
-        console.error('Failed to parse tool calls:', error);
-      }
+      } catch (error) {      }
     }
     
     return toolCalls;
@@ -306,9 +302,7 @@ Please provide a clear, actionable response based on the data. Include specific 
           responseTimeMs: Math.round(responseTime),
         },
       });
-    } catch (error) {
-      console.error('Failed to log interaction:', error);
-    }
+    } catch (error) {    }
   }
 
   // Generate visualizations based on data
@@ -346,9 +340,7 @@ Please provide a clear, actionable response based on the data. Include specific 
           yield text;
         }
       }
-    } catch (error) {
-      console.error(`Streaming error for agent ${this.agentId}:`, error);
-      yield `Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    } catch (error) {      yield `Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
     }
   }
 

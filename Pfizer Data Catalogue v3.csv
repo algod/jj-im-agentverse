@@ -1,0 +1,26 @@
+Data Category,Data Name,Source
+Activity,Call Activity  (all Brands),InterAct/Veeva
+Affiliation,Account Grouping,Pfizer Internal
+Customer Reference Data,Market Status Assessment (MSA) Site Status,Pfizer Internal
+National Sales,IQVIA National Prescriber Audit (NPA) Monthly,IQVIA
+Dispense,SP Dispense & Start Form,Symphony Health Solutions (SHS)
+Finance Budget,Budget Projection,Pfizer Internal
+Master Data,Alignment Master (US),Field Force Alignment Data Access Layer (FFA DAL)
+MCM - Multi Channel Marketing,McKesson Copay - Daily,McKesson
+Patient Claims,SHS Patient Transactional Data (PTD),Symphony Health Solutions (SHS)
+Patient Hub  ,Patient Hub,Capgemini
+Speaker Programs,Speaker Program / HCP Connect,HealthSTAR / Elevate
+Reference / Others,Customer and Product Reference Data Monthly,Symphony Health Solutions (SHS)
+REMS,REMS Anonymized Patient Data,Symphony Health Solutions (SHS)
+Demand 2.0,Demand 2.0 data,"Symphony Health Systems, ValueCentric, SAP, REMS"
+Shipment,Shipment & Returns Data,SAP
+Site Alerts  ,Pfizer Smart Alerts,Pfizer Internal
+Target List & Ratings,Target List & Segmentation Feeds- CV,Brand Analytics
+Time Absence Reporting,Time Absence Reporting,Workday
+Transparency,Expense Reporting - SAP,SAP
+Transplant,Pfizer Scorecard and transplant reports,UNOS
+Wearable Shipment Data,Wearable Shipment Extract - Hibbert,Hibbert
+Scientific Expert data,Veeva Link - Scientific Experts,Veeva Link
+Call Plan,Call Planning / Multi Channel Cycle plan / CV only,InterAct/Veeva
+HCP Triggers,KarXT HCP Triggers,IQVIA
+Access And Affinity,Access and Affinity Monitor data,ZS Associates

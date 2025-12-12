@@ -38,9 +38,7 @@ export function FieldCopilotEnhanced({ repId = 'REP-001', onAction }: FieldCopil
 
   const handleQASubmit = async () => {
     if (!qaQuery.trim()) return;
-    const response = await fieldCopilotAgent.askQuestion(qaQuery, selectedHCP);
-    console.log('QA Response:', response);
-    setQaQuery('');
+    const response = await fieldCopilotAgent.askQuestion(qaQuery, selectedHCP);    setQaQuery('');
   };
 
   const handleDraftEmail = () => {
@@ -54,15 +52,11 @@ export function FieldCopilotEnhanced({ repId = 'REP-001', onAction }: FieldCopil
   };
 
   const handleScheduleCall = () => {
-    const appointment = fieldCopilotAgent.scheduleCall(selectedHCP);
-    console.log('Scheduled:', appointment);
-  };
+    const appointment = fieldCopilotAgent.scheduleCall(selectedHCP);  };
 
   const handleSaveNote = () => {
     if (!noteContent.trim()) return;
-    const note = fieldCopilotAgent.recordNote(selectedHCP, noteContent);
-    console.log('Note saved:', note);
-    setNoteContent('');
+    const note = fieldCopilotAgent.recordNote(selectedHCP, noteContent);    setNoteContent('');
   };
 
   const getPriorityColor = (priority: string) => {

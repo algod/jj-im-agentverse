@@ -61,7 +61,6 @@ export class GeminiContextBuilder {
       const claudeMdPath = path.join(process.cwd(), 'CLAUDE.md');
       this.claudeMdContent = await fs.readFile(claudeMdPath, 'utf-8');
     } catch (error) {
-      console.warn('CLAUDE.md not found, using default specifications');
       this.claudeMdContent = this.getDefaultClaudeMd();
     }
   }
@@ -415,7 +414,7 @@ export class GeminiContextBuilder {
   
   // Format context into optimal prompt for Gemini
   private formatContextForGemini(context: AgentContext): string {
-    return `You are operating as the ${context.agentSpecification.name} in the DCE OmniVerse pharmaceutical AI system.
+    return `You are operating as the ${context.agentSpecification.name} in the J&J IM AgentVerse pharmaceutical AI system.
 
 ## Your Core Purpose
 ${context.agentSpecification.purpose}
@@ -482,10 +481,10 @@ You have the ability to:
   }
   
   private getDefaultClaudeMd(): string {
-    return `# DCE OmniVerse
+    return `# J&J IM AgentVerse
     
 ## Repository Overview
-DCE OmniVerse is a next-generation omnichannel agentic AI solution for pharmaceutical companies.
+J&J IM AgentVerse is a next-generation omnichannel agentic AI solution for pharmaceutical companies.
 
 ## Core Modules (9 Agentic AI Agents)
 

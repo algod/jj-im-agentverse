@@ -162,9 +162,7 @@ The system will recalculate scores and classifications based on these new thresh
           
           return `I understand you want to ${action}. Let me process this request for you.`;
         }
-      } catch (e) {
-        console.error('Failed to parse JSON response:', e);
-      }
+      } catch (e) {      }
     }
 
     // Remove JSON blocks and return cleaned text

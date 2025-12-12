@@ -33,10 +33,7 @@ export const sendMessage = async (
 
     const data = await response.json();
     return data.response;
-  } catch (error) {
-    console.error('Error calling field suggestions API:', error);
-    
-    // Fallback to mock responses if API fails
+  } catch (error) {    // Fallback to mock responses if API fails
     return getMockResponse(message);
   }
 };

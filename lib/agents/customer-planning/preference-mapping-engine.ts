@@ -322,9 +322,7 @@ export class PreferenceMappingEngine {
         : await centralDataService.getMasterHCPList();
       
       // Handle empty HCP list
-      if (!masterHcpList || masterHcpList.length === 0) {
-        console.log('No HCPs found, returning mock preference analysis');
-        return this.generateMockAnalysisResult(analysisConfig);
+      if (!masterHcpList || masterHcpList.length === 0) {        return this.generateMockAnalysisResult(analysisConfig);
       }
       
       // Get barrier profiles from Module 1
@@ -398,9 +396,7 @@ export class PreferenceMappingEngine {
         analysisConfidence,
         insights
       };
-    } catch (error) {
-      console.error('Error in preference analysis:', error);
-      return this.generateMockAnalysisResult(analysisConfig);
+    } catch (error) {      return this.generateMockAnalysisResult(analysisConfig);
     }
   }
 

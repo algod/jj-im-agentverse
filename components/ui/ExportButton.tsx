@@ -89,9 +89,7 @@ export function ExportButton({
       setTimeout(() => {
         setIsOpen(false);
       }, 500);
-    } catch (error) {
-      console.error(`Error exporting as ${format}:`, error);
-    } finally {
+    } catch (error) {    } finally {
       setIsExporting(false);
       setExportingFormat(null);
     }
@@ -251,9 +249,7 @@ export function QuickExportButtons({
       } else if (format === 'csv' && data) {
         exportDataAsCSV(data, `${exportFilename}.csv`);
       }
-    } catch (error) {
-      console.error(`Error exporting as ${format}:`, error);
-    } finally {
+    } catch (error) {    } finally {
       setExportingFormat(null);
     }
   };

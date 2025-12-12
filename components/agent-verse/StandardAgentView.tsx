@@ -121,9 +121,7 @@ export function StandardAgentView(props: AgentViewProps) {
               agentId={props.agentId} 
               agentName={props.agentName}
               agentColor={props.agentColor}
-              onSendMessage={async (message) => {
-                console.log('Message sent:', message);
-                return `Processing: ${message}`;
+              onSendMessage={async (message) => {                return `Processing: ${message}`;
               }}
             />
           </div>

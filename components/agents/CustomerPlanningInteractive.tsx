@@ -622,7 +622,7 @@ export function CustomerPlanningInteractive({ onStartWorkflow }: CustomerPlannin
                 moduleName={modules[currentModule].name}
                 moduleColor={modules[currentModule].color}
                 onApprove={() => approveModule(modules[currentModule].id)}
-                onAdjust={(data) => console.log('Adjust:', data)}
+                onAdjust={(data) => {}}
                 initialMessage={`Starting ${modules[currentModule].name} analysis. I'm ${modules[currentModule].details.join(', ').toLowerCase()}. You can ask questions or request adjustments at any time.`}
               />
             </div>

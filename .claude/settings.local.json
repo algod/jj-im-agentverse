@@ -46,7 +46,11 @@
       "Read(//Users/rashmitomar/Documents/GitHub/**)",
       "Bash(npx next build:*)",
       "WebFetch(domain:bms-cx-agentverse-v2-rdaahjhmd-praveen-chaudharys-projects.vercel.app)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(sed:*)",
+      "Bash(xxd:*)",
+      "Bash(npm install:*)",
+      "WebFetch(domain:pfizer-agentverse-593ii7ixl-praveen-chaudharys-projects.vercel.app)"
     ],
     "deny": [],
     "additionalDirectories": [

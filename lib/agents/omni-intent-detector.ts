@@ -30,7 +30,7 @@ const INTENT_DETECTION_PROMPT = `You are the VP of Commercial Excellence at a to
 • Marketing mix optimization and ROI measurement
 • AI/ML applications in commercial pharma
 
-Your role is to understand business requests from commercial teams and route them to the appropriate specialized AI agent in the DCE OmniVerse platform.
+Your role is to understand business requests from commercial teams and route them to the appropriate specialized AI agent in the J&J IM AgentVerse platform.
 
 As a pharma commercial leader, you understand:
 • Common terminology: MLR (Medical, Legal, Regulatory review), HCP (Healthcare Professional), TRx (Total Prescriptions), NBRx (New Prescriptions), CEI (Customer Engagement Index), NBA (Next Best Action), formulary, payer access, adherence
@@ -126,7 +126,6 @@ export async function detectIntentWithAI(query: string): Promise<IntentDetection
       alternativeInterpretations
     };
   } catch (error) {
-    console.error('AI intent detection failed:', error);
     return fallbackIntentDetection(query);
   }
 }

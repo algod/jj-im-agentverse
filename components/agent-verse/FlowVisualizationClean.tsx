@@ -129,7 +129,6 @@ const contentSupplyChain = [
   }
 ];
 
-
 // Agent flow connections - updated for reorganized structure
 const flowConnections = [
   // Main sequential flow
@@ -209,7 +208,7 @@ export function FlowVisualizationClean() {
               style={{
                 backgroundImage: `linear-gradient(90deg, ${zsColors.primary.navy}, ${zsColors.primary.blue})`
               }}>
-              DCE OmniVerse
+              J&J IM AgentVerse
             </h1>
             <Sparkles size={28} style={{ color: zsColors.secondary.orange }} />
           </motion.div>
@@ -346,7 +345,6 @@ export function FlowVisualizationClean() {
             )}
           </AnimatePresence>
         </motion.div>
-
 
         {/* Specialized Agents Grid */}
         <div className="relative">
